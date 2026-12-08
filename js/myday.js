@@ -248,6 +248,20 @@ export function initMyDay(helpers) {
   // microfone na captura rápida
   const qf = $('#quickForm');
   if (qf && SR && !qf.querySelector('.mic-btn')) $('#quickBtn').insertAdjacentHTML('beforebegin', micButton('quickInput', 'Ditar tarefa'));
+  // microfone na tarefa nova / edição: título, descrição e etapa do checklist
+  const addMic = (el, id, label) => {
+    if (!el || !SR || el.closest('.mic-wrap')) return;
+    el.id = el.id || id;
+    const w = document.createElement('div');
+    w.className = 'mic-wrap' + (el.tagName === 'TEXTAREA' ? ' is-area' : '');
+    el.parentNode.insertBefore(w, el);
+    w.appendChild(el);
+    w.insertAdjacentHTML('beforeend', micButton(el.id, label));
+  };
+  addMic(document.querySelector('#taskDialog input[name="taskTitle"]'), 'taskTitleInput', 'Falar o nome da tarefa');
+  addMic(document.querySelector('#taskDialog textarea[name="description"]'), 'taskDescInput', 'Ditar a descrição');
+  addMic(document.getElementById('checklistInput'), 'checklistInput', 'Ditar etapa');
+  addMic(document.getElementById('dtStep'), 'dtStep', 'Ditar passo');
   document.addEventListener('click', async (e) => {
     if (document.body.dataset.screen !== 'app') return;
     const m = e.target.closest('[data-mic]');
