@@ -768,7 +768,7 @@
         </button>
       </div>
       <div class="dialog-body">
-        <input class="title-input" name="taskTitle" placeholder="O que precisa ser feito?" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences" maxlength="200" aria-label="Título da tarefa">
+        <div class="mic-wrap mic-title"><input class="title-input" id="taskTitleInput" name="taskTitle" placeholder="O que precisa ser feito?" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences" maxlength="200" aria-label="Título da tarefa"><button type="button" class="icon-btn mic-btn" data-mic="taskTitleInput" title="Falar o nome da tarefa" aria-label="Falar o nome da tarefa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
         <p class="field-error" id="titleError" hidden>Dê um título para a tarefa.</p>
 
         <div class="field">

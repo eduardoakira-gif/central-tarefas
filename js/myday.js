@@ -113,13 +113,16 @@ async function submitClose(e) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const voiceSupported = !!SR;
 export function micButton(target, label = 'Falar') {
-  if (!SR) return '';
   return `<button type="button" class="icon-btn mic-btn" data-mic="${target}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`;
 }
 let rec = null;
 function listen(btn) {
   const input = document.getElementById(btn.dataset.mic);
   if (!input) return;
+  if (!SR) {
+    input.focus();
+    return H.toast('Este navegador não tem ditado embutido. Use o microfone do teclado (🎤) para falar.');
+  }
   if (rec) {
     rec.stop();
     return;
@@ -137,7 +140,14 @@ function listen(btn) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   };
   rec.onerror = (ev) => {
-    if (ev.error === 'not-allowed') H.toast('Permita o microfone para ditar.');
+    const msg = {
+      'not-allowed': 'Permita o microfone para ditar (Configurações do site → Microfone).',
+      'service-not-allowed': 'Ditado bloqueado neste navegador. Use o microfone do teclado (🎤).',
+      'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
+      'audio-capture': 'Não encontrei o microfone do aparelho.',
+      'network': 'O ditado precisa de internet. Tente de novo ou use o microfone do teclado.',
+    }[ev.error];
+    if (msg) H.toast(msg);
   };
   rec.onend = () => {
     btn.classList.remove('is-on');
@@ -147,7 +157,14 @@ function listen(btn) {
     if (input.id === 'chatInput' && hf && input.value.trim() && document.getElementById('chatForm')) return document.getElementById('chatForm').requestSubmit();
     input.focus();
   };
-  rec.start();
+  try {
+    rec.start();
+  } catch {
+    btn.classList.remove('is-on');
+    rec = null;
+    input.focus();
+    H.toast('Não consegui abrir o ditado. Use o microfone do teclado (🎤).');
+  }
 }
 
 const PLAN_PROMPT = 'Planeje meu dia: escolha de 3 a 5 tarefas para hoje (use propor_acoes com a ação "hoje"), em ordem, com o motivo de cada uma. Priorize atrasadas, foco da semana e o que gera receita. Se algo deveria ser adiado, delegado para alguém da equipe ou já está concluído, proponha também.';
@@ -247,10 +264,10 @@ export function initMyDay(helpers) {
   H = helpers;
   // microfone na captura rápida
   const qf = $('#quickForm');
-  if (qf && SR && !qf.querySelector('.mic-btn')) $('#quickBtn').insertAdjacentHTML('beforebegin', micButton('quickInput', 'Ditar tarefa'));
+  if (qf && !qf.querySelector('.mic-btn')) $('#quickBtn').insertAdjacentHTML('beforebegin', micButton('quickInput', 'Ditar tarefa'));
   // microfone na tarefa nova / edição: título, descrição e etapa do checklist
   const addMic = (el, id, label) => {
-    if (!el || !SR || el.closest('.mic-wrap')) return;
+    if (!el || el.closest('.mic-wrap')) return;
     el.id = el.id || id;
     const w = document.createElement('div');
     w.className = 'mic-wrap' + (el.tagName === 'TEXTAREA' ? ' is-area' : '');

@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ['10.1.1', 'Microfone sempre visível', ['O botão de microfone agora aparece em qualquer navegador na Nova tarefa. Se o navegador não tiver ditado, ele abre o teclado e avisa para usar o 🎤 do teclado.']],
   ['10.1', 'Falar em vez de digitar', ['Nova tarefa e edição: botão de microfone no nome da tarefa, na descrição e nas etapas do checklist. Toque, fale e o texto aparece (toque de novo para parar).']],
   ['10.0.1', 'Sugestões do teclado', ['Os campos de texto agora liberam as sugestões, a correção automática e a letra maiúscula do teclado do celular e do tablet (antes estavam desligadas).']],
   ['10.0', 'Mapa 3D conversa com outras plataformas', [
