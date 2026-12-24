@@ -2302,3 +2302,7 @@ body.lr-open { overflow: hidden; }
 .lf-bday { border-color: color-mix(in srgb, #E5484D 35%, var(--border)); }
 .lf-ppl { width: 100%; text-align: left; cursor: pointer; font-size: 14px; line-height: 1.6; }
 @media (max-width: 720px) { .lf-pfields { grid-template-columns: 1fr 1fr; } .lf-pfields [name="name"], .lf-pfields .btn { grid-column: 1 / -1; } }
+.lf-ghist { display: flex; align-items: center; gap: 4px; }
+.lf-ghist i { width: 12px; height: 12px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--border); }
+.lf-ghist i.on { background: var(--green); border-color: var(--green); }
+.lf-ghist small { margin-left: 4px; font-size: 11px; }

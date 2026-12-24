@@ -832,6 +832,7 @@ function renderWeek() {
   </div>
   ${scored.length && scored[0].sc > 0 ? `<div class="card lf-insight">⭐ Melhor dia: <b>${esc(dayLabel(scored[0].d.date))}</b> (${Math.round(scored[0].sc * 100)}% das metas).${scored.length > 2 ? ` Dia mais fraco: ${esc(dayLabel(scored[scored.length - 1].d.date))} (${Math.round(scored[scored.length - 1].sc * 100)}%).` : ''}</div>` : ''}
   ${wins || lessons ? `<div class="lf-grid">${wins ? `<section class="card lf-card"><h3>🏆 Vitórias da semana</h3><ul class="lf-ul">${wins}</ul></section>` : ''}${lessons ? `<section class="card lf-card"><h3>💡 Aprendizados</h3><ul class="lf-ul">${lessons}</ul></section>` : ''}</div>` : ''}
+  ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w'); if (!gl.length) return ''; const r = periodRange('w', mon); const okN = gl.filter((g) => goalState(g, r).ok && METRICS[g.metric].cmp === 'min').length; return `<h3 class="lf-h">🎯 Metas da semana <span class="muted">${okN}/${gl.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas</span></h3><div class="lf-pggrid">${gl.map((g) => goalCard(g, r, false)).join('')}</div>`; })()}
   <section class="card lf-card">
     <h3>🧭 Revisão da semana</h3>
     <label><span class="lf-label">O que foi bem?</span><textarea class="input" id="lfWk1" data-lf-week="good" rows="2" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(w.good || '')}</textarea></label>
@@ -1307,14 +1308,30 @@ function goalState(g, r) {
   }
   return { v, pct, ok, status, fmtv, m };
 }
-function goalCard(g, r) {
+function shiftRef(p, i) {
+  const t = todayKey();
+  if (p === 'd') return addDays(t, -i);
+  if (p === 'w') return addDays(t, -7 * i);
+  if (p === 'm') return addMonths(monthOf(t), -i) + '-01';
+  return `${Number(t.slice(0, 4)) - i}-06-01`;
+}
+function goalHistory(g, n) {
+  return Array.from({ length: n }, (_, k) => { const i = n - k; const r = periodRange(g.period, shiftRef(g.period, i)); return { r, ok: goalState(g, r).ok }; });
+}
+function goalCard(g, r, hist = true) {
   const st = goalState(g, r);
+  const h = hist && g.period !== 'y' ? goalHistory(g, g.period === 'd' ? 7 : 6) : [];
+  let streakN = 0; for (let i = h.length - 1; i >= 0 && h[i].ok; i--) streakN++;
+  const pname = ({ d: 'dia', w: 'semana', m: 'mês', y: 'ano' })[g.period];
+  const proj = st.m.cmp === 'min' && !st.ok && r.elapsed > 0.15 && r.elapsed < 1 && g.metric !== 'sleep_avg' && g.metric !== 'weight' ? st.v / r.elapsed : null;
   const tone = st.m.cmp === 'max' ? (st.ok ? (st.pct > 0.85 ? 'is-amber' : 'is-green') : 'is-red') : st.ok ? 'is-green' : st.status.startsWith('no ritmo') ? 'is-blue' : 'is-amber';
   return `<div class="card lf-pg${st.ok && st.m.cmp === 'min' ? ' is-ok' : ''}">
     <div class="lf-hrow"><strong>${esc(g.label)}</strong><span class="lf-row">${g.metric === 'custom' ? `<button type="button" class="btn btn-sm" data-lf="pgc" data-v="${esc(g.id)}" data-n="-1" aria-label="Tirar">−</button><button type="button" class="btn btn-sm btn-primary" data-lf="pgc" data-v="${esc(g.id)}" data-n="1">+1</button>` : ''}<button type="button" class="icon-btn" data-lf="delpg" data-v="${esc(g.id)}" aria-label="Apagar meta">×</button></span></div>
     <div class="lf-pgnum">${st.fmtv(st.v)} <small class="muted">${st.m.cmp === 'max' ? 'de no máximo' : 'de'} ${st.fmtv(g.target)}</small></div>
     ${bar(Math.min(1, st.pct), tone)}
     <span class="lf-small ${st.ok ? 'lf-in' : st.status.startsWith('estourou') || st.status.startsWith('atrás') ? 'lf-out' : 'muted'}">${esc(st.status)}</span>
+    ${proj != null ? `<span class="lf-small muted">No ritmo atual: ~${esc(st.fmtv(['L', 'h', 'kg'].includes(st.m.u) ? Math.round(proj * 10) / 10 : st.m.u === 'R$' ? Math.round(proj) : Math.round(proj)))} ao fim do ${pname}</span>` : ''}
+    ${h.length ? `<div class="lf-ghist" title="Períodos anteriores">${h.map((x) => `<i class="${x.ok ? 'on' : ''}" title="${esc(x.r.label)}"></i>`).join('')}<small class="muted">${streakN >= 2 ? `🔥 ${streakN} ${g.period === 'd' ? 'dias' : g.period === 'w' ? 'semanas' : 'meses'} seguidos` : 'anteriores'}</small></div>` : ''}
   </div>`;
 }
 function renderPeriodGoals() {
