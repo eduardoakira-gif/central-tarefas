@@ -15,7 +15,7 @@ import { askAssistant } from './assistant.js';
 
 const C = window.Core;
 let H = null;
-const V = { jar: 0, budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
+const V = { custom: false, txq: '', txcat: '', editTx: null, jar: 0, budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
 
 // -----------------------------------------------------------------------------
 // Datas e números
@@ -232,6 +232,7 @@ function streak(test) {
 // Render
 // -----------------------------------------------------------------------------
 const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['objetivos', 'Objetivos'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metas', 'Metas e senha']];
+const CARDS = [['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
@@ -317,7 +318,9 @@ function renderToday() {
   const isToday = V.date === todayKey();
   const ck = `<div class="lf-ckrow">${!isToday || hr < 15 ? `<button type="button" class="btn${d.ckMorning ? '' : ' btn-primary'}" data-lf="checkin" data-v="manha">☀️ Check-in da manhã${d.ckMorning ? ' ✓' : ''}</button>` : ''}${!isToday || hr >= 15 ? `<button type="button" class="btn${d.ckNight ? '' : ' btn-primary'}" data-lf="checkin" data-v="noite">🌙 Check-in da noite${d.ckNight ? ' ✓' : ''}</button>` : ''}</div>`;
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
-  return `${dateNav()}
+  const hidden = Array.isArray(s.hideCards) ? s.hideCards : [];
+  const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}</style>` : '';
+  return `${css}${dateNav()}
   ${ck}
   ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
   <div class="lf-score card">
@@ -327,62 +330,62 @@ function renderToday() {
     <p class="lf-streaks">💧 ${streak((x) => (x.water || 0) * s.cup >= s.waterGoal)}d · 🧘 ${streak((x) => (x.medMin || 0) >= s.medGoal)}d · 📖 ${streak((x) => (x.readPages || 0) >= s.readGoal)}d · ✍️ ${streak((x) => !!x.journal)}d</p></div>
   </div>
   <div class="lf-grid">
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="agua">
       <h3>💧 Água</h3>
       <div class="lf-num">${num(waterMl / 1000, 2)} L <small>/ ${num(s.waterGoal / 1000, 1)} L</small></div>
       ${bar(waterMl / s.waterGoal, 'is-blue')}
       <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="water" data-v="-1" aria-label="Tirar um copo">−</button><button type="button" class="btn btn-sm btn-primary" data-lf="water" data-v="1">+1 copo (${s.cup} ml)</button><button type="button" class="btn btn-sm" data-lf="water" data-v="2">+${s.cup * 2} ml</button></div>
     </section>
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="sono">
       <h3>😴 Sono</h3>
       <div class="lf-row lf-times"><label>Dormi <input class="input" type="time" data-lf-field="sleepStart" value="${esc(d.sleepStart || '')}"></label><label>Acordei <input class="input" type="time" data-lf-field="sleepEnd" value="${esc(d.sleepEnd || '')}"></label></div>
       <div class="lf-num">${hm(sl)} <small>/ ${s.sleepGoal}h</small></div>
       ${bar((sl || 0) / s.sleepGoal, 'is-violet')}
       <span class="lf-label">Qualidade</span>${dots('sleepQ', d.sleepQ, ['1', '2', '3', '4', '5'])}
     </section>
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="peso">
       <h3>⚖️ Peso</h3>
       <div class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-field="weight" data-num="1" value="${d.weight ? esc(String(d.weight).replace('.', ',')) : ''}" placeholder="${lw ? esc(String(lw.weight).replace('.', ',')) : '0,0'}"> <span>kg</span></div>
       <p class="muted lf-small">${delta != null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${num(Math.abs(delta))} kg desde ${esc(dayLabel(lw.date).toLowerCase())}` : lw ? `Último: ${num(lw.weight)} kg (${esc(dayLabel(lw.date).toLowerCase())})` : 'Pese de manhã, em jejum, para comparar melhor.'}${s.weightGoal && (d.weight || (lw && lw.weight)) ? ` · faltam ${num(Math.abs((d.weight || lw.weight) - s.weightGoal))} kg para a meta` : ''}${bmi ? ` · IMC ${num(bmi)}` : ''}</p>
     </section>
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="medidas">
       <h3>📏 Medidas <span class="muted lf-small">(1x por mês)</span></h3>
       <div class="lf-measures">${[['waist', 'Cintura', 'cm'], ['hip', 'Quadril', 'cm'], ['arm', 'Braço', 'cm'], ['fat', 'Gordura', '%']].map(([k, n, u]) => { const prev = days().filter((x) => x[k] && x.date < V.date).sort((a, b) => b.date.localeCompare(a.date))[0]; return `<label><span>${n}</span><span class="lf-row"><input class="input lf-in-num" inputmode="decimal" data-lf-field="${k}" data-num="1" value="${d[k] ? esc(String(d[k]).replace('.', ',')) : ''}" placeholder="${prev ? esc(String(prev[k]).replace('.', ',')) : '—'}"><small>${u}</small></span>${prev && d[k] ? `<small class="${d[k] < prev[k] ? 'lf-in' : d[k] > prev[k] ? 'lf-out' : 'muted'}">${d[k] < prev[k] ? '▼' : d[k] > prev[k] ? '▲' : '='} ${num(Math.abs(d[k] - prev[k]))}</small>` : ''}</label>`; }).join('')}</div>
     </section>
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="humor">
       <h3>🙂 Humor e energia</h3>
       <span class="lf-label">Humor</span>${dots('mood', d.mood, MOODS)}
       <span class="lf-label">Energia</span>${dots('energy', d.energy, ENERGY)}
     </section>
-    <section class="card lf-card lf-wide">
+    <section class="card lf-card lf-wide" data-card="alimentacao">
       <h3>🍽️ Alimentação</h3>
       ${MEALS.map(([k, n]) => {
         const m = meals[k] || {};
         return `<div class="lf-meal"><span class="lf-label">${n}${m.at ? ` <span class="muted">· ${esc(m.at)}</span>` : ''}</span><input class="input" data-lf-meal="${k}" value="${esc(m.t || '')}" placeholder="O que comeu?" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences"><div class="lf-q">${QUAL.map(([q, e, t]) => `<button type="button" data-lf="mealq" data-k="${k}" data-v="${q}" aria-pressed="${m.q === q}" title="${t}">${e}</button>`).join('')}</div></div>`;
       }).join('')}
-      <div class="lf-foodtags"><span class="lf-label">Hoje teve:</span>${FOODTAGS.map(([e, t]) => `<button type="button" class="lf-chip" data-lf="foodtag" data-v="${esc(t)}" aria-pressed="${(d.food || []).includes(t)}">${e} ${t}</button>`).join('')}</div>
+      <div class="lf-foodtags" data-card="marcadores"><span class="lf-label">Hoje teve:</span>${FOODTAGS.map(([e, t]) => `<button type="button" class="lf-chip" data-lf="foodtag" data-v="${esc(t)}" aria-pressed="${(d.food || []).includes(t)}">${e} ${t}</button>`).join('')}</div>
       ${(() => { const q = foodScore(7); return q ? `<p class="muted lf-small">Últimos 7 dias: <b>${q.pct}%</b> das refeições marcadas como 🟢 · ${q.n} ${q.n > 1 ? 'refeições' : 'refeição'} avaliada${q.n > 1 ? 's' : ''}${q.tags.length ? ' · ' + q.tags.map(([t, c]) => `${t} ${c}x`).join(', ') : ''}</p>` : ''; })()}
       ${renderFast(d)}
     </section>
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="movimento">
       <h3>🏃 Movimento</h3>
       <div class="lf-row"><input class="input lf-in-num" type="number" inputmode="numeric" min="0" max="600" data-lf-field="exMin" data-num="1" value="${d.exMin || ''}" placeholder="0"> <span>min</span>
       <select class="input" data-lf-field="exType"><option value="">Tipo</option>${EX.map((x) => `<option${d.exType === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
       ${bar((d.exMin || 0) / s.exGoal, 'is-green')}
       <p class="muted lf-small">Meta: ${s.exGoal} min</p>
     </section>
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="meditacao">
       <h3>🧘 Meditação</h3>
       <div class="lf-num">${d.medMin || 0} <small>/ ${s.medGoal} min</small></div>
       ${bar((d.medMin || 0) / s.medGoal, 'is-violet')}
       <div class="lf-chips">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="lf-chip" data-lf="medmode" data-v="${k}" aria-pressed="${(s.medMode || 'box') === k}">${m.n}</button>`).join('')}</div>
       <div class="lf-row">${[3, 5, 10, 15, 20].map((n) => `<button type="button" class="btn btn-sm${n === s.medGoal ? ' btn-primary' : ''}" data-lf="timer" data-v="${n}">▶ ${n}</button>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="medMin" data-v="5" title="Registrar sem timer">+5 min</button></div>
     </section>
-    ${habitsOf(s).length ? `<section class="card lf-card">
+    ${habitsOf(s).length ? `<section class="card lf-card" data-card="habitos">
       <h3>✅ Hábitos</h3>
       <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}</button>`).join('')}</div>
     </section>` : ''}
-    <section class="card lf-card">
+    <section class="card lf-card" data-card="leitura">
       <h3>📖 Leitura</h3>
       <div class="lf-num">${d.readPages || 0} <small>/ ${s.readGoal} págs</small></div>
       ${bar((d.readPages || 0) / s.readGoal, 'is-amber')}
@@ -390,6 +393,7 @@ function renderToday() {
       ${(() => { const cur = books().filter((b) => b.status === 'lendo'); return cur.length ? `<select class="input" data-lf-current>${cur.map((b) => `<option value="${esc(b.id)}"${b.id === s.currentBook ? ' selected' : ''}>${esc(b.title)}${b.pages ? ` · ${b.read || 0}/${b.pages}` : ''}</option>`).join('')}</select><p class="muted lf-small">As páginas somam no livro selecionado.</p>` : '<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="livros">+ Cadastrar o livro que está lendo</button>'; })()}
     </section>
   </div>
+  ${V.custom ? `<section class="card lf-card"><h3>⚙️ O que aparece no Hoje</h3><div class="lf-chips">${CARDS.map(([k, n]) => `<button type="button" class="lf-chip" data-lf="togglecard" data-v="${k}" aria-pressed="${!hidden.includes(k)}">${n}</button>`).join('')}</div><button type="button" class="btn btn-sm btn-primary" data-lf="custom">Pronto</button></section>` : `<button type="button" class="btn btn-sm btn-ghost lf-customize" data-lf="custom">⚙️ Personalizar o Hoje</button>`}
   <button type="button" class="card lf-cta" data-lf="tab" data-v="diario">✍️ ${d.journal ? 'Continuar o diário de ' + esc(dayLabel(V.date).toLowerCase()) : 'Escrever o diário de ' + esc(dayLabel(V.date).toLowerCase())} →</button>`;
 }
 
@@ -409,9 +413,9 @@ function renderFast(d) {
   if (f && f.start) {
     const h = (Date.now() - new Date(f.start).getTime()) / 3600000;
     const goal = f.goal || 16;
-    return `<div class="lf-fast"><span>⏳ Jejum: <b>${hm(h)}</b> de ${goal}h</span>${bar(h / goal, h >= goal ? 'is-green' : 'is-amber')}<div class="lf-row"><button type="button" class="btn btn-sm" data-lf="fastend">Encerrar jejum</button></div></div>`;
+    return `<div class="lf-fast" data-card="jejum"><span>⏳ Jejum: <b>${hm(h)}</b> de ${goal}h</span>${bar(h / goal, h >= goal ? 'is-green' : 'is-amber')}<div class="lf-row"><button type="button" class="btn btn-sm" data-lf="fastend">Encerrar jejum</button></div></div>`;
   }
-  return `<div class="lf-fast"><span class="muted lf-small">Faz jejum intermitente?</span><div class="lf-row">${[12, 14, 16, 18].map((g) => `<button type="button" class="btn btn-sm" data-lf="faststart" data-v="${g}">⏳ ${g}h</button>`).join('')}</div></div>`;
+  return `<div class="lf-fast" data-card="jejum"><span class="muted lf-small">Faz jejum intermitente?</span><div class="lf-row">${[12, 14, 16, 18].map((g) => `<button type="button" class="btn btn-sm" data-lf="faststart" data-v="${g}">⏳ ${g}h</button>`).join('')}</div></div>`;
 }
 
 function renderDiary() {
@@ -437,6 +441,7 @@ function renderDiary() {
     <span class="lf-label">O que mais marcou o dia?</span>
     <div class="lf-chips">${TAGS.map((t) => `<button type="button" class="lf-chip" data-lf="tag" data-v="${esc(t)}" aria-pressed="${(d.tags || []).includes(t)}">${esc(t)}</button>`).join('')}</div>
   </section>
+  ${moodCalendar()}
   ${memoryCard()}
   ${(() => { const all = []; days().forEach((x) => (x.grat || []).filter(Boolean).forEach((g) => all.push({ g, d: x.date }))); if (all.length < 5) return ''; const pick = all[(Math.floor(Date.now() / 60000) + V.jar) % all.length]; return `<div class="card lf-jar"><span class="lf-label">🫙 Pote da gratidão · ${all.length} coisas boas guardadas</span><span>“${esc(pick.g)}”</span><small class="muted">${C.fromDateKey(pick.d).toLocaleDateString('pt-BR')}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="jar">Tirar outra</button></div>`; })()}
   <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
@@ -454,7 +459,9 @@ function renderFin() {
   const max = cats.length ? cats[0][1] : 1;
   const prevOut = txs().filter((t) => monthOf(t.date) === addMonths(ym, -1) && t.kind !== 'in').reduce((a, t) => a + t.amount, 0);
   const groups = [];
-  list.forEach((t) => { const g = groups[groups.length - 1]; if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] }); });
+  const fq = V.txq.trim().toLowerCase();
+  const shown = list.filter((t) => (!V.txcat || t.cat === V.txcat) && (!fq || `${t.desc} ${t.cat} ${t.amount}`.toLowerCase().includes(fq)));
+  shown.forEach((t) => { const g = groups[groups.length - 1]; if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] }); });
   const isNow = ym === monthOf(todayKey());
   return `<div class="lf-datenav">
     <button type="button" class="icon-btn" data-lf="mprev" aria-label="Mês anterior">‹</button>
@@ -491,7 +498,15 @@ function renderFin() {
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
   ${renderBudget(ym, byCat)}
   ${renderFixed(ym, list)}
-  ${groups.length ? groups.map((g) => `<div class="lf-txday"><span class="lf-label">${esc(dayLabel(g.date))} · ${C.fromDateKey(g.date).toLocaleDateString('pt-BR')}</span>${g.items.map((t) => `<div class="card lf-tx"><span class="lf-tx-cat">${esc(t.cat || '')}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><button type="button" class="icon-btn" data-lf="deltx" data-v="${esc(t.id)}" aria-label="Apagar lançamento">×</button></div>`).join('')}</div>`).join('') : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
+  ${list.length ? `<div class="lf-txfilter"><input class="input" type="search" id="lfTxq" data-lf-txq value="${esc(V.txq)}" placeholder="Buscar lançamento"><select class="input" data-lf-txcat><option value="">Todas as categorias</option>${[...new Set(list.map((t) => t.cat).filter(Boolean))].sort().map((c) => `<option${c === V.txcat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>${V.txcat || fq ? `<p class="muted lf-small">${shown.length} lançamento${shown.length === 1 ? '' : 's'} · ${brl(shown.reduce((a, t) => a + (t.kind === 'in' ? t.amount : -t.amount), 0))}</p>` : ''}` : ''}
+  ${groups.length ? groups.map((g) => `<div class="lf-txday"><span class="lf-label">${esc(dayLabel(g.date))} · ${C.fromDateKey(g.date).toLocaleDateString('pt-BR')}</span>${g.items.map((t) => V.editTx === t.id ? `<form class="card lf-tx-edit" data-lf-form="edittx" data-id="${esc(t.id)}">
+      <div class="lf-seg"><button type="button" data-lf="editkind" data-v="out" aria-pressed="${t.kind !== 'in'}">Saída</button><button type="button" data-lf="editkind" data-v="in" aria-pressed="${t.kind === 'in'}">Entrada</button></div>
+      <input class="input" name="amount" inputmode="decimal" value="${esc(String(t.amount).replace('.', ','))}">
+      <select class="input" name="cat">${CATS[t.kind === 'in' ? 'in' : 'out'].concat(CATS[t.kind === 'in' ? 'in' : 'out'].includes(t.cat) ? [] : [t.cat]).map((c) => `<option${c === t.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <input class="input" name="desc" value="${esc(t.desc || '')}" autocapitalize="sentences">
+      <input class="input" name="date" type="date" value="${t.date}">
+      <div class="lf-row"><button class="btn btn-sm btn-primary" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="edittx" data-v="">Cancelar</button><span style="flex:1"></span><button type="button" class="btn btn-sm btn-ghost" data-lf="deltx" data-v="${esc(t.id)}">Apagar</button></div>
+    </form>` : `<button type="button" class="card lf-tx" data-lf="edittx" data-v="${esc(t.id)}"><span class="lf-tx-cat">${esc(t.cat || '')}${t.fixedId ? ' · fixa' : ''}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><span class="lf-tx-go" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : list.length ? '<p class="muted">Nada encontrado com esse filtro.</p>' : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
 }
 
 function renderBudget(ym, byCat) {
@@ -788,7 +803,7 @@ function renderGoalsLong() {
       ${(g.log || []).length ? `<details class="lf-glog"><summary class="muted lf-small">Histórico (${g.log.length})</summary>${g.log.slice(-8).reverse().map((l) => `<span class="lf-small">${C.fromDateKey(l.date).toLocaleDateString('pt-BR')}: ${l.v > 0 ? '+' : ''}${fmtV(g, l.v)}</span>`).join('')}</details>` : ''}
     </div>`;
   };
-  return `<p class="muted">Objetivos maiores que um dia: juntar dinheiro, correr uma prova, aprender algo, viajar. Registre o avanço e veja o ritmo necessário até o prazo.</p>
+  return `${renderWheel()}<p class="muted">Objetivos maiores que um dia: juntar dinheiro, correr uma prova, aprender algo, viajar. Registre o avanço e veja o ritmo necessário até o prazo.</p>
   ${open.length ? `<div class="lf-goalsgrid">${open.map(card).join('')}</div>` : ''}
   <form class="card lf-card" data-lf-form="goal">
     <h3>Novo objetivo</h3>
@@ -803,6 +818,49 @@ function renderGoalsLong() {
     <button class="btn btn-primary" type="submit">Criar objetivo</button>
   </form>
   ${done.length ? `<h3 class="lf-h">🏆 Conquistados <span class="muted">${done.length}</span></h3><div class="lf-goalsgrid">${done.map(card).join('')}</div>` : ''}`;
+}
+
+const WHEEL = [['saude', 'Saúde'], ['carreira', 'Carreira'], ['financas', 'Finanças'], ['relac', 'Relacionamento'], ['familia', 'Família'], ['amigos', 'Amigos'], ['lazer', 'Lazer'], ['cresc', 'Crescimento'], ['proposito', 'Propósito']];
+function renderWheel() {
+  const ym = monthOf(todayKey());
+  const all = items().filter((x) => x.type === 'wheel').sort((a, b) => a.date.localeCompare(b.date));
+  const cur = all.find((x) => x.id === 'wh-' + ym) || { id: 'wh-' + ym, type: 'wheel', date: ym + '-01' };
+  const prev = all.filter((x) => x.id !== cur.id).pop();
+  const N = WHEEL.length, R = 90, cx = 120, cy = 115;
+  const pt = (i, v) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / N; const r = (R * (v || 0)) / 10; return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)]; };
+  const poly = (w) => WHEEL.map(([k], i) => pt(i, w[k] || 0).map((n) => n.toFixed(1)).join(',')).join(' ');
+  const rated = WHEEL.filter(([k]) => cur[k]).length;
+  const low = WHEEL.filter(([k]) => cur[k]).sort((a, b) => cur[a[0]] - cur[b[0]]).slice(0, 2);
+  const svg = `<svg viewBox="-48 -4 336 238" class="lf-wheel" role="img" aria-label="Roda da vida">
+    ${[2, 4, 6, 8, 10].map((v) => `<polygon points="${WHEEL.map((_, i) => pt(i, v).map((n) => n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--border)" stroke-width="1"/>`).join('')}
+    ${WHEEL.map((_, i) => { const [x, y] = pt(i, 10); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`; }).join('')}
+    ${prev ? `<polygon points="${poly(prev)}" fill="none" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1.5"/>` : ''}
+    ${rated ? `<polygon points="${poly(cur)}" fill="color-mix(in srgb, var(--green) 25%, transparent)" stroke="var(--green)" stroke-width="2"/>` : ''}
+    ${WHEEL.map(([, n], i) => { const [x, y] = pt(i, 12.2); return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--text-2)">${n}</text>`; }).join('')}
+  </svg>`;
+  return `<section class="card lf-card lf-wheelcard">
+    <div class="lf-hrow"><h3>🎡 Roda da vida · ${esc(monthLabel(ym))}</h3>${prev ? `<span class="muted lf-small">tracejado: ${esc(monthLabel(prev.date.slice(0, 7)))}</span>` : ''}</div>
+    <div class="lf-wheelwrap">${svg}<div class="lf-wheelin">${WHEEL.map(([k, n]) => `<label><span>${n}</span><input type="range" min="1" max="10" step="1" value="${cur[k] || 5}" data-lf-wheel="${k}" class="${cur[k] ? '' : 'is-unset'}"><b>${cur[k] || '–'}</b></label>`).join('')}</div></div>
+    <p class="muted lf-small">${rated < N ? 'Dê uma nota de 1 a 10 para cada área como ela está hoje. Refaça uma vez por mês.' : `Áreas mais baixas agora: <b>${low.map(([, n]) => n).join(' e ')}</b>. Que tal criar um objetivo para uma delas?`}</p>
+  </section>`;
+}
+
+function moodCalendar() {
+  const ym = monthOf(V.date);
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const pad = (first.getDay() + 6) % 7;
+  const dim = new Date(y, m, 0).getDate();
+  const map = new Map(days().map((d) => [d.date, d]));
+  const cols = ['#E5484D', '#F76B15', '#FFC53D', '#8BD17C', '#30A46C'];
+  let cells = '<span></span>'.repeat(pad);
+  for (let i = 1; i <= dim; i++) {
+    const k = `${ym}-${String(i).padStart(2, '0')}`;
+    const d = map.get(k);
+    const has = d && (d.journal || d.win || (d.grat || []).some(Boolean));
+    cells += `<button type="button" class="lf-calday${k === V.date ? ' is-sel' : ''}${k > todayKey() ? ' is-future' : ''}" data-lf="goto" data-v="${k}" ${k > todayKey() ? 'disabled' : ''} style="${d && d.mood ? `--c:${cols[d.mood - 1]}` : ''}"><span>${i}</span>${has ? '<i></i>' : ''}</button>`;
+  }
+  return `<section class="card lf-card"><div class="lf-hrow"><h3>📅 ${esc(monthLabel(ym))}</h3><span class="muted lf-small">cor = humor · ponto = escreveu</span></div><div class="lf-cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x) => `<b>${x}</b>`).join('')}${cells}</div></section>`;
 }
 
 function memoryCard() {
@@ -1223,6 +1281,10 @@ export function initLife(helpers) {
       return;
     }
     if (a === 'jar') { V.jar++; return rerender(); }
+    if (a === 'edittx') { V.editTx = v || null; return rerender(); }
+    if (a === 'editkind') { const t = txs().find((x) => x.id === V.editTx); if (t && t.kind !== (v === 'in' ? 'in' : 'out')) await save(Object.assign({}, t, { kind: v, cat: CATS[v === 'in' ? 'in' : 'out'][0] })); return; }
+    if (a === 'custom') { V.custom = !V.custom; return rerender(); }
+    if (a === 'togglecard') { const s = settings(); const hd = (s.hideCards || []).slice(); const i = hd.indexOf(v); if (i >= 0) hd.splice(i, 1); else hd.push(v); return saveSettings({ hideCards: hd }); }
     if (a === 'foodtag') { const f = (d.food || []).slice(); const i = f.indexOf(v); if (i >= 0) f.splice(i, 1); else f.push(v); return patchDay(V.date, { food: f }); }
     if (a === 'faststart') { await saveSettings({ fast: { start: new Date().toISOString(), goal: Number(v) } }); return H.toast(`⏳ Jejum de ${v}h começou agora.`); }
     if (a === 'fastend') { const s = settings(); const f = s.fast; if (!f) return; const h = (Date.now() - new Date(f.start).getTime()) / 3600000; await saveSettings({ fast: null }); await patchDay(todayKey(), { fastH: Math.round(h * 10) / 10 }); return H.toast(h >= (f.goal || 16) ? `🏆 Jejum de ${hm(h)} concluído!` : `Jejum encerrado em ${hm(h)}.`); }
@@ -1241,7 +1303,7 @@ export function initLife(helpers) {
       setTimeout(() => askAssistant(prompt), 150);
       return;
     }
-    if (a === 'deltx') { if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(v); return; }
+    if (a === 'deltx') { if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) { V.editTx = null; await removeItem(v); } return; }
   });
   document.addEventListener('change', async (e) => {
     const el = e.target;
@@ -1274,6 +1336,8 @@ export function initLife(helpers) {
       else if (typeof val === 'string') val = val.trim();
       return patchDay(V.date, { [f]: val === '' ? null : val });
     }
+    if (el.matches('[data-lf-wheel]')) { const ym = monthOf(todayKey()); const cur = items().find((x) => x.id === 'wh-' + ym) || { id: 'wh-' + ym, type: 'wheel', date: ym + '-01' }; el.blur(); return save(Object.assign({}, cur, { [el.dataset.lfWheel]: Number(el.value) })); }
+    if (el.matches('[data-lf-txcat]')) { V.txcat = el.value; el.blur(); return rerender(); }
     if (el.matches('[data-lf-budget]')) { const s = settings(); const bu = Object.assign({}, s.budget || {}); const n = parseNum(el.value); if (n > 0) bu[el.dataset.lfBudget] = n; else delete bu[el.dataset.lfBudget]; return saveSettings({ budget: bu }); }
     if (el.matches('[data-lf-week]')) { const mon = mondayOf(V.date); const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon }; return save(Object.assign({}, w, { [el.dataset.lfWeek]: el.value.trim() })); }
     if (el.matches('[data-lf-current]')) return saveSettings({ currentBook: el.value });
@@ -1303,6 +1367,7 @@ export function initLife(helpers) {
   });
   document.addEventListener('input', (e) => {
     const el = e.target;
+    if (el.matches && el.matches('[data-lf-txq]')) { V.txq = el.value; clearTimeout(V._tq); V._tq = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfTxq'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
     if (el.matches && el.matches('[data-lf-search]')) { V.q = el.value; clearTimeout(V._qt); V._qt = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
     // diário salva enquanto escreve (a cada pausa)
     if (el.id === 'lfJournal') { clearTimeout(V._jt); const date = V.date; V._jt = setTimeout(() => patchDay(date, { journal: el.value }), 1200); }
@@ -1347,6 +1412,17 @@ export function initLife(helpers) {
       rerender();
       H.toast(`${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.date !== todayKey() ? ' (ontem)' : ''}.`);
       return;
+    }
+    if (kind === 'edittx') {
+      const t = txs().find((x) => x.id === f.dataset.id);
+      if (!t) return;
+      const amount = parseNum(f.amount.value);
+      if (!amount || amount <= 0) return H.toast('Digite um valor.');
+      V.editTx = null;
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await save(Object.assign({}, t, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
+      rerender();
+      return H.toast('Lançamento atualizado.');
     }
     if (kind === 'fixed') {
       const amount = parseNum(f.amount.value);
