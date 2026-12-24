@@ -417,6 +417,10 @@ function renderToday() {
     <p class="lf-streaks">💧 ${streak((x) => (x.water || 0) * s.cup >= s.waterGoal)}d · 🧘 ${streak((x) => (x.medMin || 0) >= s.medGoal)}d · 📖 ${streak((x) => (x.readPages || 0) >= s.readGoal)}d · ✍️ ${streak((x) => !!x.journal)}d</p></div>
   </div>
   <div class="lf-grid">
+    ${habitsOf(s).length ? `<section class="card lf-card" data-card="habitos">
+      <h3>✅ Hábitos</h3>
+      <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}</button>`).join('')}</div>
+    </section>` : ''}
     <section class="card lf-card" data-card="agua">
       <h3>💧 Água</h3>
       <div class="lf-num">${num(waterMl / 1000, 2)} L <small>/ ${num(s.waterGoal / 1000, 1)} L</small></div>
@@ -469,10 +473,6 @@ function renderToday() {
       <div class="lf-chips">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="lf-chip" data-lf="medmode" data-v="${k}" aria-pressed="${(s.medMode || 'box') === k}">${m.n}</button>`).join('')}</div>
       <div class="lf-row">${[3, 5, 10, 15, 20].map((n) => `<button type="button" class="btn btn-sm${n === s.medGoal ? ' btn-primary' : ''}" data-lf="timer" data-v="${n}">▶ ${n}</button>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="medMin" data-v="5" title="Registrar sem timer">+5 min</button></div>
     </section>
-    ${habitsOf(s).length ? `<section class="card lf-card" data-card="habitos">
-      <h3>✅ Hábitos</h3>
-      <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}</button>`).join('')}</div>
-    </section>` : ''}
     <section class="card lf-card" data-card="leitura">
       <h3>📖 Leitura</h3>
       <div class="lf-num">${d.readPages || 0} <small>/ ${s.readGoal} págs</small></div>
@@ -481,6 +481,7 @@ function renderToday() {
       ${(() => { const cur = books().filter((b) => b.status === 'lendo'); return cur.length ? `<select class="input" data-lf-current>${cur.map((b) => `<option value="${esc(b.id)}"${b.id === s.currentBook ? ' selected' : ''}>${esc(b.title)}${b.pages ? ` · ${b.read || 0}/${b.pages}` : ''}</option>`).join('')}</select><p class="muted lf-small">As páginas somam no livro selecionado.</p>` : '<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="livros">+ Cadastrar o livro que está lendo</button>'; })()}
     </section>
   </div>
+  <button type="button" class="btn btn-sm btn-ghost lf-customize" data-lf="shareday">📤 Compartilhar meu dia</button>
   ${V.custom ? `<section class="card lf-card"><h3>⚙️ O que aparece no Hoje</h3><div class="lf-chips">${CARDS.map(([k, n]) => `<button type="button" class="lf-chip" data-lf="togglecard" data-v="${k}" aria-pressed="${!hidden.includes(k)}">${n}</button>`).join('')}</div><button type="button" class="btn btn-sm btn-primary" data-lf="custom">Pronto</button></section>` : `<button type="button" class="btn btn-sm btn-ghost lf-customize" data-lf="custom">⚙️ Personalizar o Hoje</button>`}
   <button type="button" class="card lf-cta" data-lf="tab" data-v="diario">✍️ ${d.journal ? 'Continuar o diário de ' + esc(dayLabel(V.date).toLowerCase()) : 'Escrever o diário de ' + esc(dayLabel(V.date).toLowerCase())} →</button>`;
 }
@@ -533,7 +534,7 @@ function renderDiary() {
   ${memoryCard()}
   ${(() => { const all = []; days().forEach((x) => (x.grat || []).filter(Boolean).forEach((g) => all.push({ g, d: x.date }))); if (all.length < 5) return ''; const pick = all[(Math.floor(Date.now() / 60000) + V.jar) % all.length]; return `<div class="card lf-jar"><span class="lf-label">🫙 Pote da gratidão · ${all.length} coisas boas guardadas</span><span>“${esc(pick.g)}”</span><small class="muted">${C.fromDateKey(pick.d).toLocaleDateString('pt-BR')}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="jar">Tirar outra</button></div>`; })()}
   <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
-  ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span></button>`).join('')}</div>` : `<p class="muted">${q ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
+  ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span>${(x.tags || []).length ? `<span class="lf-entry-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
 }
 
 function renderFin() {
@@ -1454,6 +1455,13 @@ export function initLife(helpers) {
       return;
     }
     if (a === 'jar') { V.jar++; return rerender(); }
+    if (a === 'shareday') {
+      const s = settings();
+      const sl = sleepHours(d.sleepStart, d.sleepEnd);
+      const hs = habitsOf(s).filter((h) => (d.habits || {})[h.id]);
+      const lines = [`Meu dia (${C.fromDateKey(V.date).toLocaleDateString('pt-BR')}): ${Math.round(dayScore(d, s) * 100)}% das metas`, `💧 ${num(((d.water || 0) * s.cup) / 1000, 2)} L`, sl != null ? `😴 ${hm(sl)} de sono` : '', d.medMin ? `🧘 ${d.medMin} min de meditação` : '', d.readPages ? `📖 ${d.readPages} páginas` : '', d.exMin ? `🏃 ${d.exMin} min de ${d.exType || 'movimento'}` : '', hs.length ? `✅ ${hs.map((h) => h.name).join(', ')}` : '', d.win ? `🏆 ${d.win}` : ''].filter(Boolean);
+      return H.copy(lines.join('\n'), 'Resumo do dia copiado (sem diário e sem finanças).');
+    }
     if (a === 'stamp') {
       const now = new Date();
       const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
