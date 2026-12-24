@@ -2137,3 +2137,11 @@ body[data-route="tasks"] #taskList.is-selecting { padding-bottom: 130px; }
 .lf-bigrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
 .lf-bigrow small { display: block; font-size: 12px; }
 .lf-bigrow b { font-variant-numeric: tabular-nums; }
+/* v11.6 */
+.lf-foodtags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; border-top: 1px dashed var(--border); }
+.lf-fast { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 14px; }
+.lf-measures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lf-measures label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-2); }
+.lf-measures .lf-in-num { max-width: 90px; font-size: 16px; }
+.lf-jar { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; margin-top: 12px; font-size: 15px; border-color: color-mix(in srgb, var(--amber) 40%, var(--border)); }
+.lf-jar .btn { align-self: flex-start; }

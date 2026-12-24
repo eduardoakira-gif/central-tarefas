@@ -11,10 +11,11 @@
 import { Sync } from './sync.js';
 import { esc, downloadCsv } from './ui.js';
 import { micButton } from './myday.js';
+import { askAssistant } from './assistant.js';
 
 const C = window.Core;
 let H = null;
-const V = { budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
+const V = { jar: 0, budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
 
 // -----------------------------------------------------------------------------
 // Datas e números
@@ -234,6 +235,7 @@ const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], 
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
+const FOODTAGS = [['🥗', 'Saudável'], ['🍗', 'Proteína'], ['🍔', 'Fast food'], ['🍰', 'Doce'], ['🥤', 'Refri'], ['🍺', 'Álcool']];
 const QUAL = [['b', '🟢', 'Bem'], ['m', '🟡', 'Mais ou menos'], ['r', '🔴', 'Pesou']];
 const PROMPTS = ['O que te deu energia hoje e o que te drenou?', 'Qual foi a conversa mais importante do dia?', 'Se o dia de hoje fosse um capítulo, qual seria o título?', 'O que você faria diferente se pudesse repetir hoje?', 'Qual decisão você está adiando e por quê?', 'O que te deixou orgulhoso hoje, mesmo que pequeno?', 'Que pensamento ficou se repetindo na sua cabeça?', 'Com quem você quer passar mais tempo, e o que te impede?', 'O que você aprendeu sobre você mesmo hoje?', 'Qual foi o momento mais leve do dia?', 'O que está sob seu controle agora e o que não está?', 'Que hábito te aproximou de quem você quer ser?', 'Qual problema você resolveria se tivesse uma hora livre amanhã?', 'O que te preocupa e qual é o primeiro passo para resolver?', 'Pelo que você quer ser lembrado no trabalho?', 'O que você disse sim e deveria ter dito não?', 'Qual foi o melhor investimento de tempo do dia?', 'Como seu corpo se sentiu hoje?', 'Quem te ajudou hoje e você ainda não agradeceu?', 'O que você está evitando sentir?', 'Que meta pessoal merece mais atenção esta semana?', 'O que te fez rir hoje?', 'Qual foi o maior desafio e como você lidou com ele?', 'O que você quer que amanhã tenha de diferente?', 'Que conselho você daria para você de um ano atrás?', 'Onde você gastou dinheiro que não valeu a pena?', 'O que você está construindo que ainda ninguém vê?', 'Qual pequena vitória você quase não percebeu?', 'O que te tirou do foco hoje?', 'Que pessoa te inspirou recentemente e por quê?'];
 const promptOf = (key) => { const d = C.fromDateKey(key); const start = new Date(d.getFullYear(), 0, 0); return PROMPTS[Math.floor((d - start) / 86400000) % PROMPTS.length]; };
@@ -344,6 +346,10 @@ function renderToday() {
       <p class="muted lf-small">${delta != null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${num(Math.abs(delta))} kg desde ${esc(dayLabel(lw.date).toLowerCase())}` : lw ? `Último: ${num(lw.weight)} kg (${esc(dayLabel(lw.date).toLowerCase())})` : 'Pese de manhã, em jejum, para comparar melhor.'}${s.weightGoal && (d.weight || (lw && lw.weight)) ? ` · faltam ${num(Math.abs((d.weight || lw.weight) - s.weightGoal))} kg para a meta` : ''}${bmi ? ` · IMC ${num(bmi)}` : ''}</p>
     </section>
     <section class="card lf-card">
+      <h3>📏 Medidas <span class="muted lf-small">(1x por mês)</span></h3>
+      <div class="lf-measures">${[['waist', 'Cintura', 'cm'], ['hip', 'Quadril', 'cm'], ['arm', 'Braço', 'cm'], ['fat', 'Gordura', '%']].map(([k, n, u]) => { const prev = days().filter((x) => x[k] && x.date < V.date).sort((a, b) => b.date.localeCompare(a.date))[0]; return `<label><span>${n}</span><span class="lf-row"><input class="input lf-in-num" inputmode="decimal" data-lf-field="${k}" data-num="1" value="${d[k] ? esc(String(d[k]).replace('.', ',')) : ''}" placeholder="${prev ? esc(String(prev[k]).replace('.', ',')) : '—'}"><small>${u}</small></span>${prev && d[k] ? `<small class="${d[k] < prev[k] ? 'lf-in' : d[k] > prev[k] ? 'lf-out' : 'muted'}">${d[k] < prev[k] ? '▼' : d[k] > prev[k] ? '▲' : '='} ${num(Math.abs(d[k] - prev[k]))}</small>` : ''}</label>`; }).join('')}</div>
+    </section>
+    <section class="card lf-card">
       <h3>🙂 Humor e energia</h3>
       <span class="lf-label">Humor</span>${dots('mood', d.mood, MOODS)}
       <span class="lf-label">Energia</span>${dots('energy', d.energy, ENERGY)}
@@ -352,8 +358,11 @@ function renderToday() {
       <h3>🍽️ Alimentação</h3>
       ${MEALS.map(([k, n]) => {
         const m = meals[k] || {};
-        return `<div class="lf-meal"><span class="lf-label">${n}</span><input class="input" data-lf-meal="${k}" value="${esc(m.t || '')}" placeholder="O que comeu?" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences"><div class="lf-q">${QUAL.map(([q, e, t]) => `<button type="button" data-lf="mealq" data-k="${k}" data-v="${q}" aria-pressed="${m.q === q}" title="${t}">${e}</button>`).join('')}</div></div>`;
+        return `<div class="lf-meal"><span class="lf-label">${n}${m.at ? ` <span class="muted">· ${esc(m.at)}</span>` : ''}</span><input class="input" data-lf-meal="${k}" value="${esc(m.t || '')}" placeholder="O que comeu?" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences"><div class="lf-q">${QUAL.map(([q, e, t]) => `<button type="button" data-lf="mealq" data-k="${k}" data-v="${q}" aria-pressed="${m.q === q}" title="${t}">${e}</button>`).join('')}</div></div>`;
       }).join('')}
+      <div class="lf-foodtags"><span class="lf-label">Hoje teve:</span>${FOODTAGS.map(([e, t]) => `<button type="button" class="lf-chip" data-lf="foodtag" data-v="${esc(t)}" aria-pressed="${(d.food || []).includes(t)}">${e} ${t}</button>`).join('')}</div>
+      ${(() => { const q = foodScore(7); return q ? `<p class="muted lf-small">Últimos 7 dias: <b>${q.pct}%</b> das refeições marcadas como 🟢 · ${q.n} ${q.n > 1 ? 'refeições' : 'refeição'} avaliada${q.n > 1 ? 's' : ''}${q.tags.length ? ' · ' + q.tags.map(([t, c]) => `${t} ${c}x`).join(', ') : ''}</p>` : ''; })()}
+      ${renderFast(d)}
     </section>
     <section class="card lf-card">
       <h3>🏃 Movimento</h3>
@@ -384,6 +393,27 @@ function renderToday() {
   <button type="button" class="card lf-cta" data-lf="tab" data-v="diario">✍️ ${d.journal ? 'Continuar o diário de ' + esc(dayLabel(V.date).toLowerCase()) : 'Escrever o diário de ' + esc(dayLabel(V.date).toLowerCase())} →</button>`;
 }
 
+function foodScore(n) {
+  const keys = Array.from({ length: n }, (_, i) => addDays(todayKey(), -i));
+  const map = new Map(days().map((d) => [d.date, d]));
+  let g = 0, tot = 0;
+  const tc = {};
+  keys.forEach((k) => { const d = map.get(k); if (!d) return; Object.values(d.meals || {}).forEach((m) => { if (m && m.q) { tot++; if (m.q === 'b') g++; } }); (d.food || []).forEach((t) => (tc[t] = (tc[t] || 0) + 1)); });
+  if (!tot) return null;
+  return { pct: Math.round((g / tot) * 100), n: tot, tags: Object.entries(tc).filter(([t]) => ['Fast food', 'Doce', 'Refri', 'Álcool'].includes(t)).sort((a, b) => b[1] - a[1]).slice(0, 3) };
+}
+/** Jejum: conta desde a última refeição registrada (hora). */
+function renderFast(d) {
+  const s = settings();
+  const f = s.fast || null;
+  if (f && f.start) {
+    const h = (Date.now() - new Date(f.start).getTime()) / 3600000;
+    const goal = f.goal || 16;
+    return `<div class="lf-fast"><span>⏳ Jejum: <b>${hm(h)}</b> de ${goal}h</span>${bar(h / goal, h >= goal ? 'is-green' : 'is-amber')}<div class="lf-row"><button type="button" class="btn btn-sm" data-lf="fastend">Encerrar jejum</button></div></div>`;
+  }
+  return `<div class="lf-fast"><span class="muted lf-small">Faz jejum intermitente?</span><div class="lf-row">${[12, 14, 16, 18].map((g) => `<button type="button" class="btn btn-sm" data-lf="faststart" data-v="${g}">⏳ ${g}h</button>`).join('')}</div></div>`;
+}
+
 function renderDiary() {
   const d = day(V.date);
   const g = d.grat || [];
@@ -408,6 +438,7 @@ function renderDiary() {
     <div class="lf-chips">${TAGS.map((t) => `<button type="button" class="lf-chip" data-lf="tag" data-v="${esc(t)}" aria-pressed="${(d.tags || []).includes(t)}">${esc(t)}</button>`).join('')}</div>
   </section>
   ${memoryCard()}
+  ${(() => { const all = []; days().forEach((x) => (x.grat || []).filter(Boolean).forEach((g) => all.push({ g, d: x.date }))); if (all.length < 5) return ''; const pick = all[(Math.floor(Date.now() / 60000) + V.jar) % all.length]; return `<div class="card lf-jar"><span class="lf-label">🫙 Pote da gratidão · ${all.length} coisas boas guardadas</span><span>“${esc(pick.g)}”</span><small class="muted">${C.fromDateKey(pick.d).toLocaleDateString('pt-BR')}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="jar">Tirar outra</button></div>`; })()}
   <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
   ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span></button>`).join('')}</div>` : `<p class="muted">${q ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
 }
@@ -551,7 +582,7 @@ function renderWeek() {
     <label><span class="lf-label">O que foi bem?</span><textarea class="input" id="lfWk1" data-lf-week="good" rows="2" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(w.good || '')}</textarea></label>
     <label><span class="lf-label">O que eu quero melhorar?</span><textarea class="input" id="lfWk2" data-lf-week="better" rows="2" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(w.better || '')}</textarea></label>
     <label><span class="lf-label">Foco da próxima semana</span><textarea class="input" id="lfWk3" data-lf-week="focus" rows="2" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(w.focus || '')}</textarea></label>
-    <button type="button" class="btn btn-sm" data-lf="shareweek">Copiar resumo da semana</button>
+    <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="shareweek">Copiar resumo da semana</button><button type="button" class="btn btn-sm btn-primary" data-lf="aiweek">✨ Análise da semana com IA</button></div>
   </section>`;
 }
 
@@ -1069,6 +1100,7 @@ export function lifeStrip() {
 
 export function initLife(helpers) {
   H = helpers;
+  setInterval(() => { try { if (V.el && !V.el.closest('[hidden]') && V.tab === 'hoje' && !locked() && settings().fast) rerender(); } catch {} }, 60000);
   document.addEventListener('focusout', () => {
     if (!V.pending || !V.el) return;
     setTimeout(() => { const a = document.activeElement; if (!(a && V.el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rerender(); }, 0);
@@ -1190,6 +1222,25 @@ export function initLife(helpers) {
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       return;
     }
+    if (a === 'jar') { V.jar++; return rerender(); }
+    if (a === 'foodtag') { const f = (d.food || []).slice(); const i = f.indexOf(v); if (i >= 0) f.splice(i, 1); else f.push(v); return patchDay(V.date, { food: f }); }
+    if (a === 'faststart') { await saveSettings({ fast: { start: new Date().toISOString(), goal: Number(v) } }); return H.toast(`⏳ Jejum de ${v}h começou agora.`); }
+    if (a === 'fastend') { const s = settings(); const f = s.fast; if (!f) return; const h = (Date.now() - new Date(f.start).getTime()) / 3600000; await saveSettings({ fast: null }); await patchDay(todayKey(), { fastH: Math.round(h * 10) / 10 }); return H.toast(h >= (f.goal || 16) ? `🏆 Jejum de ${hm(h)} concluído!` : `Jejum encerrado em ${hm(h)}.`); }
+    if (a === 'aiweek') {
+      if (!(await H.confirmDialog({ title: 'Enviar a semana para a IA?', message: 'Os números da semana, as vitórias, os aprendizados e a sua revisão vão para o Assistente da Central (o texto livre do diário não vai). A conversa fica salva no Assistente.', confirmLabel: 'Enviar', danger: false }))) return;
+      const mon = mondayOf(V.date);
+      const st = [...document.querySelectorAll('[data-view="life"] .lf-stats .stat')].map((x) => '- ' + x.querySelector('.stat-label').textContent + ': ' + x.querySelector('.stat-num').textContent.trim()).join('\n');
+      const ds = Array.from({ length: 7 }, (_, i) => day(addDays(mon, i)));
+      const wins = ds.filter((x) => x.win).map((x) => `- ${dayLabel(x.date)}: ${x.win}`).join('\n');
+      const les = ds.filter((x) => x.lesson).map((x) => `- ${dayLabel(x.date)}: ${x.lesson}`).join('\n');
+      const tags = {}; ds.forEach((x) => (x.tags || []).forEach((t) => (tags[t] = (tags[t] || 0) + 1)));
+      const w = items().find((x) => x.id === 'w-' + mon) || {};
+      const s = settings();
+      const prompt = `Atue como um coach de desenvolvimento pessoal, direto e prático. Analise minha semana pessoal (não é trabalho) e me diga: 1) o que os números mostram, 2) o padrão mais importante que você enxerga, 3) três ações concretas e pequenas para a próxima semana, 4) uma pergunta para eu refletir. Responda em português, curto.\n\nSemana de ${C.fromDateKey(mon).toLocaleDateString('pt-BR')}\nMetas diárias: água ${s.waterGoal} ml, sono ${s.sleepGoal}h, meditação ${s.medGoal} min, leitura ${s.readGoal} págs, movimento ${s.exGoal} min.\n${st}${Object.keys(tags).length ? '\nO que marcou os dias: ' + Object.entries(tags).map(([t, c]) => `${t} (${c}x)`).join(', ') : ''}${wins ? '\n\nVitórias:\n' + wins : ''}${les ? '\n\nAprendizados:\n' + les : ''}${w.good ? '\n\nO que foi bem: ' + w.good : ''}${w.better ? '\nO que quero melhorar: ' + w.better : ''}${w.focus ? '\nFoco da próxima semana: ' + w.focus : ''}`;
+      location.hash = '#/assistente';
+      setTimeout(() => askAssistant(prompt), 150);
+      return;
+    }
     if (a === 'deltx') { if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(v); return; }
   });
   document.addEventListener('change', async (e) => {
@@ -1229,7 +1280,9 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-meal]')) {
       const d = day(V.date);
       const meals = Object.assign({}, d.meals || {});
-      meals[el.dataset.lfMeal] = Object.assign({}, meals[el.dataset.lfMeal] || {}, { t: el.value.trim() });
+      const prevM = meals[el.dataset.lfMeal] || {};
+      const now = new Date();
+      meals[el.dataset.lfMeal] = Object.assign({}, prevM, { t: el.value.trim() }, !prevM.at && el.value.trim() && V.date === todayKey() ? { at: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` } : {});
       return patchDay(V.date, { meals });
     }
     if (el.matches('[data-lf-grat]')) {
