@@ -1,0 +1,743 @@
+/*
+ * vida.js
+ * Vida pessoal: um diário de evolução. Hoje (água, sono, peso, humor, comida,
+ * movimento, meditação e leitura), Diário, Finanças, Progresso e Metas.
+ *
+ * Os dados ficam na coleção "life" da central e sincronizam entre os aparelhos.
+ * Com a senha ativada, cada item é criptografado no próprio aparelho
+ * (AES-GCM, chave derivada da senha com PBKDF2): o servidor e quem tiver o
+ * link da central só veem texto embaralhado.
+ */
+import { Sync } from './sync.js';
+import { esc, downloadCsv } from './ui.js';
+import { micButton } from './myday.js';
+
+const C = window.Core;
+let H = null;
+const V = { tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
+
+// -----------------------------------------------------------------------------
+// Datas e números
+// -----------------------------------------------------------------------------
+const todayKey = () => C.toDateKey(new Date());
+const addDays = (key, n) => { const d = C.fromDateKey(key); d.setDate(d.getDate() + n); return C.toDateKey(d); };
+const monthOf = (key) => key.slice(0, 7);
+const addMonths = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const dayLabel = (key) => {
+  const t = todayKey();
+  if (key === t) return 'Hoje';
+  if (key === addDays(t, -1)) return 'Ontem';
+  return C.fromDateKey(key).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+};
+const monthLabel = (ym) => { const [y, m] = ym.split('-').map(Number); const s = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = (v, d = 1) => (Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: d });
+const parseNum = (v) => { const s = String(v == null ? '' : v).trim().replace(/\s|R\$/g, ''); if (!s) return null; const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); return Number.isFinite(n) ? n : null; };
+const uid = () => (C.uid ? C.uid() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+const sleepHours = (a, b) => {
+  if (!/^\d{2}:\d{2}$/.test(a || '') || !/^\d{2}:\d{2}$/.test(b || '')) return null;
+  const [ah, am] = a.split(':').map(Number); const [bh, bm] = b.split(':').map(Number);
+  let m = bh * 60 + bm - (ah * 60 + am);
+  if (m <= 0) m += 1440;
+  return m / 60;
+};
+const hm = (h) => { if (h == null) return '—'; const t = Math.round(h * 60); return `${Math.floor(t / 60)}h${String(t % 60).padStart(2, '0')}`; };
+
+// -----------------------------------------------------------------------------
+// Criptografia (WebCrypto)
+// -----------------------------------------------------------------------------
+const TE = new TextEncoder();
+const TD = new TextDecoder();
+function b64(buf) {
+  const u = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+let KEY = null;
+const keyName = () => 'ct-life-k:' + Sync.id;
+const store = () => { try { return localStorage.getItem('ct-life-session') === '1' ? sessionStorage : localStorage; } catch { return null; } };
+
+async function derive(pass, salt) {
+  const base = await crypto.subtle.importKey('raw', TE.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(salt), iterations: 210000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+async function seal(obj, key = KEY) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, TE.encode(JSON.stringify(obj)));
+  const out = new Uint8Array(12 + ct.byteLength);
+  out.set(iv);
+  out.set(new Uint8Array(ct), 12);
+  return b64(out);
+}
+async function unseal(s, key = KEY) {
+  const u = unb64(s);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12));
+  return JSON.parse(TD.decode(pt));
+}
+async function rememberKey(key) {
+  KEY = key;
+  try { const raw = await crypto.subtle.exportKey('raw', key); const st = store(); st && st.setItem(keyName(), b64(raw)); } catch {}
+}
+function forgetKey() {
+  KEY = null;
+  PLAIN.clear();
+  try { localStorage.removeItem(keyName()); sessionStorage.removeItem(keyName()); } catch {}
+}
+let restoring = false;
+async function restoreKey() {
+  if (KEY || restoring) return;
+  const m = meta();
+  if (!m || !m.salt) return;
+  let raw = null;
+  try { raw = localStorage.getItem(keyName()) || sessionStorage.getItem(keyName()); } catch {}
+  if (!raw) return;
+  restoring = true;
+  try {
+    const key = await crypto.subtle.importKey('raw', unb64(raw), { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+    if ((await unseal(m.check, key)) === 'ok') KEY = key;
+  } catch { forgetKey(); }
+  restoring = false;
+  rerender();
+}
+
+// -----------------------------------------------------------------------------
+// Dados
+// -----------------------------------------------------------------------------
+const PLAIN = new Map(); // id -> { u: updatedAt, v: item legível }
+const meta = () => (Sync.life || []).find((x) => x.id === 'life-meta' && !x.deletedAt) || null;
+const encrypted = () => { const m = meta(); return !!(m && m.salt && m.check); };
+const locked = () => encrypted() && !KEY;
+let decrypting = false;
+
+function items() {
+  const out = [];
+  let missing = false;
+  for (const x of Sync.life || []) {
+    if (x.deletedAt || x.id === 'life-meta') continue;
+    if (x.enc) {
+      const c = PLAIN.get(x.id);
+      if (c && c.u === x.updatedAt) out.push(c.v);
+      else missing = true;
+    } else out.push(Object.assign({}, x.data || {}, { id: x.id, type: x.type, date: x.date, createdAt: x.createdAt, updatedAt: x.updatedAt }));
+  }
+  if (missing && KEY && !decrypting) decryptAll();
+  return out;
+}
+async function decryptAll() {
+  decrypting = true;
+  for (const x of Sync.life || []) {
+    if (!x.enc || x.deletedAt) continue;
+    const c = PLAIN.get(x.id);
+    if (c && c.u === x.updatedAt) continue;
+    try {
+      const v = await unseal(x.enc);
+      PLAIN.set(x.id, { u: x.updatedAt, v: Object.assign({}, v, { id: x.id, createdAt: x.createdAt, updatedAt: x.updatedAt }) });
+    } catch {
+      PLAIN.set(x.id, { u: x.updatedAt, v: { id: x.id, type: 'ilegivel' } });
+    }
+  }
+  decrypting = false;
+  rerender();
+}
+
+async function save(rec) {
+  if (locked()) return H.toast('Desbloqueie a Vida pessoal primeiro.');
+  const now = new Date().toISOString();
+  const createdAt = rec.createdAt || now;
+  const fields = Object.assign({}, rec);
+  delete fields.id; delete fields.createdAt; delete fields.updatedAt;
+  let item;
+  if (encrypted()) {
+    PLAIN.set(rec.id, { u: now, v: Object.assign({}, rec, { createdAt, updatedAt: now }) });
+    item = { id: rec.id, type: 'x', createdAt, updatedAt: now, enc: await seal(fields) };
+  } else {
+    const data = Object.assign({}, fields);
+    delete data.type; delete data.date;
+    item = { id: rec.id, type: rec.type, date: rec.date || null, data, createdAt, updatedAt: now };
+  }
+  await Sync.upsert('life', C.normalizeLife(item));
+}
+const removeItem = (id) => { PLAIN.delete(id); return Sync.remove('life', id); };
+
+const DEFAULTS = { waterGoal: 2500, cup: 250, sleepGoal: 8, weightGoal: null, height: null, readGoal: 20, medGoal: 10, exGoal: 30, book: '' };
+const settings = () => Object.assign({}, DEFAULTS, items().find((x) => x.type === 'settings') || {});
+const saveSettings = (patch) => save(Object.assign({ id: 'life-settings', type: 'settings' }, items().find((x) => x.type === 'settings') || {}, patch));
+const days = () => items().filter((x) => x.type === 'day' && x.date);
+const day = (date) => items().find((x) => x.type === 'day' && x.date === date) || { id: 'd-' + date, type: 'day', date };
+const patchDay = (date, patch) => save(Object.assign({}, day(date), patch));
+const txs = () => items().filter((x) => x.type === 'tx' && x.date);
+
+/** Metas cumpridas no dia (0–1). */
+function dayScore(d, s) {
+  const checks = [];
+  checks.push(((d.water || 0) * s.cup) / s.waterGoal);
+  const sl = sleepHours(d.sleepStart, d.sleepEnd);
+  checks.push(sl == null ? 0 : sl / s.sleepGoal);
+  checks.push((d.medMin || 0) / s.medGoal);
+  checks.push((d.readPages || 0) / s.readGoal);
+  checks.push((d.exMin || 0) / s.exGoal);
+  checks.push(d.journal || (d.grat || []).some(Boolean) ? 1 : 0);
+  return checks.reduce((a, b) => a + Math.min(1, b), 0) / checks.length;
+}
+function lastWeight(before) {
+  return days().filter((d) => d.weight && d.date < before).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
+}
+function streak(test) {
+  let k = todayKey();
+  const map = new Map(days().map((d) => [d.date, d]));
+  if (!test(map.get(k) || {})) k = addDays(k, -1); // hoje ainda pode estar em andamento
+  let n = 0;
+  while (test(map.get(k) || {}) && n < 3650) { n++; k = addDays(k, -1); }
+  return n;
+}
+
+// -----------------------------------------------------------------------------
+// Render
+// -----------------------------------------------------------------------------
+const TABS = [['hoje', 'Hoje'], ['diario', 'Diário'], ['financas', 'Finanças'], ['progresso', 'Progresso'], ['metas', 'Metas e senha']];
+const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
+const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
+const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
+const QUAL = [['b', '🟢', 'Bem'], ['m', '🟡', 'Mais ou menos'], ['r', '🔴', 'Pesou']];
+const EX = ['Academia', 'Corrida', 'Caminhada', 'Futebol', 'Bike', 'Luta', 'Alongamento', 'Outro'];
+const CATS = {
+  out: ['Alimentação', 'Mercado', 'Transporte', 'Moradia', 'Contas', 'Saúde', 'Lazer', 'Compras', 'Educação', 'Assinaturas', 'Presentes', 'Investimento', 'Outros'],
+  in: ['Salário', 'Freela', 'Reembolso', 'Rendimentos', 'Vendas', 'Outros'],
+};
+
+export function renderLife() {
+  if (!V.date) V.date = todayKey();
+  if (!V.month) V.month = monthOf(todayKey());
+  if (!Sync.v4() || !(Sync.serverColls || []).includes('life')) {
+    return `<div class="card lf-card"><strong>Atualizando o servidor…</strong><p class="muted">A Vida pessoal fica disponível assim que o servidor terminar de atualizar (leva poucos minutos). Pode continuar usando a Central.</p></div>`;
+  }
+  if (encrypted() && !KEY) {
+    restoreKey();
+    return lockScreen();
+  }
+  const m = meta();
+  if (!m) return setupScreen();
+  const tabs = `<div class="lf-tabs" role="tablist">${TABS.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}</div>`;
+  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  return tabs + body;
+}
+
+function setupScreen() {
+  return `<div class="card lf-card lf-setup">
+    <div class="lf-big">🔒</div>
+    <h2>Seu diário, só seu</h2>
+    <p class="muted">A Central pode ser aberta por quem tem o link. Crie uma senha para a Vida pessoal: tudo que você registrar aqui é embaralhado no seu aparelho antes de ir para a nuvem. Nos outros aparelhos você digita a senha uma vez.</p>
+    <form class="lf-form" data-lf-form="setpass">
+      <input class="input" type="password" name="p1" autocomplete="new-password" placeholder="Crie uma senha (mín. 6 caracteres)" minlength="6" required>
+      <input class="input" type="password" name="p2" autocomplete="new-password" placeholder="Repita a senha" minlength="6" required>
+      <button class="btn btn-primary" type="submit">Proteger e começar</button>
+    </form>
+    <p class="muted lf-small">Guarde essa senha: sem ela não dá para recuperar o que foi escrito.</p>
+    <button type="button" class="btn btn-ghost" data-lf="nopass">Usar sem senha</button>
+  </div>`;
+}
+function lockScreen() {
+  return `<div class="card lf-card lf-setup">
+    <div class="lf-big">🔐</div>
+    <h2>Vida pessoal protegida</h2>
+    <p class="muted">Digite sua senha para abrir neste aparelho.</p>
+    <form class="lf-form" data-lf-form="unlock">
+      <input class="input" type="password" name="p" autocomplete="current-password" placeholder="Senha da Vida pessoal" required>
+      <label class="lf-check"><input type="checkbox" name="session"> Pedir a senha de novo quando fechar o app</label>
+      <button class="btn btn-primary" type="submit">Abrir</button>
+    </form>
+  </div>`;
+}
+
+function dateNav() {
+  const t = todayKey();
+  return `<div class="lf-datenav">
+    <button type="button" class="icon-btn" data-lf="prev" aria-label="Dia anterior">‹</button>
+    <strong>${esc(dayLabel(V.date))}${V.date !== t ? ` <span class="muted">${C.fromDateKey(V.date).toLocaleDateString('pt-BR')}</span>` : ''}</strong>
+    <button type="button" class="icon-btn" data-lf="next" aria-label="Próximo dia" ${V.date >= t ? 'disabled' : ''}>›</button>
+    ${V.date !== t ? '<button type="button" class="btn btn-sm" data-lf="today">Hoje</button>' : ''}
+  </div>`;
+}
+const bar = (pct, tone = '') => `<div class="lf-bar ${tone}"><i style="width:${Math.max(0, Math.min(100, Math.round(pct * 100)))}%"></i></div>`;
+const dots = (field, val, set) => `<div class="lf-dots" role="radiogroup">${set.map((e, i) => `<button type="button" data-lf="set" data-f="${field}" data-v="${i + 1}" aria-pressed="${val === i + 1}" title="${i + 1}">${e}</button>`).join('')}</div>`;
+
+function renderToday() {
+  const s = settings();
+  const d = day(V.date);
+  const sc = dayScore(d, s);
+  const waterMl = (d.water || 0) * s.cup;
+  const sl = sleepHours(d.sleepStart, d.sleepEnd);
+  const lw = lastWeight(V.date);
+  const delta = d.weight && lw ? Math.round((d.weight - lw.weight) * 10) / 10 : null;
+  const bmi = d.weight && s.height ? d.weight / Math.pow(s.height / 100, 2) : null;
+  const meals = d.meals || {};
+  return `${dateNav()}
+  <div class="lf-score card">
+    <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
+    <div><strong>${sc >= 1 ? 'Dia completo! 🔥' : sc >= 0.66 ? 'Dia forte, falta pouco' : sc > 0 ? 'Bora completar o dia' : 'Comece pelo copo d’água'}</strong>
+    <p class="muted">Metas do dia: água, sono, meditação, leitura, movimento e diário.</p>
+    <p class="lf-streaks">💧 ${streak((x) => (x.water || 0) * s.cup >= s.waterGoal)}d · 🧘 ${streak((x) => (x.medMin || 0) >= s.medGoal)}d · 📖 ${streak((x) => (x.readPages || 0) >= s.readGoal)}d · ✍️ ${streak((x) => !!x.journal)}d</p></div>
+  </div>
+  <div class="lf-grid">
+    <section class="card lf-card">
+      <h3>💧 Água</h3>
+      <div class="lf-num">${num(waterMl / 1000, 2)} L <small>/ ${num(s.waterGoal / 1000, 1)} L</small></div>
+      ${bar(waterMl / s.waterGoal, 'is-blue')}
+      <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="water" data-v="-1" aria-label="Tirar um copo">−</button><button type="button" class="btn btn-sm btn-primary" data-lf="water" data-v="1">+1 copo (${s.cup} ml)</button><button type="button" class="btn btn-sm" data-lf="water" data-v="2">+${s.cup * 2} ml</button></div>
+    </section>
+    <section class="card lf-card">
+      <h3>😴 Sono</h3>
+      <div class="lf-row lf-times"><label>Dormi <input class="input" type="time" data-lf-field="sleepStart" value="${esc(d.sleepStart || '')}"></label><label>Acordei <input class="input" type="time" data-lf-field="sleepEnd" value="${esc(d.sleepEnd || '')}"></label></div>
+      <div class="lf-num">${hm(sl)} <small>/ ${s.sleepGoal}h</small></div>
+      ${bar((sl || 0) / s.sleepGoal, 'is-violet')}
+      <span class="lf-label">Qualidade</span>${dots('sleepQ', d.sleepQ, ['1', '2', '3', '4', '5'])}
+    </section>
+    <section class="card lf-card">
+      <h3>⚖️ Peso</h3>
+      <div class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-field="weight" data-num="1" value="${d.weight ? esc(String(d.weight).replace('.', ',')) : ''}" placeholder="${lw ? esc(String(lw.weight).replace('.', ',')) : '0,0'}"> <span>kg</span></div>
+      <p class="muted lf-small">${delta != null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${num(Math.abs(delta))} kg desde ${esc(dayLabel(lw.date).toLowerCase())}` : lw ? `Último: ${num(lw.weight)} kg (${esc(dayLabel(lw.date).toLowerCase())})` : 'Pese de manhã, em jejum, para comparar melhor.'}${s.weightGoal && (d.weight || (lw && lw.weight)) ? ` · faltam ${num(Math.abs((d.weight || lw.weight) - s.weightGoal))} kg para a meta` : ''}${bmi ? ` · IMC ${num(bmi)}` : ''}</p>
+    </section>
+    <section class="card lf-card">
+      <h3>🙂 Humor e energia</h3>
+      <span class="lf-label">Humor</span>${dots('mood', d.mood, MOODS)}
+      <span class="lf-label">Energia</span>${dots('energy', d.energy, ENERGY)}
+    </section>
+    <section class="card lf-card lf-wide">
+      <h3>🍽️ Alimentação</h3>
+      ${MEALS.map(([k, n]) => {
+        const m = meals[k] || {};
+        return `<div class="lf-meal"><span class="lf-label">${n}</span><input class="input" data-lf-meal="${k}" value="${esc(m.t || '')}" placeholder="O que comeu?" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences"><div class="lf-q">${QUAL.map(([q, e, t]) => `<button type="button" data-lf="mealq" data-k="${k}" data-v="${q}" aria-pressed="${m.q === q}" title="${t}">${e}</button>`).join('')}</div></div>`;
+      }).join('')}
+    </section>
+    <section class="card lf-card">
+      <h3>🏃 Movimento</h3>
+      <div class="lf-row"><input class="input lf-in-num" type="number" inputmode="numeric" min="0" max="600" data-lf-field="exMin" data-num="1" value="${d.exMin || ''}" placeholder="0"> <span>min</span>
+      <select class="input" data-lf-field="exType"><option value="">Tipo</option>${EX.map((x) => `<option${d.exType === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+      ${bar((d.exMin || 0) / s.exGoal, 'is-green')}
+      <p class="muted lf-small">Meta: ${s.exGoal} min</p>
+    </section>
+    <section class="card lf-card">
+      <h3>🧘 Meditação</h3>
+      <div class="lf-num">${d.medMin || 0} <small>/ ${s.medGoal} min</small></div>
+      ${bar((d.medMin || 0) / s.medGoal, 'is-violet')}
+      <div class="lf-row"><button type="button" class="btn btn-sm btn-primary" data-lf="timer" data-v="${s.medGoal}">▶ Meditar ${s.medGoal} min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="medMin" data-v="5">+5 min</button></div>
+    </section>
+    <section class="card lf-card">
+      <h3>📖 Leitura</h3>
+      <div class="lf-num">${d.readPages || 0} <small>/ ${s.readGoal} págs</small></div>
+      ${bar((d.readPages || 0) / s.readGoal, 'is-amber')}
+      <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="5">+5</button><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="10">+10</button><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="-5" aria-label="Tirar 5 páginas">−5</button></div>
+      <input class="input" data-lf-goal="book" value="${esc(s.book || '')}" placeholder="Livro que está lendo" autocomplete="on" autocorrect="on" spellcheck="true">
+    </section>
+  </div>
+  <button type="button" class="card lf-cta" data-lf="tab" data-v="diario">✍️ ${d.journal ? 'Continuar o diário de ' + esc(dayLabel(V.date).toLowerCase()) : 'Escrever o diário de ' + esc(dayLabel(V.date).toLowerCase())} →</button>`;
+}
+
+function renderDiary() {
+  const d = day(V.date);
+  const g = d.grat || [];
+  const q = V.q.trim().toLowerCase();
+  const past = days().filter((x) => x.journal || (x.grat || []).some(Boolean) || x.win)
+    .filter((x) => !q || [x.journal, x.win, x.lesson].concat(x.grat || []).join(' ').toLowerCase().includes(q))
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
+  return `${dateNav()}
+  <section class="card lf-card lf-diary">
+    <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
+    <div class="mic-wrap is-area"><textarea class="input" id="lfJournal" data-lf-field="journal" rows="7" placeholder="Escreva livre: o que aconteceu, como se sentiu, o que passou pela cabeça…" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(d.journal || '')}</textarea>${micButton('lfJournal', 'Ditar o diário')}</div>
+    <span class="lf-label">🙏 3 coisas pelas quais sou grato</span>
+    ${[0, 1, 2].map((i) => `<input class="input" id="lfGrat${i}" data-lf-grat="${i}" value="${esc(g[i] || '')}" placeholder="${i + 1}." autocorrect="on" spellcheck="true" autocapitalize="sentences">`).join('')}
+    <div class="lf-two">
+      <label><span class="lf-label">🏆 Vitória do dia</span><input class="input" id="lfWin" data-lf-field="win" value="${esc(d.win || '')}" autocorrect="on" spellcheck="true" autocapitalize="sentences"></label>
+      <label><span class="lf-label">💡 O que aprendi</span><input class="input" id="lfLesson" data-lf-field="lesson" value="${esc(d.lesson || '')}" autocorrect="on" spellcheck="true" autocapitalize="sentences"></label>
+    </div>
+    <label><span class="lf-label">🎯 Intenção para amanhã</span><input class="input" id="lfIntent" data-lf-field="intent" value="${esc(d.intent || '')}" autocorrect="on" spellcheck="true" autocapitalize="sentences"></label>
+    <span class="lf-label">Humor</span>${dots('mood', d.mood, MOODS)}
+  </section>
+  <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
+  ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span></button>`).join('')}</div>` : `<p class="muted">${q ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
+}
+
+function renderFin() {
+  const ym = V.month;
+  const list = txs().filter((t) => monthOf(t.date) === ym).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const inc = list.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
+  const out = list.filter((t) => t.kind !== 'in').reduce((a, t) => a + t.amount, 0);
+  const byCat = {};
+  list.filter((t) => t.kind !== 'in').forEach((t) => (byCat[t.cat || 'Outros'] = (byCat[t.cat || 'Outros'] || 0) + t.amount));
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const max = cats.length ? cats[0][1] : 1;
+  const prevOut = txs().filter((t) => monthOf(t.date) === addMonths(ym, -1) && t.kind !== 'in').reduce((a, t) => a + t.amount, 0);
+  const groups = [];
+  list.forEach((t) => { const g = groups[groups.length - 1]; if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] }); });
+  const isNow = ym === monthOf(todayKey());
+  return `<div class="lf-datenav">
+    <button type="button" class="icon-btn" data-lf="mprev" aria-label="Mês anterior">‹</button>
+    <strong>${esc(monthLabel(ym))}</strong>
+    <button type="button" class="icon-btn" data-lf="mnext" aria-label="Próximo mês" ${isNow ? 'disabled' : ''}>›</button>
+    <button type="button" class="btn btn-sm" data-lf="csv">Baixar CSV</button>
+  </div>
+  <div class="lf-stats">
+    <div class="card stat"><span class="stat-label">Entradas</span><span class="stat-num lf-in">${brl(inc)}</span></div>
+    <div class="card stat"><span class="stat-label">Saídas</span><span class="stat-num lf-out">${brl(out)}</span><span class="stat-sub">${prevOut ? `${out > prevOut ? '▲' : '▼'} ${Math.abs(Math.round(((out - prevOut) / prevOut) * 100))}% vs mês anterior` : '&nbsp;'}</span></div>
+    <div class="card stat"><span class="stat-label">Saldo</span><span class="stat-num ${inc - out < 0 ? 'lf-out' : 'lf-in'}">${brl(inc - out)}</span>${inc ? `<span class="stat-sub">${Math.round(((inc - out) / inc) * 100)}% guardado</span>` : ''}</div>
+  </div>
+  <form class="card lf-card lf-txform" data-lf-form="tx">
+    <div class="lf-seg"><button type="button" data-lf="kind" data-v="out" aria-pressed="${V.kind === 'out'}">Saída</button><button type="button" data-lf="kind" data-v="in" aria-pressed="${V.kind === 'in'}">Entrada</button></div>
+    <input class="input" name="amount" inputmode="decimal" placeholder="Valor (R$)" required autocomplete="off">
+    <select class="input" name="cat">${CATS[V.kind].map((c) => `<option>${c}</option>`).join('')}</select>
+    <input class="input" name="desc" placeholder="Descrição (ex.: mercado, Uber, salário)" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences">
+    <input class="input" name="date" type="date" value="${isNow ? todayKey() : ym + '-01'}">
+    <button class="btn btn-primary" type="submit">Adicionar</button>
+  </form>
+  ${cats.length ? `<section class="card lf-card"><h3>Para onde foi o dinheiro</h3>${cats.map(([c, v]) => `<div class="lf-catrow"><span>${esc(c)}</span><div class="lf-bar is-red"><i style="width:${Math.round((v / max) * 100)}%"></i></div><b>${brl(v)}</b><small class="muted">${out ? Math.round((v / out) * 100) : 0}%</small></div>`).join('')}</section>` : ''}
+  ${groups.length ? groups.map((g) => `<div class="lf-txday"><span class="lf-label">${esc(dayLabel(g.date))} · ${C.fromDateKey(g.date).toLocaleDateString('pt-BR')}</span>${g.items.map((t) => `<div class="card lf-tx"><span class="lf-tx-cat">${esc(t.cat || '')}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><button type="button" class="icon-btn" data-lf="deltx" data-v="${esc(t.id)}" aria-label="Apagar lançamento">×</button></div>`).join('')}</div>`).join('') : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
+}
+
+function svgLine(points, { goal = null, color = 'var(--blue)', fmt = (v) => num(v) } = {}) {
+  const vals = points.filter((p) => p.v != null);
+  if (vals.length < 2) return '<p class="muted lf-small">Registre pelo menos 2 dias para ver o gráfico.</p>';
+  const W = 320, Hh = 110, P = 8;
+  let lo = Math.min(...vals.map((p) => p.v), goal != null ? goal : Infinity), hi = Math.max(...vals.map((p) => p.v), goal != null ? goal : -Infinity);
+  if (hi - lo < 1) { hi += 0.5; lo -= 0.5; }
+  const x = (i) => P + (i / (points.length - 1)) * (W - 2 * P);
+  const y = (v) => Hh - P - ((v - lo) / (hi - lo)) * (Hh - 2 * P);
+  const path = points.map((p, i) => (p.v == null ? null : [x(i), y(p.v)])).filter(Boolean).map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+  const last = vals[vals.length - 1];
+  return `<svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Gráfico">
+    ${goal != null ? `<line x1="${P}" x2="${W - P}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--muted)" stroke-dasharray="4 4" stroke-width="1"/>` : ''}
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  </svg><div class="lf-chart-foot"><span>${fmt(vals[0].v)}</span><span>${goal != null ? 'meta ' + fmt(goal) : ''}</span><b>${fmt(last.v)}</b></div>`;
+}
+function svgBars(points, { goal = null, color = 'var(--blue)' } = {}) {
+  const vals = points.map((p) => p.v || 0);
+  const hi = Math.max(goal || 0, ...vals, 1);
+  const W = 320, Hh = 90, gap = 2, bw = (W - gap * (points.length - 1)) / points.length;
+  return `<svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Gráfico de barras">
+    ${points.map((p, i) => { const h = ((p.v || 0) / hi) * (Hh - 4); return `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${(Hh - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${goal != null && (p.v || 0) >= goal ? color : 'color-mix(in srgb, ' + color + ' 45%, transparent)'}"/>`; }).join('')}
+    ${goal != null ? `<line x1="0" x2="${W}" y1="${Hh - (goal / hi) * (Hh - 4)}" y2="${Hh - (goal / hi) * (Hh - 4)}" stroke="var(--muted)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ''}
+  </svg>`;
+}
+const avg = (a) => { const v = a.filter((x) => x != null); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
+
+function renderProgress() {
+  const s = settings();
+  const n = V.range;
+  const keys = Array.from({ length: n }, (_, i) => addDays(todayKey(), i - n + 1));
+  const map = new Map(days().map((d) => [d.date, d]));
+  const get = (f) => keys.map((k) => ({ k, v: f(map.get(k) || {}) }));
+  const weight = get((d) => d.weight || null);
+  const sleep = get((d) => sleepHours(d.sleepStart, d.sleepEnd));
+  const water = get((d) => (d.water ? (d.water * s.cup) / 1000 : null));
+  const mood = get((d) => d.mood || null);
+  const score = get((d) => (d.date ? Math.round(dayScore(d, s) * 100) : null));
+  const half = Math.floor(n / 2);
+  const cmp = (arr) => { const a = avg(arr.slice(half).map((p) => p.v)); const b = avg(arr.slice(0, half).map((p) => p.v)); return { a, b }; };
+  const trend = (arr, f, unit, better = 1) => { const { a, b } = cmp(arr); if (a == null) return '<span class="muted">sem dados</span>'; const dv = b != null ? a - b : null; return `<b>${f(a)}${unit}</b>${dv != null && Math.abs(dv) > 0.05 ? ` <span class="${dv * better > 0 ? 'lf-in' : 'lf-out'}">${dv > 0 ? '▲' : '▼'} ${f(Math.abs(dv))}</span>` : ''}`; };
+  // pequenos achados: sono x humor
+  const pairs = keys.map((k) => map.get(k)).filter((d) => d && d.mood && sleepHours(d.sleepStart, d.sleepEnd) != null);
+  const good = avg(pairs.filter((d) => sleepHours(d.sleepStart, d.sleepEnd) >= s.sleepGoal - 0.5).map((d) => d.mood));
+  const bad = avg(pairs.filter((d) => sleepHours(d.sleepStart, d.sleepEnd) < s.sleepGoal - 0.5).map((d) => d.mood));
+  const insight = good != null && bad != null && good - bad >= 0.4 ? `<div class="card lf-insight">💡 Nos dias em que você dormiu ${s.sleepGoal - 0.5}h ou mais, seu humor foi em média <b>${num(good)}</b> contra <b>${num(bad)}</b> nos outros. O sono está pesando no seu dia.</div>` : '';
+  const spent = txs().filter((t) => t.kind !== 'in' && t.date >= keys[0]).reduce((a, t) => a + t.amount, 0);
+  return `<div class="lf-datenav"><strong>Últimos</strong>${[7, 30, 90].map((r) => `<button type="button" class="btn btn-sm${V.range === r ? ' btn-primary' : ''}" data-lf="range" data-v="${r}">${r} dias</button>`).join('')}</div>
+  ${insight}
+  <div class="lf-stats">
+    <div class="card stat"><span class="stat-label">Sono médio</span><span class="stat-num">${trend(sleep, (v) => hm(v), '', 1)}</span><span class="stat-sub">2ª metade vs 1ª do período</span></div>
+    <div class="card stat"><span class="stat-label">Água média</span><span class="stat-num">${trend(water, (v) => num(v, 1), ' L', 1)}</span></div>
+    <div class="card stat"><span class="stat-label">Humor médio</span><span class="stat-num">${trend(mood, (v) => num(v), '/5', 1)}</span></div>
+    <div class="card stat"><span class="stat-label">Gastos no período</span><span class="stat-num">${brl(spent)}</span></div>
+  </div>
+  <div class="lf-grid">
+    <section class="card lf-card"><h3>⚖️ Peso (kg)</h3>${svgLine(weight, { goal: s.weightGoal, color: 'var(--blue)', fmt: (v) => num(v) })}</section>
+    <section class="card lf-card"><h3>😴 Sono (h)</h3>${svgBars(sleep, { goal: s.sleepGoal, color: '#7C5CFF' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${s.sleepGoal}h</span><span>hoje</span></div></section>
+    <section class="card lf-card"><h3>💧 Água (L)</h3>${svgBars(water, { goal: s.waterGoal / 1000, color: 'var(--blue)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${num(s.waterGoal / 1000)} L</span><span>hoje</span></div></section>
+    <section class="card lf-card"><h3>🔥 Metas do dia (%)</h3>${svgBars(score, { goal: 100, color: 'var(--green)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span></span><span>hoje</span></div></section>
+    <section class="card lf-card lf-wide"><h3>🙂 Humor</h3><div class="lf-moodline">${mood.map((p) => `<span title="${esc(dayLabel(p.k))}" class="${p.v ? '' : 'is-empty'}">${p.v ? MOODS[p.v - 1] : '·'}</span>`).join('')}</div></section>
+  </div>`;
+}
+
+function renderGoals() {
+  const s = settings();
+  const field = (k, label, unit, step = 1) => `<label class="lf-goal"><span>${label}</span><span class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-goal="${k}" value="${s[k] != null ? esc(String(s[k]).replace('.', ',')) : ''}" data-step="${step}"> <small>${unit}</small></span></label>`;
+  const enc = encrypted();
+  return `<section class="card lf-card">
+    <h3>🎯 Metas diárias</h3>
+    <div class="lf-goals">
+      ${field('waterGoal', 'Água por dia', 'ml')}
+      ${field('cup', 'Tamanho do copo', 'ml')}
+      ${field('sleepGoal', 'Horas de sono', 'h')}
+      ${field('medGoal', 'Meditação', 'min')}
+      ${field('readGoal', 'Leitura', 'páginas')}
+      ${field('exGoal', 'Movimento', 'min')}
+      ${field('weightGoal', 'Peso meta', 'kg')}
+      ${field('height', 'Altura (para o IMC)', 'cm')}
+    </div>
+  </section>
+  <section class="card lf-card">
+    <h3>${enc ? '🔐 Protegido com senha' : '🔓 Sem senha'}</h3>
+    <p class="muted">${enc ? 'Tudo da Vida pessoal é criptografado neste aparelho antes de sincronizar. Quem abrir a Central sem a senha não lê nada.' : 'Os dados da Vida pessoal estão legíveis para quem abrir a Central. Ative a senha para criptografar tudo.'}</p>
+    ${enc ? `<div class="lf-row"><button type="button" class="btn btn-sm" data-lf="lock">Bloquear agora</button><button type="button" class="btn btn-sm" data-lf="changepass">Trocar senha</button><button type="button" class="btn btn-sm" data-lf="rmpass">Remover senha</button></div>
+      <label class="lf-check"><input type="checkbox" data-lf-session ${(() => { try { return localStorage.getItem('ct-life-session') === '1' ? 'checked' : ''; } catch { return ''; } })()}> Pedir a senha sempre que abrir o app neste aparelho</label>`
+      : `<form class="lf-form" data-lf-form="setpass"><input class="input" type="password" name="p1" autocomplete="new-password" placeholder="Nova senha (mín. 6)" minlength="6" required><input class="input" type="password" name="p2" autocomplete="new-password" placeholder="Repita a senha" minlength="6" required><button class="btn btn-primary" type="submit">Ativar senha</button></form>`}
+  </section>
+  <section class="card lf-card">
+    <h3>📦 Seus dados</h3>
+    <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button></div>
+  </section>`;
+}
+
+// -----------------------------------------------------------------------------
+// Timer de meditação (respiração guiada)
+// -----------------------------------------------------------------------------
+let timer = null;
+function openTimer(min) {
+  let dlg = document.getElementById('lfTimer');
+  if (!dlg) {
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="lfTimer" class="dialog lf-timer" aria-label="Meditação">
+      <div class="lf-breath"><div class="lf-breath-c"></div><span id="lfBreathTxt">Inspire</span></div>
+      <div class="lf-timer-t" id="lfTimerT">10:00</div>
+      <p class="muted" id="lfTimerSub">Respiração 4-4-4-4: inspire, segure, solte, segure.</p>
+      <div class="lf-row lf-center"><button type="button" class="btn" data-lft="pause">Pausar</button><button type="button" class="btn btn-primary" data-lft="done">Concluir</button><button type="button" class="btn btn-ghost" data-lft="cancel">Cancelar</button></div>
+    </dialog>`);
+    dlg = document.getElementById('lfTimer');
+    dlg.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lft]');
+      if (!b) return;
+      if (b.dataset.lft === 'pause') {
+        if (timer.paused) { timer.end = Date.now() + timer.left; timer.paused = false; b.textContent = 'Pausar'; dlg.classList.remove('is-paused'); }
+        else { timer.left = timer.end - Date.now(); timer.paused = true; b.textContent = 'Continuar'; dlg.classList.add('is-paused'); }
+      } else finishTimer(b.dataset.lft === 'done');
+    });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); finishTimer(false); });
+  }
+  timer = { min, start: Date.now(), end: Date.now() + min * 60000, paused: false, left: 0, date: V.date };
+  dlg.classList.remove('is-paused');
+  dlg.querySelector('[data-lft="pause"]').textContent = 'Pausar';
+  dlg.showModal();
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then((l) => (timer.lock = l)).catch(() => {}); } catch {}
+  tick();
+}
+function tick() {
+  if (!timer) return;
+  const dlg = document.getElementById('lfTimer');
+  const left = timer.paused ? timer.left : timer.end - Date.now();
+  const s = Math.max(0, Math.ceil(left / 1000));
+  dlg.querySelector('#lfTimerT').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const ph = Math.floor(((Date.now() - timer.start) / 4000) % 4);
+  dlg.querySelector('#lfBreathTxt').textContent = timer.paused ? 'Pausado' : ['Inspire', 'Segure', 'Solte', 'Segure'][ph];
+  dlg.dataset.phase = ph;
+  if (!timer.paused && left <= 0) {
+    try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); const g = a.createGain(); o.frequency.value = 528; g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.3, a.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 2.5); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 2.6); } catch {}
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
+    return finishTimer(true);
+  }
+  setTimeout(tick, 250);
+}
+function finishTimer(save_) {
+  if (!timer) return;
+  const t = timer;
+  timer = null;
+  try { t.lock && t.lock.release(); } catch {}
+  const dlg = document.getElementById('lfTimer');
+  dlg && dlg.open && dlg.close();
+  const remaining = t.paused ? t.left : Math.max(0, t.end - Date.now());
+  const done = Math.round((t.min * 60000 - remaining) / 60000);
+  const mins = save_ ? Math.max(1, Math.min(t.min, done)) : 0;
+  if (mins) {
+    const d = day(t.date);
+    patchDay(t.date, { medMin: (d.medMin || 0) + mins });
+    H.toast(`🧘 ${mins} min de meditação registrados.`);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Eventos
+// -----------------------------------------------------------------------------
+function rerender() {
+  if (!V.el || V.el.closest('[hidden]')) return;
+  renderLifeInto(V.el);
+}
+/** Redesenha sem roubar o foco de quem está digitando. */
+export function renderLifeInto(el) {
+  V.el = el;
+  const a = document.activeElement;
+  if (a && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') {
+    V.pending = true;
+    return;
+  }
+  V.pending = false;
+  el.innerHTML = renderLife();
+}
+
+function csvDiary() {
+  const s = settings();
+  const rows = [['Data', 'Água (L)', 'Dormiu', 'Acordou', 'Sono (h)', 'Qualidade sono', 'Peso', 'Humor', 'Energia', 'Movimento (min)', 'Tipo', 'Meditação (min)', 'Leitura (págs)', 'Café', 'Almoço', 'Lanche', 'Jantar', 'Extra', 'Gratidão', 'Vitória', 'Aprendizado', 'Diário']];
+  days().sort((a, b) => a.date.localeCompare(b.date)).forEach((d) => {
+    const m = d.meals || {};
+    rows.push([d.date, d.water ? num((d.water * s.cup) / 1000, 2) : '', d.sleepStart || '', d.sleepEnd || '', (sleepHours(d.sleepStart, d.sleepEnd) != null ? num(sleepHours(d.sleepStart, d.sleepEnd), 2) : ''), d.sleepQ || '', d.weight || '', d.mood || '', d.energy || '', d.exMin || '', d.exType || '', d.medMin || '', d.readPages || '',
+      ...MEALS.map(([k]) => (m[k] ? (m[k].t || '') + (m[k].q ? ` (${({ b: 'bem', m: 'médio', r: 'pesou' })[m[k].q]})` : '') : '')), (d.grat || []).filter(Boolean).join(' | '), d.win || '', d.lesson || '', d.journal || '']);
+  });
+  downloadCsv(`vida-pessoal-diario-${todayKey()}.csv`, rows);
+}
+function csvFin(onlyMonth) {
+  const rows = [['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor']];
+  txs().filter((t) => !onlyMonth || monthOf(t.date) === V.month).sort((a, b) => a.date.localeCompare(b.date))
+    .forEach((t) => rows.push([t.date, t.kind === 'in' ? 'Entrada' : 'Saída', t.cat || '', t.desc || '', (t.kind === 'in' ? 1 : -1) * t.amount]));
+  downloadCsv(`vida-pessoal-financas-${onlyMonth ? V.month : todayKey()}.csv`, rows);
+}
+
+/** Recriptografa (ou abre) todos os itens com uma chave nova (ou sem chave). */
+async function rekey(newKey, newMeta) {
+  const all = items().filter((x) => x.type !== 'ilegivel');
+  const now = new Date().toISOString();
+  const ups = [];
+  for (const rec of all) {
+    const fields = Object.assign({}, rec);
+    delete fields.id; delete fields.createdAt; delete fields.updatedAt;
+    if (newKey) ups.push({ id: rec.id, type: 'x', createdAt: rec.createdAt || now, updatedAt: now, enc: await seal(fields, newKey) });
+    else { const data = Object.assign({}, fields); delete data.type; delete data.date; ups.push({ id: rec.id, type: rec.type, date: rec.date || null, data, createdAt: rec.createdAt || now, updatedAt: now }); }
+  }
+  PLAIN.clear();
+  if (newKey) await rememberKey(newKey); else forgetKey();
+  await Sync.upsert('life', C.normalizeLife(Object.assign({ id: 'life-meta', type: 'meta', createdAt: now, updatedAt: now }, newMeta)));
+  for (const it of ups) await Sync.upsert('life', C.normalizeLife(it));
+}
+async function setPassword(p) {
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const key = await derive(p, salt);
+  await rekey(key, { salt, check: await seal('ok', key) });
+}
+
+export function initLife(helpers) {
+  H = helpers;
+  document.addEventListener('focusout', () => {
+    if (!V.pending || !V.el) return;
+    setTimeout(() => { const a = document.activeElement; if (!(a && V.el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rerender(); }, 0);
+  });
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-lf]');
+    if (!b || !b.closest('[data-view="life"]')) return;
+    const a = b.dataset.lf;
+    const v = b.dataset.v;
+    if (a === 'tab') { V.tab = v; rerender(); window.scrollTo(0, 0); return; }
+    if (a === 'prev' || a === 'next') { V.date = addDays(V.date, a === 'prev' ? -1 : 1); if (V.date > todayKey()) V.date = todayKey(); return rerender(); }
+    if (a === 'today') { V.date = todayKey(); return rerender(); }
+    if (a === 'goto') { V.date = v; window.scrollTo(0, 0); return rerender(); }
+    if (a === 'mprev' || a === 'mnext') { V.month = addMonths(V.month, a === 'mprev' ? -1 : 1); return rerender(); }
+    if (a === 'range') { V.range = Number(v); return rerender(); }
+    if (a === 'kind') { V.kind = v; return rerender(); }
+    if (a === 'csv') return csvFin(true);
+    if (a === 'csvall') return csvFin(false);
+    if (a === 'export') return csvDiary();
+    if (a === 'nopass') return Sync.upsert('life', C.normalizeLife({ id: 'life-meta', type: 'meta', updatedAt: new Date().toISOString() }));
+    if (a === 'lock') { forgetKey(); return rerender(); }
+    if (a === 'rmpass') {
+      if (!(await H.confirmDialog({ title: 'Remover a senha?', message: 'Os dados da Vida pessoal voltam a ficar legíveis para quem abrir a Central.', confirmLabel: 'Remover' }))) return;
+      await rekey(null, { salt: null, check: null });
+      return H.toast('Senha removida.');
+    }
+    if (a === 'changepass') {
+      const p = prompt('Nova senha (mín. 6 caracteres):');
+      if (!p) return;
+      if (p.length < 6) return H.toast('A senha precisa de pelo menos 6 caracteres.');
+      await setPassword(p);
+      return H.toast('Senha trocada. Nos outros aparelhos, digite a nova senha.');
+    }
+    if (locked()) return;
+    const d = day(V.date);
+    if (a === 'water') { const s = settings(); const n = Math.max(0, (d.water || 0) + Number(v)); await patchDay(V.date, { water: n }); if ((d.water || 0) * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) H.toast('💧 Meta de água batida!'); return; }
+    if (a === 'set') { const f = b.dataset.f; const n = Number(v); return patchDay(V.date, { [f]: d[f] === n ? null : n }); }
+    if (a === 'add') { const f = b.dataset.f; return patchDay(V.date, { [f]: Math.max(0, (d[f] || 0) + Number(v)) }); }
+    if (a === 'mealq') { const meals = Object.assign({}, d.meals || {}); const m = Object.assign({}, meals[b.dataset.k] || {}); m.q = m.q === v ? null : v; meals[b.dataset.k] = m; return patchDay(V.date, { meals }); }
+    if (a === 'timer') return openTimer(Number(v) || 10);
+    if (a === 'deltx') { if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(v); return; }
+  });
+  document.addEventListener('change', async (e) => {
+    const el = e.target;
+    if (!el.closest || !el.closest('[data-view="life"]')) return;
+    if (el.matches('[data-lf-session]')) {
+      try { localStorage.setItem('ct-life-session', el.checked ? '1' : '0'); localStorage.removeItem(keyName()); sessionStorage.removeItem(keyName()); } catch {}
+      if (KEY) await rememberKey(KEY);
+      return H.toast(el.checked ? 'Vou pedir a senha a cada abertura do app.' : 'Este aparelho fica desbloqueado.');
+    }
+    if (locked()) return;
+    if (el.matches('[data-lf-field]')) {
+      const f = el.dataset.lfField;
+      let val = el.value;
+      if (el.dataset.num) { val = parseNum(val); if (val != null && f === 'weight' && (val < 20 || val > 400)) return H.toast('Peso fora do normal. Confira o número.'); }
+      else if (typeof val === 'string') val = val.trim();
+      return patchDay(V.date, { [f]: val === '' ? null : val });
+    }
+    if (el.matches('[data-lf-meal]')) {
+      const d = day(V.date);
+      const meals = Object.assign({}, d.meals || {});
+      meals[el.dataset.lfMeal] = Object.assign({}, meals[el.dataset.lfMeal] || {}, { t: el.value.trim() });
+      return patchDay(V.date, { meals });
+    }
+    if (el.matches('[data-lf-grat]')) {
+      const d = day(V.date);
+      const g = (d.grat || ['', '', '']).slice();
+      g[Number(el.dataset.lfGrat)] = el.value.trim();
+      return patchDay(V.date, { grat: g });
+    }
+    if (el.matches('[data-lf-goal]')) {
+      const k = el.dataset.lfGoal;
+      if (k === 'book') return saveSettings({ book: el.value.trim() });
+      const n = parseNum(el.value);
+      if (n == null && !['weightGoal', 'height'].includes(k)) return;
+      if (n != null && n <= 0) return H.toast('Use um número maior que zero.');
+      return saveSettings({ [k]: n });
+    }
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.matches && el.matches('[data-lf-search]')) { V.q = el.value; clearTimeout(V._qt); V._qt = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
+    // diário salva enquanto escreve (a cada pausa)
+    if (el.id === 'lfJournal') { clearTimeout(V._jt); const date = V.date; V._jt = setTimeout(() => patchDay(date, { journal: el.value }), 1200); }
+  });
+  document.addEventListener('submit', async (e) => {
+    const f = e.target.closest('[data-lf-form]');
+    if (!f) return;
+    e.preventDefault();
+    const kind = f.dataset.lfForm;
+    if (kind === 'setpass') {
+      const p1 = f.p1.value; const p2 = f.p2.value;
+      if (p1.length < 6) return H.toast('A senha precisa de pelo menos 6 caracteres.');
+      if (p1 !== p2) return H.toast('As senhas não são iguais.');
+      f.querySelector('button[type="submit"]').disabled = true;
+      await setPassword(p1);
+      H.toast('🔐 Vida pessoal protegida.');
+      return rerender();
+    }
+    if (kind === 'unlock') {
+      const m = meta();
+      const btn = f.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Abrindo…';
+      try {
+        try { localStorage.setItem('ct-life-session', f.session.checked ? '1' : '0'); } catch {}
+        const key = await derive(f.p.value, m.salt);
+        if ((await unseal(m.check, key)) !== 'ok') throw new Error();
+        await rememberKey(key);
+        rerender();
+      } catch {
+        btn.disabled = false; btn.textContent = 'Abrir';
+        H.toast('Senha incorreta.');
+      }
+      return;
+    }
+    if (kind === 'tx') {
+      const amount = parseNum(f.amount.value);
+      if (!amount || amount <= 0) return H.toast('Digite um valor.');
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : todayKey();
+      await save({ id: 'tx-' + uid(), type: 'tx', date, amount: Math.round(Math.abs(amount) * 100) / 100, kind: V.kind, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120) });
+      V.month = monthOf(date);
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      rerender();
+      H.toast(V.kind === 'in' ? `Entrada de ${brl(amount)} anotada.` : `Gasto de ${brl(amount)} anotado.`);
+      return;
+    }
+  });
+}

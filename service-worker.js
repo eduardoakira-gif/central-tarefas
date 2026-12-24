@@ -10,7 +10,7 @@
  */
 importScripts('./js/core.js');
 
-const CACHE_VERSION = 'v10.1.1';
+const CACHE_VERSION = 'v11.0.0';
 const CACHE = 'central-tarefas-' + CACHE_VERSION;
 const APP_SHELL = [
   './',
@@ -37,6 +37,7 @@ const APP_SHELL = [
   './js/detail.js',
   './js/espacos.js',
   './js/triage.js',
+  './js/vida.js',
   './js/vendor/three.module.min.js',
   './js/vendor/OrbitControls.js',
   './js/vendor/GLTFExporter.js',

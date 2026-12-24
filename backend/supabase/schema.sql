@@ -167,3 +167,13 @@ create table if not exists public.layouts (
   primary key (central_id, id)
 );
 alter table public.layouts enable row level security;
+
+-- v11.0: vida pessoal (diário, finanças, corpo, mente) — itens podem vir criptografados do aparelho
+create table if not exists public.life (
+  central_id  text not null references public.centrals(id) on delete cascade,
+  id          text not null,
+  data        jsonb not null,
+  updated_at  timestamptz not null,
+  primary key (central_id, id)
+);
+alter table public.life enable row level security;

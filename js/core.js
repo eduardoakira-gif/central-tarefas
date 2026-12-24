@@ -625,6 +625,27 @@
   }
 
   // Layouts de evento do escritório (mapa 3D)
+  // v11: vida pessoal. Itens podem chegar criptografados (enc) — o conteúdo só é lido no aparelho.
+  function normalizeLife(x) {
+    const now = new Date().toISOString();
+    const str = (v) => (v == null ? '' : String(v));
+    const data = x.data && typeof x.data === 'object' && !Array.isArray(x.data) ? x.data : null;
+    let okData = data;
+    try { if (data && JSON.stringify(data).length > 150000) okData = null; } catch { okData = null; }
+    return {
+      id: str(x.id).slice(0, 64) || uid(),
+      type: str(x.type).slice(0, 20) || 'item',
+      date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : null,
+      data: okData,
+      enc: typeof x.enc === 'string' && x.enc.length < 200000 ? x.enc : null,
+      salt: typeof x.salt === 'string' && x.salt.length < 100 ? x.salt : null,
+      check: typeof x.check === 'string' && x.check.length < 400 ? x.check : null,
+      createdAt: x.createdAt || now,
+      updatedAt: x.updatedAt || now,
+      deletedAt: x.deletedAt || null,
+    };
+  }
+
   function normalizeLayout(x) {
     const now = new Date().toISOString();
     const str = (v) => (v == null ? '' : String(v));
@@ -798,7 +819,7 @@
     normalizeTask, classify, sortTasks, buildDigest,
     inWindow, isReminderDue, nextReminderAt,
     FUNNEL, FUNNEL_MAP, PILLARS, PILLAR_MAP, UNITS, kpiCatalog, normalizeMetric, normalizeOkr, normalizeBill,
-    quarterOf, quarterElapsed, krProgress, BILL_STAGES, billStage, normalizeCampaign, normalizePost, normalizeCrew, normalizeIdea, normalizeLayout, iceScore, IDEA_STATUS, normalizeApplicant,
+    quarterOf, quarterElapsed, krProgress, BILL_STAGES, billStage, normalizeCampaign, normalizePost, normalizeCrew, normalizeIdea, normalizeLayout, normalizeLife, iceScore, IDEA_STATUS, normalizeApplicant,
     idb,
   };
 })(typeof self !== 'undefined' ? self : this);

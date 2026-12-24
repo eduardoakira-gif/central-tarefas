@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ['11.0', 'Vida pessoal 🌱', ['Nova aba Vida (menu ou Mais → Vida pessoal): seu diário de evolução pessoal.', 'Hoje: água por copo, sono (dormi/acordei), peso com variação e IMC, humor e energia, alimentação por refeição, movimento, meditação e leitura, com nota do dia e sequências.', 'Meditação com timer e respiração guiada 4-4-4-4 (a tela não apaga).', 'Diário com gratidão, vitória do dia, aprendizado e intenção para amanhã, com microfone para ditar e busca.', 'Finanças pessoais: entradas e saídas por categoria, saldo do mês, % guardado e CSV.', 'Progresso: gráficos de peso, sono, água, humor e metas em 7, 30 ou 90 dias, com achados (ex.: sono x humor).', 'Privacidade: senha que criptografa tudo no seu aparelho antes de sincronizar.']],
   ['10.1.1', 'Microfone sempre visível', ['O botão de microfone agora aparece em qualquer navegador na Nova tarefa. Se o navegador não tiver ditado, ele abre o teclado e avisa para usar o 🎤 do teclado.']],
   ['10.1', 'Falar em vez de digitar', ['Nova tarefa e edição: botão de microfone no nome da tarefa, na descrição e nas etapas do checklist. Toque, fale e o texto aparece (toque de novo para parar).']],
   ['10.0.1', 'Sugestões do teclado', ['Os campos de texto agora liberam as sugestões, a correção automática e a letra maiúscula do teclado do celular e do tablet (antes estavam desligadas).']],

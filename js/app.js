@@ -35,10 +35,11 @@ import { initProjects, renderProjects, renderProjectsCard, projectNames } from '
 import { initNfe, importFiles as importXml } from './nfe.js';
 import { renderGuide, maybeShowWhatsNew } from './whatsnew.js';
 import { initDetail, openDetail, refreshDetail } from './detail.js';
+import { initLife, renderLifeInto } from './vida.js';
 import { initSpaces, renderSpaces, afterRenderSpaces, spacesChanged, openLayout } from './espacos.js';
 import { initTriage, triageList, openTriage } from './triage.js';
 
-export const APP_VERSION = '10.1.1';
+export const APP_VERSION = '11.0.0';
 
 const C = window.Core;
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -520,6 +521,7 @@ function renderAll() {
   if (r === 'projects') $('#projectsBody').innerHTML = renderProjects();
   if (r === 'guide') $('#guideBody').innerHTML = renderGuide();
   if (r === 'spaces') renderSpacesView(false);
+  if (r === 'life') renderLifeInto($('#lifeBody'));
   if ($('#taskDialog').open && state.editingId) renderComments();
   refreshDetail();
 }
@@ -544,7 +546,7 @@ function renderSyncStatus(status, err) {
 const ROUTES = {
   '/historico': 'history', '/config': 'settings', '/notas': 'notes', '/agenda': 'agenda', '/relatorio': 'report',
   '/painel': 'panel', '/financeiro': 'finance', '/radar': 'radar', '/assistente': 'assistant', '/mais': 'more',
-  '/crm': 'crm', '/referencias': 'refs', '/aprender': 'learn', '/diretoria': 'board', '/areas': 'areas', '/marca': 'brand', '/estudos': 'study', '/playbooks': 'playbooks', '/status': 'status', '/growth': 'growth', '/equipe': 'team', '/projetos': 'projects', '/guia': 'guide', '/espacos': 'spaces',
+  '/crm': 'crm', '/referencias': 'refs', '/aprender': 'learn', '/diretoria': 'board', '/areas': 'areas', '/marca': 'brand', '/estudos': 'study', '/playbooks': 'playbooks', '/status': 'status', '/growth': 'growth', '/equipe': 'team', '/projetos': 'projects', '/guia': 'guide', '/espacos': 'spaces', '/vida': 'life',
 };
 
 function route() {
@@ -597,7 +599,7 @@ function showView() {
   const viewName = state.route === 'areas' ? 'area' : state.route;
   $$('.view').forEach((v) => (v.hidden = v.dataset.view !== viewName));
   const r = state.route === 'note' ? 'notes' : state.route === 'area' ? 'areas' : state.route;
-  const underMore = { nav: ['spaces', 'history', 'report', 'settings', 'crm', 'agenda', 'learn', 'board', 'notes', 'finance', 'study', 'playbooks', 'growth', 'team', 'guide', 'brand', 'refs'], bottom: ['spaces', 'history', 'report', 'settings', 'finance', 'notes', 'agenda', 'crm', 'refs', 'learn', 'board', 'panel', 'brand', 'study', 'playbooks', 'status', 'growth', 'team', 'projects', 'guide'] };
+  const underMore = { nav: ['spaces', 'history', 'report', 'settings', 'crm', 'agenda', 'learn', 'board', 'notes', 'finance', 'study', 'playbooks', 'growth', 'team', 'guide', 'brand', 'refs'], bottom: ['life', 'spaces', 'history', 'report', 'settings', 'finance', 'notes', 'agenda', 'crm', 'refs', 'learn', 'board', 'panel', 'brand', 'study', 'playbooks', 'status', 'growth', 'team', 'projects', 'guide'] };
   const mark = (sel, list) =>
     $$(sel).forEach((a) => a.setAttribute('aria-current', a.dataset.route === r || (a.dataset.route === 'more' && list.includes(r)) ? 'page' : 'false'));
   mark('.nav a', underMore.nav);
@@ -2187,6 +2189,7 @@ async function openCentral(id) {
   initDetail(Object.assign({ ask: askAssistant }, helpers));
   initTriage(Object.assign({}, helpers, { openDetail }));
   initSpaces(Object.assign({}, helpers, { render: () => renderSpacesView(true), openDetail }));
+  initLife(helpers);
   initPlaybooks(Object.assign({ ask: askAssistant }, helpers));
   initStatus(Object.assign({ ask: askAssistant }, helpers));
   initSearch(Object.assign({}, helpers, { openDetail }));
