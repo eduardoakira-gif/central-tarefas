@@ -2310,3 +2310,5 @@ body.lr-open { overflow: hidden; }
 .lf-upcoming { margin-bottom: 12px; }
 .lf-upc { display: grid; grid-template-columns: 74px 1fr; gap: 10px; font-size: 14px; align-items: baseline; }
 .lf-upc-d { font-size: 12px; font-weight: 700; color: var(--text-2); text-transform: capitalize; }
+.lf-timer.is-study .lf-breath-c { animation: none; transform: scale(1.6) !important; background: radial-gradient(circle, color-mix(in srgb, var(--blue) 50%, transparent), color-mix(in srgb, var(--blue) 12%, transparent)); }
+.lf-word { font-size: 20px; font-weight: 700; height: 48px; }

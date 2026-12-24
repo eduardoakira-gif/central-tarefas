@@ -477,7 +477,7 @@ function renderToday() {
   ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
-  ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
+  ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
   ${V.date === todayKey() ? upcoming(s) : ''}
   <div class="lf-score card">
     <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
@@ -548,7 +548,7 @@ function renderToday() {
       <h3>🎓 Estudos</h3>
       <div class="lf-num">${hm((d.studyMin || 0) / 60)} <small>/ ${hm((s.studyGoal || 30) / 60)}</small></div>
       ${bar((d.studyMin || 0) / (s.studyGoal || 30), 'is-blue')}
-      <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="15">+15 min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="30">+30 min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="60">+1h</button><button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="studyMin" data-v="-15" aria-label="Tirar 15 min">−15</button></div>
+      <div class="lf-row"><button type="button" class="btn btn-sm btn-primary" data-lf="timer" data-v="25" data-k="study">▶ Foco 25 min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="15">+15 min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="30">+30 min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="60">+1h</button><button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="studyMin" data-v="-15" aria-label="Tirar 15 min">−15</button></div>
       <input class="input" data-lf-goal="course" value="${esc(s.course || '')}" placeholder="Curso ou tema que está estudando" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences">
     </section>
     <section class="card lf-card" data-card="leitura">
@@ -1388,6 +1388,15 @@ function renderPeriodGoals() {
   <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>
   ${daily}
   ${list.length ? `<div class="lf-pggrid">${list.map((g) => goalCard(g, r)).join('')}</div>` : `<p class="muted">${p === 'd' ? 'Crie metas extras para todo dia (ex.: gastar até R$ 100, sem açúcar).' : `Nenhuma meta ${({ w: 'da semana', m: 'do mês', y: 'do ano' })[p]} ainda. Comece por uma sugestão:`}</p>`}
+  ${p === 'm' || p === 'y' ? (() => {
+    const id = (p === 'm' ? 'mr-' : 'yr-') + r.start.slice(0, p === 'm' ? 7 : 4);
+    const rv = items().find((x) => x.id === id) || {};
+    const q = p === 'm' ? [['won', 'O que eu conquistei este mês?'], ['learned', 'O que aprendi?'], ['next', 'Foco do próximo mês']] : [['won', 'Como eu quero lembrar deste ano?'], ['learned', 'Maiores aprendizados'], ['next', 'O que deixo para trás']];
+    return `<section class="card lf-card"><h3>${p === 'm' ? '🗓️ Revisão do mês' : '🌟 Ano'}</h3>
+      ${p === 'y' ? `<label><span class="lf-label">Palavra do ano</span><input class="input lf-word" id="lfWord" data-lf-rev="word" data-id="${id}" value="${esc(rv.word || '')}" placeholder="Ex.: Consistência, Coragem, Presença" maxlength="30" autocomplete="off" autocapitalize="words"></label>` : ''}
+      ${q.map(([k, l], i) => `<label><span class="lf-label">${l}</span><textarea class="input" id="lfRev${i}" data-lf-rev="${k}" data-id="${id}" rows="2" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(rv[k] || '')}</textarea></label>`).join('')}
+    </section>`;
+  })() : ''}
   <form class="card lf-card lf-pgform" data-lf-form="pgoal">
     <h3>Nova meta ${({ d: 'diária', w: 'semanal', m: 'mensal', y: 'anual' })[p]}</h3>
     <div class="lf-ideas">${SUGGEST[p].filter(([n]) => !list.some((g) => g.label === n)).map(([n, m, t]) => `<button type="button" class="chip" data-lf="pgsug" data-v="${esc(n)}" data-m="${m}" data-t="${t}">+ ${esc(n)}</button>`).join('')}</div>
@@ -1575,7 +1584,7 @@ function ckRender() {
 // Timer de meditação (respiração guiada)
 // -----------------------------------------------------------------------------
 let timer = null;
-function openTimer(min) {
+function openTimer(min, kind = 'med') {
   let dlg = document.getElementById('lfTimer');
   if (!dlg) {
     document.body.insertAdjacentHTML('beforeend', `<dialog id="lfTimer" class="dialog lf-timer" aria-label="Meditação">
@@ -1595,9 +1604,10 @@ function openTimer(min) {
     });
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); finishTimer(false); });
   }
-  const mode = MODES[settings().medMode || 'box'] || MODES.box;
-  timer = { min, start: Date.now(), end: Date.now() + min * 60000, paused: false, left: 0, date: V.date, mode, pausedMs: 0 };
+  const mode = kind === 'study' ? { n: 'Foco', ph: null, tip: `🎓 Foco total por ${min} min${settings().course ? ': ' + settings().course : ''}. Celular longe, uma coisa só.` } : MODES[settings().medMode || 'box'] || MODES.box;
+  timer = { min, start: Date.now(), end: Date.now() + min * 60000, paused: false, left: 0, date: V.date, mode, pausedMs: 0, kind };
   dlg.querySelector('#lfTimerSub').textContent = mode.tip;
+  dlg.classList.toggle('is-study', kind === 'study');
   dlg.classList.toggle('is-free', !mode.ph);
   dlg.classList.remove('is-paused');
   dlg.dataset.phase = '';
@@ -1615,7 +1625,7 @@ function tick() {
   const ph = timer.mode.ph;
   const circle = dlg.querySelector('.lf-breath-c');
   if (!ph) {
-    dlg.querySelector('#lfBreathTxt').textContent = timer.paused ? 'Pausado' : 'Respire';
+    dlg.querySelector('#lfBreathTxt').textContent = timer.paused ? 'Pausado' : timer.kind === 'study' ? 'Foco' : 'Respire';
   } else if (!timer.paused) {
     const cycle = ph.reduce((a, p) => a + p[0], 0);
     let t = (((Date.now() - timer.start - timer.pausedMs) / 1000) % cycle);
@@ -1647,9 +1657,9 @@ function finishTimer(save_) {
   const done = Math.round((t.min * 60000 - remaining) / 60000);
   const mins = save_ ? Math.max(1, Math.min(t.min, done)) : 0;
   if (mins) {
-    const d = day(t.date);
-    patchDay(t.date, { medMin: (d.medMin || 0) + mins });
-    H.toast(`🧘 ${mins} min de meditação registrados.`);
+    const f = t.kind === 'study' ? 'studyMin' : 'medMin';
+    patchDay(t.date, (cur) => ({ [f]: (cur[f] || 0) + mins }));
+    H.toast(t.kind === 'study' ? `🎓 ${mins} min de estudo registrados. Faça uma pausa de 5 min.` : `🧘 ${mins} min de meditação registrados.`);
   }
 }
 
@@ -1736,7 +1746,7 @@ export function lifeStrip() {
     return `<section class="card lf-strip">
       <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
       ${(() => { const h = new Date().getHours(); if (h < 15 && !d.ckMorning) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="manha">☀️ Check-in</button>'; if (h >= 19 && !d.ckNight) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="noite">🌙 Fechar o dia</button>'; return ''; })()}
-      <button type="button" class="btn btn-sm" data-lfs="water">+1 💧</button>
+      ${(() => { const h = new Date().getHours(); const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const behind = (d.water || 0) * s.cup < s.waterGoal * exp * 0.7 && h >= 10; return `<button type="button" class="btn btn-sm${behind ? ' btn-primary' : ''}" data-lfs="water" title="${behind ? 'Você está atrás na água' : ''}">${behind ? '💧 Beber água' : '+1 💧'}</button>`; })()}
     </section>`;
   } catch { return ''; }
 }
@@ -1864,7 +1874,7 @@ export function initLife(helpers) {
       return;
     }
     if (a === 'mealq') return patchDay(V.date, (cur) => { const meals = Object.assign({}, cur.meals || {}); const m = Object.assign({}, meals[b.dataset.k] || {}); m.q = m.q === v ? null : v; meals[b.dataset.k] = m; return { meals }; });
-    if (a === 'timer') return openTimer(Number(v) || 10);
+    if (a === 'timer') return openTimer(Number(v) || 10, b.dataset.k || 'med');
     if (a === 'checkin') return openCheckin(v, V.date);
     if (a === 'medmode') return saveSettings({ medMode: v });
     if (a === 'tag') return patchDay(V.date, (cur) => { const tg = (cur.tags || []).slice(); const i = tg.indexOf(v); if (i >= 0) tg.splice(i, 1); else tg.push(v); return { tags: tg }; });
@@ -2010,6 +2020,7 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-wheel]')) { const ym = monthOf(todayKey()); const cur = items().find((x) => x.id === 'wh-' + ym) || { id: 'wh-' + ym, type: 'wheel', date: ym + '-01' }; el.blur(); return save(Object.assign({}, cur, { [el.dataset.lfWheel]: Number(el.value) })); }
     if (el.matches('[data-lf-txcat]')) { V.txcat = el.value; el.blur(); return rerender(); }
     if (el.matches('[data-lf-acc]')) { const ym = monthOf(todayKey()); const cur = items().find((x) => x.id === 'nw-' + ym) || { id: 'nw-' + ym, type: 'nw', date: ym + '-01', bal: {} }; const n = parseNum(el.value); return save(Object.assign({}, cur, { bal: Object.assign({}, cur.bal || {}, { [el.dataset.lfAcc]: n || 0 }) })); }
+    if (el.matches('[data-lf-rev]')) { const id = el.dataset.id; const cur = items().find((x) => x.id === id) || { id, type: 'review', date: todayKey() }; return save(Object.assign({}, cur, { [el.dataset.lfRev]: el.value.trim().slice(0, 1500) })); }
     if (el.matches('[data-lf-sal]')) { const s = settings(); const sal = Object.assign({ amount: 0, day: 5 }, s.salary || {}); const n = parseNum(el.value); if (el.dataset.lfSal === 'day') sal.day = Math.max(1, Math.min(31, Math.round(n || 5))); else sal.amount = n > 0 ? Math.round(n * 100) / 100 : 0; return saveSettings({ salary: sal }); }
     if (el.matches('[data-lf-plan]')) { const ym = V.month; const cur = items().find((x) => x.id === 'plan-' + ym) || { id: 'plan-' + ym, type: 'plan', date: ym + '-01' }; return save(Object.assign({}, cur, { [el.dataset.lfPlan]: parseNum(el.value) || 0 })); }
     if (el.matches('[data-lf-budget]')) { const s = settings(); const bu = Object.assign({}, s.budget || {}); const n = parseNum(el.value); if (n > 0) bu[el.dataset.lfBudget] = n; else delete bu[el.dataset.lfBudget]; return saveSettings({ budget: bu }); }
