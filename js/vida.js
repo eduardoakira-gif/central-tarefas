@@ -15,7 +15,7 @@ import { askAssistant } from './assistant.js';
 
 const C = window.Core;
 let H = null;
-const V = { rtEdit: false, gp: 'w', planEdit: false, custom: false, txq: '', txcat: '', editTx: null, jar: 0, budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
+const V = { cardEdit: false, rtEdit: false, gp: 'w', planEdit: false, custom: false, txq: '', txcat: '', editTx: null, jar: 0, budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
 
 // -----------------------------------------------------------------------------
 // Datas e números
@@ -215,8 +215,72 @@ const KW = [
   [/invest|tesouro|cdb|a[cç][oõ]es|cripto|poupan/i, 'Investimento'],
 ];
 const KW_IN = [[/sal[aá]rio|pagamento|holerite/i, 'Salário'], [/freela|job|servi[cç]o/i, 'Freela'], [/reembolso/i, 'Reembolso'], [/rendimento|dividendo|juros/i, 'Rendimentos'], [/vend/i, 'Vendas']];
+const PAYS = [['pix', 'Pix'], ['debito', 'Débito'], ['credito', 'Crédito'], ['dinheiro', 'Dinheiro']];
+const payName = (k) => (PAYS.find((p) => p[0] === k) || [null, ''])[1];
+const addMonthsKey = (key, n) => { const [y, m, d] = key.split('-').map(Number); const dim = new Date(y, m - 1 + n + 1, 0).getDate(); const dt = new Date(y, m - 1 + n, Math.min(d, dim)); return C.toDateKey(dt); };
+/** Cria o lançamento; no crédito parcelado vira N lançamentos, um por mês. */
+async function addTx(base, n = 1) {
+  n = Math.max(1, Math.min(48, Math.round(n || 1)));
+  if (n === 1) return save(Object.assign({ id: 'tx-' + uid(), type: 'tx' }, base));
+  const grp = 'in' + uid().slice(0, 8);
+  const cents = Math.round(base.amount * 100);
+  const each = Math.floor(cents / n);
+  for (let i = 0; i < n; i++) {
+    const amt = (i === n - 1 ? cents - each * (n - 1) : each) / 100;
+    await save(Object.assign({ id: 'tx-' + uid(), type: 'tx' }, base, { amount: amt, date: addMonthsKey(base.date, i), desc: `${base.desc || base.cat} (${i + 1}/${n})`, inst: grp, instN: i + 1, instT: n, total: base.amount }));
+  }
+}
+/** Período da fatura que fecha no mês `ym` (dia de fechamento do cartão). */
+function invoiceRange(ym, close) {
+  const dim = (y, m) => new Date(y, m, 0).getDate();
+  const [y, m] = ym.split('-').map(Number);
+  const end = `${ym}-${String(Math.min(close, dim(y, m))).padStart(2, '0')}`;
+  const p = addMonths(ym, -1); const [py, pm] = p.split('-').map(Number);
+  const start = addDays(`${p}-${String(Math.min(close, dim(py, pm))).padStart(2, '0')}`, 1);
+  return { start, end };
+}
+function renderCard() {
+  const s = settings();
+  const c = s.card || null;
+  if (!c || !c.close) {
+    return V.cardEdit ? cardForm(c || {}) : `<button type="button" class="card lf-cta" data-lf="cardedit">💳 Configurar cartão de crédito (fechamento, vencimento e limite) →</button>`;
+  }
+  if (V.cardEdit) return cardForm(c);
+  const t = todayKey();
+  let ym = monthOf(t);
+  if (t > invoiceRange(ym, c.close).end) ym = addMonths(ym, 1);
+  const cur = invoiceRange(ym, c.close);
+  const next = invoiceRange(addMonths(ym, 1), c.close);
+  const cr = txs().filter((x) => x.kind !== 'in' && x.pay === 'credito');
+  const sumR = (r) => cr.filter((x) => x.date >= r.start && x.date <= r.end).reduce((a, x) => a + x.amount, 0);
+  const vCur = sumR(cur); const vNext = sumR(next);
+  const future = cr.filter((x) => x.date >= cur.start).reduce((a, x) => a + x.amount, 0);
+  const due = addMonthsKey(`${monthOf(cur.end)}-${String(c.due || 10).padStart(2, '0')}`, (c.due || 10) <= c.close ? 1 : 0);
+  const insts = [...new Map(cr.filter((x) => x.inst && x.date >= cur.start).map((x) => [x.inst, x])).values()];
+  const fmt = (k) => C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return `<section class="card lf-card">
+    <div class="lf-hrow"><h3>💳 Cartão de crédito</h3><button type="button" class="btn btn-sm btn-ghost" data-lf="cardedit">Editar</button></div>
+    <div class="lf-plansum">
+      <div><span>Fatura aberta · fecha ${fmt(cur.end)}</span><b>${brl(vCur)}</b><small class="muted">vence ${fmt(due)}</small></div>
+      <div><span>Próxima fatura (já comprometido)</span><b>${brl(vNext)}</b><small class="muted">${fmt(next.start)} a ${fmt(next.end)}</small></div>
+      ${c.limit ? `<div><span>Limite usado</span><b class="${future > c.limit * 0.9 ? 'lf-out' : ''}">${Math.round((future / c.limit) * 100)}%</b><small class="muted">livre ${brl(Math.max(0, c.limit - future))} de ${brl(c.limit)}</small></div>` : ''}
+    </div>
+    ${c.limit ? bar(future / c.limit, future > c.limit * 0.9 ? 'is-red' : future > c.limit * 0.7 ? 'is-amber' : 'is-blue') : ''}
+    ${insts.length ? `<span class="lf-label">Parcelamentos em andamento</span>${insts.map((x) => { const left = cr.filter((y) => y.inst === x.inst && y.date >= cur.start); return `<div class="lf-bigrow"><span>${esc((x.desc || '').replace(/ \(\d+\/\d+\)$/, ''))}<small class="muted">${left.length} parcela${left.length > 1 ? 's' : ''} restante${left.length > 1 ? 's' : ''} de ${brl(x.amount)} · total ${brl(x.total || x.amount * x.instT)}</small></span><b>${brl(left.reduce((a, y) => a + y.amount, 0))}</b></div>`; }).join('')}` : ''}
+    <p class="muted lf-small">Compras no crédito entram nas Finanças na data da compra (parcelas, uma por mês). Não lance o pagamento da fatura como gasto, para não contar duas vezes.</p>
+  </section>`;
+}
+const cardForm = (c) => `<form class="card lf-card" data-lf-form="card"><h3>💳 Cartão de crédito</h3><div class="lf-goals">
+  <label class="lf-goal"><span>Dia do fechamento</span><input class="input lf-in-num" name="close" inputmode="numeric" value="${c.close || ''}" placeholder="25" required></label>
+  <label class="lf-goal"><span>Dia do vencimento</span><input class="input lf-in-num" name="due" inputmode="numeric" value="${c.due || ''}" placeholder="5"></label>
+  <label class="lf-goal"><span>Limite</span><input class="input lf-in-num" name="limit" inputmode="decimal" value="${c.limit ? String(c.limit).replace('.', ',') : ''}" placeholder="opcional"></label>
+  </div><div class="lf-row"><button class="btn btn-primary btn-sm" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="cardedit">Cancelar</button></div></form>`;
+
 function parseQuick(text) {
-  const m = String(text).match(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
+  const instM = String(text).match(/\b(\d{1,2})\s*x\b/i);
+  const inst = instM ? Number(instM[1]) : 1;
+  if (instM) text = String(text).replace(instM[0], ' ');
+  const m = String(text).match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d])/);
   if (!m) return null;
   const amount = parseNum(m[1].includes(',') ? m[1] : m[1].replace(/\.(?=\d{3}(\D|$))/g, ''));
   if (!amount) return null;
@@ -225,7 +289,9 @@ function parseQuick(text) {
   const cat = ((kind === 'in' ? KW_IN : KW).find(([re]) => re.test(text)) || [null, 'Outros'])[1];
   let date = todayKey();
   if (/\bontem\b/i.test(text)) date = addDays(date, -1);
-  return { amount, kind, cat, desc: rest.replace(/\bontem\b/i, '').trim().replace(/^./, (c) => c.toUpperCase()).slice(0, 120), date };
+  const pay = /cr[eé]dito|cart[aã]o|parcel/i.test(text) || inst > 1 ? 'credito' : /\bpix\b/i.test(text) ? 'pix' : /d[eé]bito/i.test(text) ? 'debito' : /dinheiro/i.test(text) ? 'dinheiro' : null;
+  const desc2 = rest.replace(/\bontem\b/i, '').replace(/\b(no |em )?(cr[eé]dito|cart[aã]o|pix|d[eé]bito|dinheiro|parcelad[oa])\b/gi, '').replace(/\s+/g, ' ').trim();
+  return { amount, kind, cat, desc: desc2.replace(/^./, (c) => c.toUpperCase()).slice(0, 120), date, pay: kind === 'in' ? null : pay, inst: kind === 'in' ? 1 : inst };
 }
 
 /** Metas cumpridas no dia (0–1). */
@@ -569,7 +635,7 @@ function renderFin() {
   ${renderPlan(ym, list)}
   <form class="card lf-card lf-quick" data-lf-form="quick">
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
-    <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 · mercado 180 ontem · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
+    <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 pix · tv 3000 10x · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
   </form>
   <form class="card lf-card lf-txform" data-lf-form="tx">
     <div class="lf-seg"><button type="button" data-lf="kind" data-v="out" aria-pressed="${V.kind === 'out'}">Saída</button><button type="button" data-lf="kind" data-v="in" aria-pressed="${V.kind === 'in'}">Entrada</button></div>
@@ -577,8 +643,10 @@ function renderFin() {
     <select class="input" name="cat">${CATS[V.kind].map((c) => `<option>${c}</option>`).join('')}</select>
     <input class="input" name="desc" placeholder="Descrição (ex.: mercado, Uber, salário)" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences">
     <input class="input" name="date" type="date" value="${isNow ? todayKey() : ym + '-01'}">
+    ${V.kind === 'out' ? `<select class="input" name="pay"><option value="">Forma de pagamento</option>${PAYS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input class="input lf-inst" name="inst" inputmode="numeric" placeholder="Parcelas (1x)">` : ''}
     <button class="btn btn-primary" type="submit">Adicionar</button>
   </form>
+  ${renderCard()}
   ${cats.length ? `<section class="card lf-card"><h3>Para onde foi o dinheiro</h3>${cats.map(([c, v]) => `<div class="lf-catrow"><span>${esc(c)}</span><div class="lf-bar is-red"><i style="width:${Math.round((v / max) * 100)}%"></i></div><b>${brl(v)}</b><small class="muted">${out ? Math.round((v / out) * 100) : 0}%</small></div>`).join('')}</section>` : ''}
   ${(() => {
     const months = Array.from({ length: 6 }, (_, i) => addMonths(ym, i - 5));
@@ -599,8 +667,9 @@ function renderFin() {
       <select class="input" name="cat">${CATS[t.kind === 'in' ? 'in' : 'out'].concat(CATS[t.kind === 'in' ? 'in' : 'out'].includes(t.cat) ? [] : [t.cat]).map((c) => `<option${c === t.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <input class="input" name="desc" value="${esc(t.desc || '')}" autocapitalize="sentences">
       <input class="input" name="date" type="date" value="${t.date}">
+      ${t.kind !== 'in' ? `<select class="input" name="pay"><option value="">Forma de pagamento</option>${PAYS.map(([k, n]) => `<option value="${k}"${t.pay === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}
       <div class="lf-row"><button class="btn btn-sm btn-primary" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="edittx" data-v="">Cancelar</button><span style="flex:1"></span><button type="button" class="btn btn-sm btn-ghost" data-lf="deltx" data-v="${esc(t.id)}">Apagar</button></div>
-    </form>` : `<button type="button" class="card lf-tx" data-lf="edittx" data-v="${esc(t.id)}"><span class="lf-tx-cat">${esc(t.cat || '')}${t.fixedId ? ' · fixa' : ''}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><span class="lf-tx-go" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : list.length ? '<p class="muted">Nada encontrado com esse filtro.</p>' : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
+    </form>` : `<button type="button" class="card lf-tx" data-lf="edittx" data-v="${esc(t.id)}"><span class="lf-tx-cat">${esc(t.cat || '')}${t.fixedId ? ' · fixa' : ''}${t.pay ? ' · ' + payName(t.pay) : ''}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><span class="lf-tx-go" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : list.length ? '<p class="muted">Nada encontrado com esse filtro.</p>' : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
 }
 
 function renderBudget(ym, byCat) {
@@ -1799,7 +1868,19 @@ export function initLife(helpers) {
       setTimeout(() => askAssistant(prompt), 150);
       return;
     }
-    if (a === 'deltx') { if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) { V.editTx = null; await removeItem(v); } return; }
+    if (a === 'deltx') {
+      const t0 = txs().find((x) => x.id === v);
+      if (t0 && t0.inst) {
+        const grp = txs().filter((x) => x.inst === t0.inst);
+        if (!(await H.confirmDialog({ title: `Apagar a compra parcelada inteira?`, message: `${grp.length} parcelas de “${(t0.desc || '').replace(/ \(\d+\/\d+\)$/, '')}” saem de todos os meses.`, confirmLabel: 'Apagar parcelas' }))) return;
+        V.editTx = null;
+        for (const x of grp) await removeItem(x.id);
+        return;
+      }
+      if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) { V.editTx = null; await removeItem(v); }
+      return;
+    }
+    if (a === 'cardedit') { V.cardEdit = !V.cardEdit; return rerender(); }
   });
   document.addEventListener('change', async (e) => {
     const el = e.target;
@@ -1906,12 +1987,12 @@ export function initLife(helpers) {
     if (kind === 'quick') {
       const r = parseQuick(f.q.value);
       if (!r) return H.toast('Não achei o valor. Ex.: “uber 23,50”.');
-      await save({ id: 'tx-' + uid(), type: 'tx', date: r.date, amount: Math.round(r.amount * 100) / 100, kind: r.kind, cat: r.cat, desc: r.desc });
+      await addTx({ date: r.date, amount: Math.round(r.amount * 100) / 100, kind: r.kind, cat: r.cat, desc: r.desc, pay: r.pay }, r.inst);
       V.month = monthOf(r.date);
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
       rerender();
-      H.toast(`${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.date !== todayKey() ? ' (ontem)' : ''}.`);
+      H.toast(r.inst > 1 ? `💳 ${brl(r.amount)} em ${r.inst}x de ${brl(r.amount / r.inst)} (${r.cat}).` : `${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.date !== todayKey() ? ' (ontem)' : ''}.`);
       return;
     }
     if (kind === 'edittx') {
@@ -1921,9 +2002,19 @@ export function initLife(helpers) {
       if (!amount || amount <= 0) return H.toast('Digite um valor.');
       V.editTx = null;
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
-      await save(Object.assign({}, t, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
+      await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'card') {
+      const close = Math.round(parseNum(f.close.value) || 0);
+      if (close < 1 || close > 31) return H.toast('Dia do fechamento entre 1 e 31.');
+      const due = Math.max(1, Math.min(31, Math.round(parseNum(f.due.value) || 10)));
+      const limit = parseNum(f.limit.value);
+      V.cardEdit = false;
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await saveSettings({ card: { close, due, limit: limit > 0 ? limit : null } });
+      return rerender();
     }
     if (kind === 'rtadd') {
       const t = f.t.value.trim(); if (!t) return;
@@ -2028,7 +2119,9 @@ export function initLife(helpers) {
       const amount = parseNum(f.amount.value);
       if (!amount || amount <= 0) return H.toast('Digite um valor.');
       const date = /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : todayKey();
-      await save({ id: 'tx-' + uid(), type: 'tx', date, amount: Math.round(Math.abs(amount) * 100) / 100, kind: V.kind, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120) });
+      const pay = f.pay ? f.pay.value || null : null;
+      const inst = pay === 'credito' && f.inst ? parseNum(f.inst.value) || 1 : 1;
+      await addTx({ date, amount: Math.round(Math.abs(amount) * 100) / 100, kind: V.kind, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), pay }, inst);
       V.month = monthOf(date);
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();

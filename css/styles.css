@@ -2290,3 +2290,7 @@ body.lr-open { overflow: hidden; }
 .lf-chalgrid i.is-today { outline: 2px solid var(--text); outline-offset: 1px; }
 .lf-chalgrid i.is-future { opacity: .5; }
 @media (max-width: 720px) { .lf-rtgrid { grid-template-columns: 1fr; } .lf-bucket { grid-template-columns: auto 1fr auto; } .lf-bucket .btn { display: none; } }
+/* v12.4 pagamento, parcelas, cartão */
+.lf-txform { grid-template-columns: auto 1fr 1fr 2fr auto; }
+.lf-txform:not(:has([name="pay"] option[value="credito"]:checked)) .lf-inst { display: none; }
+@media (max-width: 720px) { .lf-txform [name="pay"] { grid-column: 1 / -1; } .lf-txform:has([name="pay"] option[value="credito"]:checked) [name="pay"] { grid-column: auto; } }
