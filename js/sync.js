@@ -290,6 +290,7 @@ export const Sync = {
       if (!wasV4 && this.hasPending()) this.scheduleFlush(0);
     }
     await Local.saveCache(this.id, central, this.tasks, this.notes, this.extra());
+    this.lastPullAt = Date.now();
     this.setStatus('saved');
     if (before !== snapshot()) this.emit();
   },

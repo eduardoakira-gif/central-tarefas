@@ -119,14 +119,20 @@ function items() {
     if (x.deletedAt || x.id === 'life-meta') continue;
     if (x.enc) {
       const c = PLAIN.get(x.id);
-      if (c && c.u === x.updatedAt) out.push(c.v);
-      else missing = true;
+      if (c) out.push(c.v); // versão anterior serve até a nova ser aberta
+      if (!c || c.u !== x.updatedAt) missing = true;
     } else out.push(Object.assign({}, x.data || {}, { id: x.id, type: x.type, date: x.date, createdAt: x.createdAt, updatedAt: x.updatedAt }));
   }
-  if (missing && KEY && !decrypting) decryptAll();
+  if (missing && KEY && !decP) decryptAll();
   return out;
 }
-async function decryptAll() {
+let decP = null;
+function decryptAll() {
+  if (decP) return decP;
+  decP = decryptRun().finally(() => { decP = null; });
+  return decP;
+}
+async function decryptRun() {
   decrypting = true;
   for (const x of Sync.life || []) {
     if (!x.enc || x.deletedAt) continue;
@@ -165,10 +171,28 @@ const removeItem = (id) => { PLAIN.delete(id); return Sync.remove('life', id); }
 
 const DEFAULTS = { waterGoal: 2500, cup: 250, sleepGoal: 8, weightGoal: null, height: null, readGoal: 20, medGoal: 10, exGoal: 30, book: '' };
 const settings = () => Object.assign({}, DEFAULTS, items().find((x) => x.type === 'settings') || {});
-const saveSettings = (patch) => save(Object.assign({ id: 'life-settings', type: 'settings' }, items().find((x) => x.type === 'settings') || {}, patch));
+const saveSettings = (patch) => { dayQ = dayQ.catch(() => {}).then(async () => { await fresh(); await save(Object.assign({ id: 'life-settings', type: 'settings' }, items().find((x) => x.type === 'settings') || {}, typeof patch === 'function' ? patch(settings()) : patch)); }); return dayQ; };
 const days = () => items().filter((x) => x.type === 'day' && x.date);
 const day = (date) => items().find((x) => x.type === 'day' && x.date === date) || { id: 'd-' + date, type: 'day', date };
-const patchDay = (date, patch) => save(Object.assign({}, day(date), patch));
+/**
+ * Alterações do dia em fila: confere se há versão mais nova do servidor (outro
+ * aparelho) e aplica em cima dela. `patch` pode ser uma função (ex.: +1 copo).
+ */
+let dayQ = Promise.resolve();
+async function fresh() {
+  try {
+    if (Sync.lastPullAt && Date.now() - Sync.lastPullAt > 20000 && navigator.onLine !== false) await Promise.race([Sync.pull(), new Promise((r) => setTimeout(r, 2500))]);
+  } catch {}
+  if (KEY && (Sync.life || []).some((x) => x.enc && !x.deletedAt && (!PLAIN.get(x.id) || PLAIN.get(x.id).u !== x.updatedAt))) await decryptAll();
+}
+function patchDay(date, patch) {
+  dayQ = dayQ.catch(() => {}).then(async () => {
+    await fresh();
+    const cur = day(date);
+    await save(Object.assign({}, cur, typeof patch === 'function' ? patch(cur) : patch));
+  });
+  return dayQ;
+}
 const txs = () => items().filter((x) => x.type === 'tx' && x.date);
 const books = () => items().filter((x) => x.type === 'book');
 const goals = () => items().filter((x) => x.type === 'goal');
@@ -367,7 +391,22 @@ function renderToday() {
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
   const hidden = Array.isArray(s.hideCards) ? s.hideCards : [];
   const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}</style>` : '';
+  const hasSettings = items().some((x) => x.type === 'settings');
+  const onboard = !hasSettings ? `<form class="card lf-card lf-onboard" data-lf-form="onboard">
+    <h3>👋 Primeiros passos: suas metas</h3>
+    <p class="muted lf-small">Ajuste agora (dá para mudar depois em Metas e senha).</p>
+    <div class="lf-goals">
+      <label class="lf-goal"><span>Água por dia</span><span class="lf-row"><input class="input lf-in-num" name="waterGoal" inputmode="decimal" value="2500"><small>ml</small></span></label>
+      <label class="lf-goal"><span>Horas de sono</span><span class="lf-row"><input class="input lf-in-num" name="sleepGoal" inputmode="decimal" value="8"><small>h</small></span></label>
+      <label class="lf-goal"><span>Peso meta</span><span class="lf-row"><input class="input lf-in-num" name="weightGoal" inputmode="decimal" placeholder="opcional"><small>kg</small></span></label>
+      <label class="lf-goal"><span>Altura</span><span class="lf-row"><input class="input lf-in-num" name="height" inputmode="decimal" placeholder="opcional"><small>cm</small></span></label>
+      <label class="lf-goal"><span>Leitura</span><span class="lf-row"><input class="input lf-in-num" name="readGoal" inputmode="decimal" value="20"><small>págs/dia</small></span></label>
+      <label class="lf-goal"><span>Meditação</span><span class="lf-row"><input class="input lf-in-num" name="medGoal" inputmode="decimal" value="10"><small>min/dia</small></span></label>
+    </div>
+    <button class="btn btn-primary" type="submit">Salvar metas e começar</button>
+  </form>` : '';
   return `${css}${dateNav()}
+  ${onboard}
   ${ck}
   ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
   <div class="lf-score card">
@@ -1300,9 +1339,9 @@ export function initLife(helpers) {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
     if (sb && !locked()) {
-      const s = settings(); const t = todayKey(); const d = day(t);
-      const n = (d.water || 0) + 1;
-      await patchDay(t, { water: n });
+      const s = settings(); const t = todayKey();
+      let n = 0;
+      await patchDay(t, (cur) => { n = (cur.water || 0) + 1; return { water: n }; });
       H.toast(n * s.cup >= s.waterGoal && (n - 1) * s.cup < s.waterGoal ? '💧 Meta de água batida!' : `💧 ${num((n * s.cup) / 1000, 2)} L hoje`);
       return;
     }
@@ -1339,13 +1378,12 @@ export function initLife(helpers) {
     }
     if (locked()) return;
     const d = day(V.date);
-    if (a === 'water') { const s = settings(); const n = Math.max(0, (d.water || 0) + Number(v)); await patchDay(V.date, { water: n }); if ((d.water || 0) * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) H.toast('💧 Meta de água batida!'); return; }
-    if (a === 'set') { const f = b.dataset.f; const n = Number(v); return patchDay(V.date, { [f]: d[f] === n ? null : n }); }
+    if (a === 'water') { const s = settings(); let before = 0, n = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; n = Math.max(0, before + Number(v)); return { water: n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) H.toast('💧 Meta de água batida!'); return; }
+    if (a === 'set') { const f = b.dataset.f; const n = Number(v); return patchDay(V.date, (cur) => ({ [f]: cur[f] === n ? null : n })); }
     if (a === 'add') {
       const f = b.dataset.f;
-      const before = d[f] || 0;
-      const after = Math.max(0, before + Number(v));
-      await patchDay(V.date, { [f]: after });
+      let before = 0, after = 0;
+      await patchDay(V.date, (cur) => { before = cur[f] || 0; after = Math.max(0, before + Number(v)); return { [f]: after }; });
       if (f === 'readPages') {
         const s = settings();
         const cur = books().filter((x) => x.status === 'lendo');
@@ -1354,13 +1392,13 @@ export function initLife(helpers) {
       }
       return;
     }
-    if (a === 'mealq') { const meals = Object.assign({}, d.meals || {}); const m = Object.assign({}, meals[b.dataset.k] || {}); m.q = m.q === v ? null : v; meals[b.dataset.k] = m; return patchDay(V.date, { meals }); }
+    if (a === 'mealq') return patchDay(V.date, (cur) => { const meals = Object.assign({}, cur.meals || {}); const m = Object.assign({}, meals[b.dataset.k] || {}); m.q = m.q === v ? null : v; meals[b.dataset.k] = m; return { meals }; });
     if (a === 'timer') return openTimer(Number(v) || 10);
     if (a === 'checkin') return openCheckin(v, V.date);
     if (a === 'medmode') return saveSettings({ medMode: v });
-    if (a === 'tag') { const tg = (d.tags || []).slice(); const i = tg.indexOf(v); if (i >= 0) tg.splice(i, 1); else tg.push(v); return patchDay(V.date, { tags: tg }); }
+    if (a === 'tag') return patchDay(V.date, (cur) => { const tg = (cur.tags || []).slice(); const i = tg.indexOf(v); if (i >= 0) tg.splice(i, 1); else tg.push(v); return { tags: tg }; });
     if (a === 'useprompt') { const ta = document.getElementById('lfJournal'); if (!ta) return; const q = promptOf(V.date); if (!ta.value.includes(q)) ta.value = (ta.value ? ta.value.trim() + '\n\n' : '') + q + '\n'; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
-    if (a === 'habit') { const hb = Object.assign({}, d.habits || {}); if (hb[v]) delete hb[v]; else hb[v] = true; await patchDay(V.date, { habits: hb }); if (hb[v]) { const s = settings(); const h = habitsOf(s).find((x) => x.id === v); const n = streak((x) => !!(x.habits || {})[v]); if (n >= 3 && h) H.toast(`🔥 ${n} dias seguidos de ${h.name}!`); } return; }
+    if (a === 'habit') { let hb = {}; await patchDay(V.date, (cur) => { hb = Object.assign({}, cur.habits || {}); if (hb[v]) delete hb[v]; else hb[v] = true; return { habits: hb }; }); if (hb[v]) { const s = settings(); const h = habitsOf(s).find((x) => x.id === v); const n = streak((x) => !!(x.habits || {})[v]); if (n >= 3 && h) H.toast(`🔥 ${n} dias seguidos de ${h.name}!`); } return; }
     if (a === 'habitidea') { const s = settings(); return saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: v, emoji: b.dataset.e }) }); }
     if (a === 'delhabit') { if (!(await H.confirmDialog({ title: 'Remover este hábito?', message: 'O histórico dos dias marcados fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ habits: (s.habits || []).map((h) => (h.id === v ? Object.assign({}, h, { archived: true }) : h)) }); }
     const bk = books().find((x) => x.id === v);
@@ -1428,7 +1466,7 @@ export function initLife(helpers) {
     if (a === 'editkind') { const t = txs().find((x) => x.id === V.editTx); if (t && t.kind !== (v === 'in' ? 'in' : 'out')) await save(Object.assign({}, t, { kind: v, cat: CATS[v === 'in' ? 'in' : 'out'][0] })); return; }
     if (a === 'custom') { V.custom = !V.custom; return rerender(); }
     if (a === 'togglecard') { const s = settings(); const hd = (s.hideCards || []).slice(); const i = hd.indexOf(v); if (i >= 0) hd.splice(i, 1); else hd.push(v); return saveSettings({ hideCards: hd }); }
-    if (a === 'foodtag') { const f = (d.food || []).slice(); const i = f.indexOf(v); if (i >= 0) f.splice(i, 1); else f.push(v); return patchDay(V.date, { food: f }); }
+    if (a === 'foodtag') return patchDay(V.date, (cur) => { const f = (cur.food || []).slice(); const i = f.indexOf(v); if (i >= 0) f.splice(i, 1); else f.push(v); return { food: f }; });
     if (a === 'faststart') { await saveSettings({ fast: { start: new Date().toISOString(), goal: Number(v) } }); return H.toast(`⏳ Jejum de ${v}h começou agora.`); }
     if (a === 'fastend') { const s = settings(); const f = s.fast; if (!f) return; const h = (Date.now() - new Date(f.start).getTime()) / 3600000; await saveSettings({ fast: null }); await patchDay(todayKey(), { fastH: Math.round(h * 10) / 10 }); return H.toast(h >= (f.goal || 16) ? `🏆 Jejum de ${hm(h)} concluído!` : `Jejum encerrado em ${hm(h)}.`); }
     if (a === 'aiweek') {
@@ -1486,18 +1524,18 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-week]')) { const mon = mondayOf(V.date); const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon }; return save(Object.assign({}, w, { [el.dataset.lfWeek]: el.value.trim() })); }
     if (el.matches('[data-lf-current]')) return saveSettings({ currentBook: el.value });
     if (el.matches('[data-lf-meal]')) {
-      const d = day(V.date);
-      const meals = Object.assign({}, d.meals || {});
-      const prevM = meals[el.dataset.lfMeal] || {};
-      const now = new Date();
-      meals[el.dataset.lfMeal] = Object.assign({}, prevM, { t: el.value.trim() }, !prevM.at && el.value.trim() && V.date === todayKey() ? { at: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` } : {});
-      return patchDay(V.date, { meals });
+      const date = V.date, val = el.value.trim(), k = el.dataset.lfMeal;
+      return patchDay(date, (d) => {
+        const meals = Object.assign({}, d.meals || {});
+        const prevM = meals[k] || {};
+        const now = new Date();
+        meals[k] = Object.assign({}, prevM, { t: val }, !prevM.at && val && date === todayKey() ? { at: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` } : {});
+        return { meals };
+      });
     }
     if (el.matches('[data-lf-grat]')) {
-      const d = day(V.date);
-      const g = (d.grat || ['', '', '']).slice();
-      g[Number(el.dataset.lfGrat)] = el.value.trim();
-      return patchDay(V.date, { grat: g });
+      const val = el.value.trim();
+      return patchDay(V.date, (d) => { const g = (d.grat || ['', '', '']).slice(); g[Number(el.dataset.lfGrat)] = val; return { grat: g }; });
     }
     if (el.matches('[data-lf-goal]')) {
       const k = el.dataset.lfGoal;
@@ -1567,6 +1605,14 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'onboard') {
+      const patch = {};
+      ['waterGoal', 'sleepGoal', 'weightGoal', 'height', 'readGoal', 'medGoal'].forEach((k) => { const n = parseNum(f[k].value); if (n > 0) patch[k] = n; });
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await saveSettings(patch);
+      rerender();
+      return H.toast('Metas salvas. Bora começar pelo copo d’água 💧');
     }
     if (kind === 'acc') {
       const name = f.name.value.trim();

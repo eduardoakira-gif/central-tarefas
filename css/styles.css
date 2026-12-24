@@ -2216,3 +2216,4 @@ body.lr-open { overflow: hidden; }
   .lr-act { display: none; }
 }
 .lr-page > p { margin: 14px 0 0; font-size: 14px; }
+.lf-onboard { margin-bottom: 12px; border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
