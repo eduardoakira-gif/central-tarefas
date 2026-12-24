@@ -744,8 +744,10 @@ function renderFin() {
     return `<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
   })()}
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
+  ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
   ${renderFixed(ym, list)}
+  ${renderAnnual(settings())}
   ${renderNetWorth()}
   ${list.length ? `<div class="lf-txfilter"><input class="input" type="search" id="lfTxq" data-lf-txq value="${esc(V.txq)}" placeholder="Buscar lançamento"><select class="input" data-lf-txcat><option value="">Todas as categorias</option>${[...new Set(list.map((t) => t.cat).filter(Boolean))].sort().map((c) => `<option${c === V.txcat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>${V.txcat || fq ? `<p class="muted lf-small">${shown.length} lançamento${shown.length === 1 ? '' : 's'} · ${brl(shown.reduce((a, t) => a + (t.kind === 'in' ? t.amount : -t.amount), 0))}</p>` : ''}` : ''}
   ${groups.length ? groups.map((g) => `<div class="lf-txday"><span class="lf-label">${esc(dayLabel(g.date))} · ${C.fromDateKey(g.date).toLocaleDateString('pt-BR')}</span>${g.items.map((t) => V.editTx === t.id ? `<form class="card lf-tx-edit" data-lf-form="edittx" data-id="${esc(t.id)}">
@@ -794,6 +796,7 @@ function renderNetWorth() {
   return `<section class="card lf-card">
     <div class="lf-hrow"><h3>💼 Patrimônio</h3><b class="lf-num-sm ${total < 0 ? 'lf-out' : ''}">${brl(total)}${prev != null ? ` <small class="${total >= prev ? 'lf-in' : 'lf-out'}">${total >= prev ? '▲' : '▼'} ${brl(Math.abs(total - prev))}</small>` : ''}</b></div>
     ${accs.length ? accs.map((a) => `<div class="lf-acc"><span>${a.debt ? '🔻' : '🏦'} ${esc(a.name)}${a.debt ? ' <small class="muted">dívida</small>' : ''}</span><input class="input lf-in-num" inputmode="decimal" data-lf-acc="${esc(a.id)}" value="${bal(a) ? esc(String(bal(a)).replace('.', ',')) : ''}" placeholder="0,00"><button type="button" class="icon-btn" data-lf="delacc" data-v="${esc(a.id)}" aria-label="Remover conta">×</button></div>`).join('') : '<p class="muted lf-small">Cadastre contas, investimentos e dívidas e atualize os saldos uma vez por mês para ver seu patrimônio crescer.</p>'}
+    ${(() => { const rw = runway(s); return rw ? `<p class="lf-small">🛟 Reserva cobre <b>${num(rw.months, 1)} meses</b> de custo de vida (média de ${brl(rw.per)}/mês nos últimos 3 meses).</p>` : ''; })()}
     ${series.length >= 2 ? svgLine(series, { color: 'var(--green)', fmt: (v) => brl(v).replace(',00', '') }) : ''}
     <form class="lf-row" data-lf-form="acc"><input class="input" name="name" placeholder="Conta (ex.: Nubank, Tesouro, Cartão)" required autocomplete="off" autocapitalize="words"><label class="lf-check"><input type="checkbox" name="debt"> dívida</label><button class="btn btn-sm" type="submit">+ Conta</button></form>
   </section>`;
@@ -806,6 +809,39 @@ function fixedAll(s) {
 }
 const NEEDS = ['Mercado', 'Transporte', 'Moradia', 'Contas', 'Saúde', 'Educação'];
 const WANTS = ['Alimentação', 'Lazer', 'Compras', 'Assinaturas', 'Presentes', 'Outros'];
+const annualOf = (s) => (Array.isArray(s.annual) ? s.annual : []).filter((x) => x && x.id && x.amount > 0);
+function provisionMonthly(s) { return annualOf(s).reduce((a, x) => a + x.amount / 12, 0); }
+function runway(s) {
+  const accs = (Array.isArray(s.accounts) ? s.accounts : []).filter((a) => a && a.id && !a.debt);
+  const snaps = items().filter((x) => x.type === 'nw').sort((a, b) => a.date.localeCompare(b.date));
+  const bal = (a) => { const sn = snaps.filter((x) => (x.bal || {})[a.id] != null).pop(); return sn ? sn.bal[a.id] : 0; };
+  const liquid = accs.reduce((t, a) => t + bal(a), 0);
+  const months = [1, 2, 3].map((n) => addMonths(monthOf(todayKey()), -n));
+  const spent = txs().filter((t) => t.kind !== 'in' && t.cat !== 'Investimento' && months.includes(monthOf(t.date))).reduce((a, t) => a + t.amount, 0);
+  const per = spent / 3;
+  return liquid > 0 && per > 0 ? { liquid, per, months: liquid / per, days: Math.round(liquid / (per / 30.4)) } : null;
+}
+function renderAnnual(s) {
+  const list = annualOf(s);
+  const t = todayKey(); const cm = Number(t.slice(5, 7));
+  const next = (x) => { const m = x.month || 12; return m >= cm ? m - cm : m + 12 - cm; };
+  return `<section class="card lf-card"><div class="lf-hrow"><h3>📆 Despesas do ano (provisão)</h3>${list.length ? `<b class="lf-num-sm">${brl(provisionMonthly(s))}<small class="muted">/mês</small></b>` : ''}</div>
+    <p class="muted lf-small">IPVA, IPTU, seguro, presentes de Natal, viagem, material escolar… Divida o valor por 12 e guarde todo mês: quando chegar, o dinheiro já está lá.</p>
+    ${list.sort((a, b) => next(a) - next(b)).map((x) => `<div class="lf-bigrow"><span>${esc(x.desc)}<small class="muted">${new Date(2026, (x.month || 12) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' })}${next(x) === 0 ? ' · <b class="lf-out">é este mês</b>' : next(x) === 1 ? ' · mês que vem' : ` · em ${next(x)} meses`} · guardar ${brl(x.amount / 12)}/mês</small></span><span class="lf-row"><b>${brl(x.amount)}</b><button type="button" class="icon-btn" data-lf="delannual" data-v="${esc(x.id)}" aria-label="Remover">×</button></span></div>`).join('')}
+    <form class="lf-fixedform lf-annualform" data-lf-form="annual"><input class="input" name="desc" placeholder="Ex.: IPVA, presentes de Natal" required autocomplete="off" autocapitalize="sentences"><input class="input" name="amount" inputmode="decimal" placeholder="Valor no ano" required><select class="input" name="month">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${new Date(2026, i, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</option>`).join('')}</select><button class="btn btn-sm" type="submit">+ Adicionar</button></form>
+  </section>`;
+}
+/** Rolar com os imprevistos: sugere cobrir uma categoria estourada com a folga de outra. */
+function rollSuggestion(ym, byCat, s) {
+  const budget = s.budget || {};
+  const over = CATS.out.filter((c) => budget[c] > 0 && (byCat[c] || 0) > budget[c]).map((c) => [c, (byCat[c] || 0) - budget[c]]).sort((a, b) => b[1] - a[1])[0];
+  if (!over) return '';
+  const slack = CATS.out.filter((c) => c !== over[0] && c !== 'Investimento' && budget[c] > 0 && budget[c] - (byCat[c] || 0) >= over[1]).map((c) => [c, budget[c] - (byCat[c] || 0)]).sort((a, b) => b[1] - a[1])[0];
+  if (!slack) return `<div class="card lf-insight">🌧️ ${esc(over[0])} passou ${brl(over[1])} do orçamento. Nenhuma categoria tem folga suficiente: ajuste o plano do mês.</div>`;
+  const amt = Math.ceil(over[1] / 10) * 10;
+  return `<div class="card lf-insight lf-roll">🌧️ <span>${esc(over[0])} passou ${brl(over[1])} do orçamento. <b>${esc(slack[0])}</b> ainda tem ${brl(slack[1])} livres.</span><button type="button" class="btn btn-sm btn-primary" data-lf="roll" data-from="${esc(slack[0])}" data-to="${esc(over[0])}" data-v="${amt}">Mover ${brl(amt)}</button></div>`;
+}
+
 function renderPlan(ym, list) {
   const s = settings();
   const fx = fixedAll(s);
@@ -818,7 +854,11 @@ function renderPlan(ym, list) {
   const fixedInv = fixedByCat.Investimento || 0;
   const extraIn = Number(plan.extraIn) || 0;
   const pIn = fixedIn + extraIn;
-  const pOut = fixedOut - fixedInv + varBudget;
+  const prov = provisionMonthly(s);
+  const pOut = fixedOut - fixedInv + varBudget + prov;
+  const invPlan = Math.max(budget.Investimento || 0, fixedInv);
+  const unassigned = pIn - pOut - Math.max(invPlan, s.saveGoalPct ? (pIn * s.saveGoalPct) / 100 : 0);
+  const rw = runway(s);
   const rIn = list.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
   const rOut = list.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento').reduce((a, t) => a + t.amount, 0);
   const saveGoal = s.saveGoalPct ? (pIn * s.saveGoalPct) / 100 : 0;
@@ -846,7 +886,9 @@ function renderPlan(ym, list) {
     ${sal.amount ? `<div class="lf-salary"><span>💼 Salário fixo <b>${brl(sal.amount)}</b> · dia ${sal.day || 5}</span>${salPaid ? '<span class="lf-in lf-small">✓ recebido</span>' : `<button type="button" class="btn btn-sm btn-primary" data-lf="payfixed" data-v="salary">Lançar salário</button>`}</div>` : '<button type="button" class="btn btn-sm btn-ghost" data-lf="planedit">+ Cadastrar salário fixo</button>'}
     ${row('Entradas', pIn, rIn, 'is-green')}
     ${row('Gastos', pOut, rOut, rOut > pOut && pOut ? 'is-red' : 'is-amber')}
-    <p class="muted lf-small">Gastos não incluem o que vai para Investimento: isso conta como guardado.</p>
+    <p class="muted lf-small">Gastos não incluem o que vai para Investimento: isso conta como guardado.${prov ? ` Inclui ${brl(prov)} de provisão para despesas do ano.` : ''}</p>
+    ${pIn ? `<div class="lf-assign ${unassigned < -1 ? 'is-neg' : unassigned > 1 ? 'is-pos' : 'is-zero'}">${unassigned > 1 ? `💡 <b>${brl(unassigned)}</b> ainda sem destino. Dê um trabalho a cada real: orçamento, objetivo ou investimento.` : unassigned < -1 ? `⚠️ O plano usa <b>${brl(-unassigned)}</b> a mais do que entra. Corte em alguma categoria.` : '✅ Cada real tem um destino. Plano fechado.'}</div>` : ''}
+    ${rw ? `<div class="lf-assign is-zero">🛟 Fôlego: sua reserva cobre <b>${num(rw.months, 1)} meses</b> do seu custo de vida (${rw.days} dias)${rw.months < 3 ? ' · o ideal é ter de 3 a 6 meses' : rw.months >= 6 ? ' · excelente' : ''}.</div>` : ''}
     <div class="lf-plansum">
       <div><span>Sobra prevista</span><b class="${pIn - pOut < 0 ? 'lf-out' : 'lf-in'}">${brl(pIn - pOut)}</b></div>
       <div><span>Sobra real até agora</span><b class="${rIn - rOut < 0 ? 'lf-out' : 'lf-in'}">${brl(rIn - rOut)}</b></div>
@@ -1959,6 +2001,8 @@ export function initLife(helpers) {
     if (a === 'rtedit') { V.rtEdit = !V.rtEdit; return rerender(); }
     if (a === 'hedit') { V.hEdit = v || null; return rerender(); }
     if (a === 'eff') { V.eff = v; return rerender(); }
+    if (a === 'roll') { const s = settings(); const bu = Object.assign({}, s.budget || {}); const amt = Number(v); const fr = b.dataset.from, to = b.dataset.to; bu[fr] = Math.max(0, (bu[fr] || 0) - amt); bu[to] = (bu[to] || 0) + amt; await saveSettings({ budget: bu }); return H.toast(`Orçamento ajustado: ${brl(amt)} de ${fr} para ${to}.`); }
+    if (a === 'delannual') { const s = settings(); return saveSettings({ annual: annualOf(s).filter((x) => x.id !== v) }); }
     if (a === 'delexp') { if (await H.confirmDialog({ title: 'Apagar este experimento?', message: 'Seus registros continuam guardados.', confirmLabel: 'Apagar' })) await removeItem(v); return; }
     const pp = items().find((x) => x.id === v && x.type === 'person');
     if (a === 'talk' && pp) { await save(Object.assign({}, pp, { last: todayKey(), log: (pp.log || []).concat({ date: todayKey(), note: 'Parabéns 🎂' }).slice(-50) })); return H.toast(`🎉 Registrado: parabéns para ${pp.name}.`); }
@@ -2288,6 +2332,13 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'annual') {
+      const amount = parseNum(f.amount.value); if (!(amount > 0)) return H.toast('Digite o valor.');
+      const s = settings();
+      await saveSettings({ annual: annualOf(s).concat({ id: 'an' + uid().slice(0, 8), desc: f.desc.value.trim().slice(0, 50), amount: Math.round(amount * 100) / 100, month: Number(f.month.value) || 12 }) });
+      f.reset(); if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
     }
     if (kind === 'exp') {
       const title = f.title.value.trim(); if (!title) return;

@@ -2342,3 +2342,11 @@ body.lr-open { overflow: hidden; }
 .lf-exp { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .lf-expform { display: grid; grid-template-columns: 2fr 1.3fr 0.8fr auto; gap: 8px; }
 @media (max-width: 720px) { .lf-eff { grid-template-columns: 120px 1fr 40px; } .lf-expform { grid-template-columns: 1fr 1fr; } .lf-expform [name="title"], .lf-expform .btn { grid-column: 1 / -1; } }
+/* v13.2 */
+.lf-assign { padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; background: var(--surface-2); }
+.lf-assign.is-pos { background: var(--amber-soft); }
+.lf-assign.is-neg { background: var(--red-soft); }
+.lf-roll { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.lf-roll span { flex: 1; min-width: 200px; }
+.lf-annualform { grid-template-columns: 2fr 1fr 90px auto; }
+@media (max-width: 720px) { .lf-annualform { grid-template-columns: 1fr 1fr; } }
