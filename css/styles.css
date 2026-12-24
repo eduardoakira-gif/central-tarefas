@@ -2306,3 +2306,7 @@ body.lr-open { overflow: hidden; }
 .lf-ghist i { width: 12px; height: 12px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--border); }
 .lf-ghist i.on { background: var(--green); border-color: var(--green); }
 .lf-ghist small { margin-left: 4px; font-size: 11px; }
+/* v12.7 */
+.lf-upcoming { margin-bottom: 12px; }
+.lf-upc { display: grid; grid-template-columns: 74px 1fr; gap: 10px; font-size: 14px; align-items: baseline; }
+.lf-upc-d { font-size: 12px; font-weight: 700; color: var(--text-2); text-transform: capitalize; }

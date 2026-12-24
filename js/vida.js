@@ -368,8 +368,8 @@ function streak(test) {
 // -----------------------------------------------------------------------------
 // Render
 // -----------------------------------------------------------------------------
-const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['objetivos', 'Objetivos'], ['proposito', 'Propósito'], ['pessoas', 'Pessoas'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metasp', 'Metas'], ['metas', 'Ajustes']];
-const CARDS = [['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura']];
+const TABS = [['hoje', '☀️ Hoje'], ['metasp', '🎯 Metas'], ['habitos', '✅ Hábitos'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['livros', '📚 Livros'], ['objetivos', '🏔️ Objetivos'], ['proposito', '🧭 Propósito'], ['pessoas', '❤️ Pessoas'], ['semana', '🗓️ Semana'], ['progresso', '📈 Progresso'], ['metas', '⚙️ Ajustes']];
+const CARDS = [['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
@@ -478,6 +478,7 @@ function renderToday() {
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
+  ${V.date === todayKey() ? upcoming(s) : ''}
   <div class="lf-score card">
     <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
     <div><strong>${sc >= 1 ? 'Dia completo! 🔥' : sc >= 0.66 ? 'Dia forte, falta pouco' : sc > 0 ? 'Bora completar o dia' : 'Comece pelo copo d’água'}</strong>
@@ -542,6 +543,13 @@ function renderToday() {
       ${bar((d.medMin || 0) / s.medGoal, 'is-violet')}
       <div class="lf-chips">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="lf-chip" data-lf="medmode" data-v="${k}" aria-pressed="${(s.medMode || 'box') === k}">${m.n}</button>`).join('')}</div>
       <div class="lf-row">${[3, 5, 10, 15, 20].map((n) => `<button type="button" class="btn btn-sm${n === s.medGoal ? ' btn-primary' : ''}" data-lf="timer" data-v="${n}">▶ ${n}</button>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="medMin" data-v="5" title="Registrar sem timer">+5 min</button></div>
+    </section>
+    <section class="card lf-card" data-card="estudo">
+      <h3>🎓 Estudos</h3>
+      <div class="lf-num">${hm((d.studyMin || 0) / 60)} <small>/ ${hm((s.studyGoal || 30) / 60)}</small></div>
+      ${bar((d.studyMin || 0) / (s.studyGoal || 30), 'is-blue')}
+      <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="15">+15 min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="30">+30 min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="studyMin" data-v="60">+1h</button><button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="studyMin" data-v="-15" aria-label="Tirar 15 min">−15</button></div>
+      <input class="input" data-lf-goal="course" value="${esc(s.course || '')}" placeholder="Curso ou tema que está estudando" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences">
     </section>
     <section class="card lf-card" data-card="leitura">
       <h3>📖 Leitura</h3>
@@ -777,7 +785,9 @@ function renderFixed(ym, list) {
   const pending = fixed.filter((x) => !paid(x.id));
   const total = fixed.filter((x) => x.kind !== 'in').reduce((a, x) => a + (Number(x.amount) || 0), 0);
   const totalIn = fixed.filter((x) => x.kind === 'in').reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const subs = fixed.filter((x) => x.kind !== 'in' && x.cat === 'Assinaturas').reduce((a, x) => a + x.amount, 0);
   return `<section class="card lf-card">
+    ${subs ? `<div class="card lf-insight">📺 Suas assinaturas fixas somam <b>${brl(subs)}/mês</b>, ou <b>${brl(subs * 12)} por ano</b>. Vale revisar o que você não usa.</div>` : ''}
     <div class="lf-hrow"><h3>📌 Fixos do mês <span class="muted">${brl(total)} de saída${totalIn ? ` · ${brl(totalIn)} de entrada` : ''}</span></h3>${pending.length > 1 ? `<button type="button" class="btn btn-sm btn-primary" data-lf="payall">Lançar ${pending.length} pendentes</button>` : ''}</div>
     ${fixed.length ? fixed.sort((a, b) => (a.day || 1) - (b.day || 1)).map((x) => { const p = paid(x.id); return `<div class="lf-fixed${p ? ' is-paid' : ''}"><span class="lf-fixed-day">dia ${x.day || 1}</span><span>${esc(x.desc)} <small class="muted">${esc(x.cat || '')}</small></span><b class="${x.kind === 'in' ? 'lf-in' : ''}">${x.kind === 'in' ? '+ ' : ''}${brl(x.amount)}</b>${p ? '<span class="lf-in lf-small">✓ lançada</span>' : `<button type="button" class="btn btn-sm" data-lf="payfixed" data-v="${esc(x.id)}">Lançar</button>`}${x.salary ? '<button type="button" class="icon-btn" data-lf="planedit" aria-label="Editar salário">✎</button>' : `<button type="button" class="icon-btn" data-lf="delfixed" data-v="${esc(x.id)}" aria-label="Remover conta fixa">×</button>`}</div>`; }).join('') : '<p class="muted lf-small">Aluguel, internet, academia, assinaturas… cadastre uma vez e lance todo mês com um toque.</p>'}
     <form class="lf-fixedform" data-lf-form="fixed"><select class="input" name="kind"><option value="out">Saída</option><option value="in">Entrada</option></select><input class="input" name="desc" placeholder="Conta ou receita (ex.: Internet, Salário)" required autocomplete="off" autocapitalize="sentences"><input class="input" name="amount" inputmode="decimal" placeholder="Valor" required><input class="input" name="day" inputmode="numeric" placeholder="Dia" maxlength="2"><select class="input" name="cat">${CATS.out.map((c) => `<option${c === 'Contas' ? ' selected' : ''}>${c}</option>`).join('')}<optgroup label="Entradas">${CATS.in.map((c) => `<option value="${c}">${c} (entrada)</option>`).join('')}</optgroup></select><button class="btn btn-sm" type="submit">+ Adicionar</button></form>
@@ -1180,6 +1190,29 @@ function nextBirthday(md) {
   return { key: k, in: Math.round((C.fromDateKey(k) - C.fromDateKey(t)) / 86400000) };
 }
 function personDue(p) { const base = p.last || (p.createdAt || '').slice(0, 10) || todayKey(); const ds = daysSince(base); return p.every ? ds - p.every : -1; }
+function upcoming(s) {
+  const t = todayKey();
+  const lim = addDays(t, 7);
+  const ev = [];
+  const fmt = (k) => (k === t ? 'hoje' : k === addDays(t, 1) ? 'amanhã' : C.fromDateKey(k).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit' }));
+  const ym = monthOf(t);
+  const paidIds = txs().filter((x) => monthOf(x.date) === ym).map((x) => x.fixedId).filter(Boolean);
+  fixedAll(s).forEach((x) => {
+    const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    let k = `${ym}-${String(Math.min(dim, x.day || 1)).padStart(2, '0')}`;
+    let paid = paidIds.includes(x.id);
+    if (k < t) { if (!paid) { ev.push([t, `${x.kind === 'in' ? '💼' : '⚠️'} ${x.desc} ${x.kind === 'in' ? 'ainda não lançado' : 'venceu dia ' + (x.day || 1)} · ${brl(x.amount)}`]); return; } const nm = addMonths(ym, 1); k = `${nm}-${String(Math.min(new Date(Number(nm.slice(0, 4)), Number(nm.slice(5, 7)), 0).getDate(), x.day || 1)).padStart(2, '0')}`; paid = false; }
+    if (!paid && k <= lim) ev.push([k, `${x.kind === 'in' ? '💼' : '📌'} ${x.desc} · ${brl(x.amount)}`]);
+  });
+  if (s.card && s.card.due) { const dk = addMonthsKey(`${ym}-${String(s.card.due).padStart(2, '0')}`, `${ym}-${String(s.card.due).padStart(2, '0')}` < t ? 1 : 0); if (dk <= lim) ev.push([dk, '💳 Vencimento da fatura do cartão']); }
+  people().forEach((p) => { const b = nextBirthday(p.bday); if (b && b.in <= 7) ev.push([b.key, `🎂 Aniversário de ${p.name}`]); });
+  goals().filter((g) => !g.done && g.deadline && g.deadline >= t && g.deadline <= lim).forEach((g) => ev.push([g.deadline, `🏔️ Prazo: ${g.title}`]));
+  items().filter((x) => x.type === 'chal' && !x.done).forEach((c) => { const end = addDays(c.start, (c.length || 30) - 1); if (end >= t && end <= lim) ev.push([end, `🔥 Último dia do desafio: ${c.title}`]); });
+  if (!ev.length) return '';
+  ev.sort((a, b) => a[0].localeCompare(b[0]));
+  return `<section class="card lf-card lf-upcoming" data-card="agenda"><h3>📅 Próximos 7 dias</h3>${ev.slice(0, 8).map(([k, txt]) => `<div class="lf-upc"><span class="lf-upc-d">${esc(fmt(k))}</span><span>${esc(txt)}</span></div>`).join('')}</section>`;
+}
+
 function renderPeople() {
   const list = people().sort((a, b) => personDue(b) - personDue(a));
   const bdays = list.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 30).sort((a, b) => a.b.in - b.b.in);
@@ -1245,6 +1278,7 @@ const METRICS = {
   ex_days: { n: 'Treinos (dias com movimento)', u: 'treinos', cmp: 'min', p: 'wmy' },
   ex_min: { n: 'Minutos de movimento', u: 'min', cmp: 'min', p: 'dwmy' },
   med_min: { n: 'Minutos de meditação', u: 'min', cmp: 'min', p: 'dwmy' },
+  study_min: { n: 'Minutos de estudo', u: 'min', cmp: 'min', p: 'dwmy' },
   read_pages: { n: 'Páginas lidas', u: 'págs', cmp: 'min', p: 'dwmy' },
   books: { n: 'Livros terminados', u: 'livros', cmp: 'min', p: 'my' },
   water_days: { n: 'Dias na meta de água', u: 'dias', cmp: 'min', p: 'wmy' },
@@ -1261,8 +1295,8 @@ const METRICS = {
 };
 const SUGGEST = {
   d: [['Movimento 30 min', 'ex_min', 30], ['Ler 20 páginas', 'read_pages', 20], ['Meditar 10 min', 'med_min', 10], ['Gastar até R$ 100', 'spend', 100], ['Sem açúcar', 'custom', 1]],
-  w: [['Treinar 4x', 'ex_days', 4], ['Meditar 60 min', 'med_min', 60], ['Ler 120 páginas', 'read_pages', 120], ['Diário 5 dias', 'journal_days', 5], ['Água na meta 6 dias', 'water_days', 6], ['Gastar até R$ 700', 'spend', 700], ['Sair com amigos', 'custom', 1]],
-  m: [['Guardar R$ 1.000', 'save', 1000], ['Ler 1 livro', 'books', 1], ['16 treinos', 'ex_days', 16], ['Diário 20 dias', 'journal_days', 20], ['Gastar até R$ 3.000', 'spend', 3000], ['Investir R$ 500', 'invest', 500], ['2 encontros especiais', 'custom', 2]],
+  w: [['Estudar 5h', 'study_min', 300], ['Treinar 4x', 'ex_days', 4], ['Meditar 60 min', 'med_min', 60], ['Ler 120 páginas', 'read_pages', 120], ['Diário 5 dias', 'journal_days', 5], ['Água na meta 6 dias', 'water_days', 6], ['Gastar até R$ 700', 'spend', 700], ['Sair com amigos', 'custom', 1]],
+  m: [['Estudar 20h', 'study_min', 1200], ['Guardar R$ 1.000', 'save', 1000], ['Ler 1 livro', 'books', 1], ['16 treinos', 'ex_days', 16], ['Diário 20 dias', 'journal_days', 20], ['Gastar até R$ 3.000', 'spend', 3000], ['Investir R$ 500', 'invest', 500], ['2 encontros especiais', 'custom', 2]],
   y: [['Ler 12 livros', 'books', 12], ['Guardar R$ 12.000', 'save', 12000], ['150 treinos', 'ex_days', 150], ['Meditar 3.000 min', 'med_min', 3000], ['Viajar 2x', 'custom', 2]],
 };
 function metricValue(g, r) {
@@ -1274,6 +1308,7 @@ function metricValue(g, r) {
     case 'ex_days': return ds.filter((d) => (d.exMin || 0) > 0).length;
     case 'ex_min': return sum((d) => d.exMin);
     case 'med_min': return sum((d) => d.medMin);
+    case 'study_min': return sum((d) => d.studyMin);
     case 'read_pages': return sum((d) => d.readPages);
     case 'books': return books().filter((b) => b.status === 'lido' && b.finishedAt >= r.start && b.finishedAt <= r.end).length;
     case 'water_days': return ds.filter((d) => (d.water || 0) * s.cup >= s.waterGoal).length;
@@ -1342,7 +1377,7 @@ function renderPeriodGoals() {
   const okN = list.filter((g) => goalState(g, r).ok && METRICS[g.metric].cmp === 'min').length;
   const daily = p === 'd' ? (() => {
     const d = day(todayKey());
-    const items_ = [['💧 Água', ((d.water || 0) * s.cup) / 1000, s.waterGoal / 1000, 'L', 'waterGoal', 'ml'], ['😴 Sono', sleepHours(d.sleepStart, d.sleepEnd) || 0, s.sleepGoal, 'h', 'sleepGoal', 'h'], ['🧘 Meditação', d.medMin || 0, s.medGoal, 'min', 'medGoal', 'min'], ['📖 Leitura', d.readPages || 0, s.readGoal, 'págs', 'readGoal', 'págs'], ['🏃 Movimento', d.exMin || 0, s.exGoal, 'min', 'exGoal', 'min']];
+    const items_ = [['💧 Água', ((d.water || 0) * s.cup) / 1000, s.waterGoal / 1000, 'L', 'waterGoal', 'ml'], ['😴 Sono', sleepHours(d.sleepStart, d.sleepEnd) || 0, s.sleepGoal, 'h', 'sleepGoal', 'h'], ['🧘 Meditação', d.medMin || 0, s.medGoal, 'min', 'medGoal', 'min'], ['📖 Leitura', d.readPages || 0, s.readGoal, 'págs', 'readGoal', 'págs'], ['🏃 Movimento', d.exMin || 0, s.exGoal, 'min', 'exGoal', 'min'], ['🎓 Estudos', d.studyMin || 0, s.studyGoal || 30, 'min', 'studyGoal', 'min']];
     return `<section class="card lf-card"><h3>Metas fixas de todo dia</h3><p class="muted lf-small">Elas formam a nota do dia. Ajuste o alvo direto aqui.</p>
       ${items_.map(([n, v, t, u, k, ku]) => `<div class="lf-dgoal"><span>${n}</span>${bar(t ? v / t : 0, v >= t ? 'is-green' : 'is-blue')}<b>${num(v)} ${u}</b><span class="lf-row"><input class="input lf-in-num" inputmode="decimal" data-lf-goal="${k}" value="${esc(String(s[k]).replace('.', ','))}"><small>${ku}</small></span></div>`).join('')}
       <div class="lf-dgoal lf-dgoal-cup"><span>🥤 Tamanho do copo</span><span class="lf-row"><input class="input lf-in-num" inputmode="decimal" data-lf-goal="cup" value="${s.cup}"><small>ml</small></span></div>
@@ -1423,7 +1458,7 @@ function openReport(kind) {
   const html = `<div class="lr-page">
     <div class="lr-head"><div><small>Vida pessoal</small><h1>${esc(title)}</h1><p>${C.fromDateKey(from).toLocaleDateString('pt-BR')} a ${C.fromDateKey(t).toLocaleDateString('pt-BR')} · ${ds.length} dias registrados · nível ${x.level}</p></div><div class="lr-act"><button type="button" class="btn btn-primary" data-lr="print">Salvar PDF / imprimir</button><button type="button" class="btn" data-lr="close">Fechar</button></div></div>
     <h2>Corpo e mente</h2>
-    <div class="lr-grid">${row('Sono médio', hm(sl))}${row('Humor médio', mood ? num(mood) + '/5' : '—')}${row('Água', num(sum((d) => (d.water || 0) * s.cup) / 1000) + ' L')}${row('Meditação', sum((d) => d.medMin) + ' min')}${row('Leitura', sum((d) => d.readPages) + ' páginas')}${row('Movimento', sum((d) => d.exMin) + ' min')}${row('Peso', wDelta != null ? `${num(ws[ws.length - 1].weight)} kg (${wDelta > 0 ? '+' : ''}${num(wDelta)})` : ws.length ? num(ws[0].weight) + ' kg' : '—')}${row('Dias 100%', full)}</div>
+    <div class="lr-grid">${row('Sono médio', hm(sl))}${row('Humor médio', mood ? num(mood) + '/5' : '—')}${row('Água', num(sum((d) => (d.water || 0) * s.cup) / 1000) + ' L')}${row('Meditação', sum((d) => d.medMin) + ' min')}${row('Leitura', sum((d) => d.readPages) + ' páginas')}${row('Movimento', sum((d) => d.exMin) + ' min')}${row('Estudos', hm(sum((d) => d.studyMin) / 60))}${row('Peso', wDelta != null ? `${num(ws[ws.length - 1].weight)} kg (${wDelta > 0 ? '+' : ''}${num(wDelta)})` : ws.length ? num(ws[0].weight) + ' kg' : '—')}${row('Dias 100%', full)}</div>
     <h2>Dinheiro</h2>
     <div class="lr-grid">${row('Entradas', brl(inc))}${row('Saídas', brl(out))}${row('Saldo', brl(inc - out))}${row('Guardado', inc ? Math.round(((inc - out) / inc) * 100) + '%' : '—')}</div>
     ${Object.keys(bycat).length ? `<div class="lr-cats">${Object.entries(bycat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c, v]) => `<div><span>${esc(c)}</span><i style="width:${Math.round((v / out) * 100)}%"></i><b>${brl(v)}</b></div>`).join('')}</div>` : ''}
@@ -1997,6 +2032,7 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-goal]')) {
       const k = el.dataset.lfGoal;
       if (k === 'book') return saveSettings({ book: el.value.trim() });
+      if (k === 'course') return saveSettings({ course: el.value.trim().slice(0, 80) });
       if (k === 'vision' || k === 'why') return saveSettings({ [k]: el.value.trim().slice(0, 1500) });
       if (k === 'saveGoalPct') { const n = parseNum(el.value); return saveSettings({ saveGoalPct: n > 0 && n <= 100 ? n : null }); }
       if (k === 'booksYear') { const n = parseNum(el.value); return n > 0 ? saveSettings({ booksYear: Math.round(n) }) : null; }
