@@ -168,6 +168,37 @@ const days = () => items().filter((x) => x.type === 'day' && x.date);
 const day = (date) => items().find((x) => x.type === 'day' && x.date === date) || { id: 'd-' + date, type: 'day', date };
 const patchDay = (date, patch) => save(Object.assign({}, day(date), patch));
 const txs = () => items().filter((x) => x.type === 'tx' && x.date);
+const books = () => items().filter((x) => x.type === 'book');
+const habitsOf = (s) => (Array.isArray(s.habits) ? s.habits : []).filter((h) => h && h.id && !h.archived);
+const HABIT_IDEAS = [['💊', 'Vitaminas'], ['🚫🍬', 'Sem açúcar'], ['🇺🇸', 'Inglês 15 min'], ['🤸', 'Alongar'], ['📵', 'Sem celular na cama'], ['🧴', 'Skincare'], ['🙏', 'Oração'], ['🚶', '10 mil passos'], ['🍺', 'Sem álcool'], ['🧹', 'Organizar a casa']];
+/** Lançamento rápido: "uber 23,50", "recebi 1500 freela". */
+const KW = [
+  [/uber|99|t[aá]xi|metr[oô]|[oô]nibus|gasolina|combust|estacion|ped[aá]gio|bilhete/i, 'Transporte'],
+  [/mercado|supermerc|feira|hortifruti|a[cç]ougue|padaria/i, 'Mercado'],
+  [/ifood|restaurante|lanche|almo[cç]o|jantar|caf[eé]|pizza|hamb|bar\b|cerveja|delivery|rappi/i, 'Alimentação'],
+  [/aluguel|condom[ií]nio|iptu|reforma/i, 'Moradia'],
+  [/luz|energia|[aá]gua|internet|celular|telefone|g[aá]s\b|conta/i, 'Contas'],
+  [/farm[aá]cia|rem[eé]dio|m[eé]dico|consulta|exame|academia|dentista|psic/i, 'Saúde'],
+  [/cinema|show|ingresso|viagem|passeio|jogo|steam|lazer/i, 'Lazer'],
+  [/netflix|spotify|prime|disney|hbo|max\b|youtube|assinatura|icloud|google one|chatgpt|claude/i, 'Assinaturas'],
+  [/curso|livro|faculdade|escola|udemy|alura/i, 'Educação'],
+  [/roupa|t[eê]nis|shopping|amazon|mercado livre|shopee|compra/i, 'Compras'],
+  [/presente|anivers/i, 'Presentes'],
+  [/invest|tesouro|cdb|a[cç][oõ]es|cripto|poupan/i, 'Investimento'],
+];
+const KW_IN = [[/sal[aá]rio|pagamento|holerite/i, 'Salário'], [/freela|job|servi[cç]o/i, 'Freela'], [/reembolso/i, 'Reembolso'], [/rendimento|dividendo|juros/i, 'Rendimentos'], [/vend/i, 'Vendas']];
+function parseQuick(text) {
+  const m = String(text).match(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
+  if (!m) return null;
+  const amount = parseNum(m[1].includes(',') ? m[1] : m[1].replace(/\.(?=\d{3}(\D|$))/g, ''));
+  if (!amount) return null;
+  const kind = /recebi|receb|entrou|ganhei|sal[aá]rio|freela|reembolso|rendimento|dividendo|vendi/i.test(text) ? 'in' : 'out';
+  const rest = text.replace(m[0], '').replace(/\b(reais|real|r\$|gastei|paguei|recebi|com|no|na|de|do|da|em)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const cat = ((kind === 'in' ? KW_IN : KW).find(([re]) => re.test(text)) || [null, 'Outros'])[1];
+  let date = todayKey();
+  if (/\bontem\b/i.test(text)) date = addDays(date, -1);
+  return { amount, kind, cat, desc: rest.replace(/\bontem\b/i, '').trim().replace(/^./, (c) => c.toUpperCase()).slice(0, 120), date };
+}
 
 /** Metas cumpridas no dia (0–1). */
 function dayScore(d, s) {
@@ -196,7 +227,7 @@ function streak(test) {
 // -----------------------------------------------------------------------------
 // Render
 // -----------------------------------------------------------------------------
-const TABS = [['hoje', 'Hoje'], ['diario', 'Diário'], ['financas', 'Finanças'], ['progresso', 'Progresso'], ['metas', 'Metas e senha']];
+const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['progresso', 'Progresso'], ['metas', 'Metas e senha']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
@@ -220,7 +251,7 @@ export function renderLife() {
   const m = meta();
   if (!m) return setupScreen();
   const tabs = `<div class="lf-tabs" role="tablist">${TABS.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}</div>`;
-  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + body;
 }
 
@@ -324,12 +355,16 @@ function renderToday() {
       ${bar((d.medMin || 0) / s.medGoal, 'is-violet')}
       <div class="lf-row"><button type="button" class="btn btn-sm btn-primary" data-lf="timer" data-v="${s.medGoal}">▶ Meditar ${s.medGoal} min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="medMin" data-v="5">+5 min</button></div>
     </section>
+    ${habitsOf(s).length ? `<section class="card lf-card">
+      <h3>✅ Hábitos</h3>
+      <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}</button>`).join('')}</div>
+    </section>` : ''}
     <section class="card lf-card">
       <h3>📖 Leitura</h3>
       <div class="lf-num">${d.readPages || 0} <small>/ ${s.readGoal} págs</small></div>
       ${bar((d.readPages || 0) / s.readGoal, 'is-amber')}
       <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="5">+5</button><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="10">+10</button><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="-5" aria-label="Tirar 5 páginas">−5</button></div>
-      <input class="input" data-lf-goal="book" value="${esc(s.book || '')}" placeholder="Livro que está lendo" autocomplete="on" autocorrect="on" spellcheck="true">
+      ${(() => { const cur = books().filter((b) => b.status === 'lendo'); return cur.length ? `<select class="input" data-lf-current>${cur.map((b) => `<option value="${esc(b.id)}"${b.id === s.currentBook ? ' selected' : ''}>${esc(b.title)}${b.pages ? ` · ${b.read || 0}/${b.pages}` : ''}</option>`).join('')}</select><p class="muted lf-small">As páginas somam no livro selecionado.</p>` : '<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="livros">+ Cadastrar o livro que está lendo</button>'; })()}
     </section>
   </div>
   <button type="button" class="card lf-cta" data-lf="tab" data-v="diario">✍️ ${d.journal ? 'Continuar o diário de ' + esc(dayLabel(V.date).toLowerCase()) : 'Escrever o diário de ' + esc(dayLabel(V.date).toLowerCase())} →</button>`;
@@ -383,6 +418,10 @@ function renderFin() {
     <div class="card stat"><span class="stat-label">Saídas</span><span class="stat-num lf-out">${brl(out)}</span><span class="stat-sub">${prevOut ? `${out > prevOut ? '▲' : '▼'} ${Math.abs(Math.round(((out - prevOut) / prevOut) * 100))}% vs mês anterior` : '&nbsp;'}</span></div>
     <div class="card stat"><span class="stat-label">Saldo</span><span class="stat-num ${inc - out < 0 ? 'lf-out' : 'lf-in'}">${brl(inc - out)}</span>${inc ? `<span class="stat-sub">${Math.round(((inc - out) / inc) * 100)}% guardado</span>` : ''}</div>
   </div>
+  <form class="card lf-card lf-quick" data-lf-form="quick">
+    <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
+    <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 · mercado 180 ontem · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
+  </form>
   <form class="card lf-card lf-txform" data-lf-form="tx">
     <div class="lf-seg"><button type="button" data-lf="kind" data-v="out" aria-pressed="${V.kind === 'out'}">Saída</button><button type="button" data-lf="kind" data-v="in" aria-pressed="${V.kind === 'in'}">Entrada</button></div>
     <input class="input" name="amount" inputmode="decimal" placeholder="Valor (R$)" required autocomplete="off">
@@ -456,6 +495,65 @@ function renderProgress() {
     <section class="card lf-card"><h3>🔥 Metas do dia (%)</h3>${svgBars(score, { goal: 100, color: 'var(--green)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span></span><span>hoje</span></div></section>
     <section class="card lf-card lf-wide"><h3>🙂 Humor</h3><div class="lf-moodline">${mood.map((p) => `<span title="${esc(dayLabel(p.k))}" class="${p.v ? '' : 'is-empty'}">${p.v ? MOODS[p.v - 1] : '·'}</span>`).join('')}</div></section>
   </div>`;
+}
+
+function renderHabits() {
+  const s = settings();
+  const list = habitsOf(s);
+  const d = day(V.date);
+  const map = new Map(days().map((x) => [x.date, x]));
+  const keys = Array.from({ length: 35 }, (_, i) => addDays(todayKey(), i - 34));
+  const streakH = (id) => streak((x) => !!(x.habits || {})[id]);
+  const pct = (id) => Math.round((keys.slice(-30).filter((k) => ((map.get(k) || {}).habits || {})[id]).length / 30) * 100);
+  return `${dateNav()}
+  ${list.length ? `<div class="lf-hlist">${list.map((h) => `<section class="card lf-card lf-hcard">
+    <div class="lf-hhead"><button type="button" class="lf-check-btn" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" aria-label="Marcar ${esc(h.name)}">${(d.habits || {})[h.id] ? '✓' : ''}</button>
+      <strong>${esc(h.emoji || '✅')} ${esc(h.name)}</strong>
+      <span class="lf-hmeta">🔥 ${streakH(h.id)}d · ${pct(h.id)}% em 30 dias</span>
+      <button type="button" class="icon-btn" data-lf="delhabit" data-v="${esc(h.id)}" aria-label="Remover hábito">×</button></div>
+    <div class="lf-hgrid">${keys.map((k) => `<i class="${((map.get(k) || {}).habits || {})[h.id] ? 'on' : ''}${k === V.date ? ' is-sel' : ''}" title="${esc(dayLabel(k))}"></i>`).join('')}</div>
+  </section>`).join('')}</div>` : '<p class="muted">Crie os hábitos que você quer construir. Marque todo dia e veja a sequência crescer.</p>'}
+  <form class="card lf-card lf-hform" data-lf-form="habit">
+    <h3>Novo hábito</h3>
+    <div class="lf-row"><input class="input lf-emoji" name="emoji" placeholder="🙂" maxlength="4"><input class="input" name="name" placeholder="Ex.: Inglês 15 min, Sem açúcar, Alongar" maxlength="40" required autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"><button class="btn btn-primary" type="submit">Criar</button></div>
+    <div class="lf-ideas">${HABIT_IDEAS.filter(([, n]) => !list.some((h) => h.name === n)).map(([e, n]) => `<button type="button" class="chip" data-lf="habitidea" data-e="${e}" data-v="${esc(n)}">${e} ${esc(n)}</button>`).join('')}</div>
+  </form>`;
+}
+
+function renderBooks() {
+  const s = settings();
+  const all = books();
+  const by = (st) => all.filter((b) => b.status === st).sort((a, b) => (b.finishedAt || b.updatedAt || '').localeCompare(a.finishedAt || a.updatedAt || ''));
+  const year = todayKey().slice(0, 4);
+  const doneYear = all.filter((b) => b.status === 'lido' && (b.finishedAt || '').startsWith(year)).length;
+  const goal = s.booksYear || 12;
+  const card = (b) => {
+    const p = b.pages ? Math.min(1, (b.read || 0) / b.pages) : 0;
+    return `<div class="card lf-book">
+      <div class="lf-book-main"><strong>${esc(b.title)}</strong>${b.author ? `<span class="muted">${esc(b.author)}</span>` : ''}
+      ${b.status === 'lendo' ? `${bar(p, 'is-amber')}<span class="muted lf-small">${b.read || 0}${b.pages ? ` de ${b.pages} páginas · ${Math.round(p * 100)}%` : ' páginas'}${b.pages && (b.read || 0) < b.pages ? ` · faltam ${b.pages - (b.read || 0)}` : ''}</span>` : ''}
+      ${b.status === 'lido' ? `<span class="lf-small">${'★'.repeat(b.rating || 0)}${'☆'.repeat(5 - (b.rating || 0))} · terminado em ${b.finishedAt ? C.fromDateKey(b.finishedAt).toLocaleDateString('pt-BR') : '—'}</span>` : ''}</div>
+      <div class="lf-book-act">
+        ${b.status === 'quero' ? `<button type="button" class="btn btn-sm" data-lf="bookstart" data-v="${esc(b.id)}">Começar</button>` : ''}
+        ${b.status === 'lendo' ? `<button type="button" class="btn btn-sm btn-primary" data-lf="bookdone" data-v="${esc(b.id)}">Terminei</button>` : ''}
+        ${b.status === 'lido' ? [1, 2, 3, 4, 5].map((n) => `<button type="button" class="lf-star" data-lf="bookrate" data-v="${esc(b.id)}" data-n="${n}" aria-label="${n} estrelas">${n <= (b.rating || 0) ? '★' : '☆'}</button>`).join('') : ''}
+        <button type="button" class="icon-btn" data-lf="delbook" data-v="${esc(b.id)}" aria-label="Apagar livro">×</button>
+      </div>
+    </div>`;
+  };
+  return `<div class="lf-score card">
+    <div class="lf-ring" style="--p:${Math.min(100, Math.round((doneYear / goal) * 100))}"><span>${doneYear}</span></div>
+    <div><strong>${doneYear} de ${goal} livros em ${year}</strong><p class="muted">Meta do ano: <input class="input lf-in-num lf-inline" type="text" inputmode="numeric" data-lf-goal="booksYear" value="${goal}"> livros</p></div>
+  </div>
+  <form class="card lf-card lf-bookform" data-lf-form="book">
+    <input class="input" name="title" placeholder="Título do livro" required autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="words">
+    <input class="input" name="author" placeholder="Autor" autocomplete="off" autocapitalize="words">
+    <input class="input" name="pages" inputmode="numeric" placeholder="Nº de páginas">
+    <select class="input" name="status"><option value="lendo">Lendo agora</option><option value="quero">Quero ler</option><option value="lido">Já li</option></select>
+    <button class="btn btn-primary" type="submit">Adicionar</button>
+  </form>
+  ${['lendo', 'quero', 'lido'].map((st) => { const l = by(st); return l.length ? `<h3 class="lf-h">${({ lendo: '📖 Lendo', quero: '🔖 Quero ler', lido: '✅ Lidos' })[st]} <span class="muted">${l.length}</span></h3><div class="lf-books">${l.map(card).join('')}</div>` : ''; }).join('')}
+  ${all.length ? '' : '<p class="muted">Cadastre o livro que está lendo: as páginas que você marcar em Hoje vão somando no progresso dele.</p>'}`;
 }
 
 function renderGoals() {
@@ -649,9 +747,29 @@ export function initLife(helpers) {
     const d = day(V.date);
     if (a === 'water') { const s = settings(); const n = Math.max(0, (d.water || 0) + Number(v)); await patchDay(V.date, { water: n }); if ((d.water || 0) * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) H.toast('💧 Meta de água batida!'); return; }
     if (a === 'set') { const f = b.dataset.f; const n = Number(v); return patchDay(V.date, { [f]: d[f] === n ? null : n }); }
-    if (a === 'add') { const f = b.dataset.f; return patchDay(V.date, { [f]: Math.max(0, (d[f] || 0) + Number(v)) }); }
+    if (a === 'add') {
+      const f = b.dataset.f;
+      const before = d[f] || 0;
+      const after = Math.max(0, before + Number(v));
+      await patchDay(V.date, { [f]: after });
+      if (f === 'readPages') {
+        const s = settings();
+        const cur = books().filter((x) => x.status === 'lendo');
+        const bkc = cur.find((x) => x.id === s.currentBook) || cur[0];
+        if (bkc) { const read = Math.max(0, (bkc.read || 0) + (after - before)); await save(Object.assign({}, bkc, { read: bkc.pages ? Math.min(bkc.pages, read) : read })); if (bkc.pages && read >= bkc.pages && (bkc.read || 0) < bkc.pages) H.toast(`📖 Você chegou à última página de ${bkc.title}! Toque em Terminei na aba Livros.`); }
+      }
+      return;
+    }
     if (a === 'mealq') { const meals = Object.assign({}, d.meals || {}); const m = Object.assign({}, meals[b.dataset.k] || {}); m.q = m.q === v ? null : v; meals[b.dataset.k] = m; return patchDay(V.date, { meals }); }
     if (a === 'timer') return openTimer(Number(v) || 10);
+    if (a === 'habit') { const hb = Object.assign({}, d.habits || {}); if (hb[v]) delete hb[v]; else hb[v] = true; await patchDay(V.date, { habits: hb }); if (hb[v]) { const s = settings(); const h = habitsOf(s).find((x) => x.id === v); const n = streak((x) => !!(x.habits || {})[v]); if (n >= 3 && h) H.toast(`🔥 ${n} dias seguidos de ${h.name}!`); } return; }
+    if (a === 'habitidea') { const s = settings(); return saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: v, emoji: b.dataset.e }) }); }
+    if (a === 'delhabit') { if (!(await H.confirmDialog({ title: 'Remover este hábito?', message: 'O histórico dos dias marcados fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ habits: (s.habits || []).map((h) => (h.id === v ? Object.assign({}, h, { archived: true }) : h)) }); }
+    const bk = books().find((x) => x.id === v);
+    if (a === 'bookstart' && bk) { await save(Object.assign({}, bk, { status: 'lendo', startedAt: todayKey() })); return saveSettings({ currentBook: bk.id }); }
+    if (a === 'bookdone' && bk) { await save(Object.assign({}, bk, { status: 'lido', finishedAt: todayKey(), read: bk.pages || bk.read })); H.toast(`🎉 Livro terminado: ${bk.title}. Dê uma nota!`); return; }
+    if (a === 'bookrate' && bk) return save(Object.assign({}, bk, { rating: Number(b.dataset.n) }));
+    if (a === 'delbook' && bk) { if (await H.confirmDialog({ title: `Apagar “${bk.title}”?`, message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(bk.id); return; }
     if (a === 'deltx') { if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(v); return; }
   });
   document.addEventListener('change', async (e) => {
@@ -670,6 +788,7 @@ export function initLife(helpers) {
       else if (typeof val === 'string') val = val.trim();
       return patchDay(V.date, { [f]: val === '' ? null : val });
     }
+    if (el.matches('[data-lf-current]')) return saveSettings({ currentBook: el.value });
     if (el.matches('[data-lf-meal]')) {
       const d = day(V.date);
       const meals = Object.assign({}, d.meals || {});
@@ -685,6 +804,7 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-goal]')) {
       const k = el.dataset.lfGoal;
       if (k === 'book') return saveSettings({ book: el.value.trim() });
+      if (k === 'booksYear') { const n = parseNum(el.value); return n > 0 ? saveSettings({ booksYear: Math.round(n) }) : null; }
       const n = parseNum(el.value);
       if (n == null && !['weightGoal', 'height'].includes(k)) return;
       if (n != null && n <= 0) return H.toast('Use um número maior que zero.');
@@ -726,6 +846,38 @@ export function initLife(helpers) {
         H.toast('Senha incorreta.');
       }
       return;
+    }
+    if (kind === 'quick') {
+      const r = parseQuick(f.q.value);
+      if (!r) return H.toast('Não achei o valor. Ex.: “uber 23,50”.');
+      await save({ id: 'tx-' + uid(), type: 'tx', date: r.date, amount: Math.round(r.amount * 100) / 100, kind: r.kind, cat: r.cat, desc: r.desc });
+      V.month = monthOf(r.date);
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      rerender();
+      H.toast(`${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.date !== todayKey() ? ' (ontem)' : ''}.`);
+      return;
+    }
+    if (kind === 'habit') {
+      const name = f.name.value.trim();
+      if (!name) return;
+      const s = settings();
+      await saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: name.slice(0, 40), emoji: f.emoji.value.trim() || '✅' }) });
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
+    }
+    if (kind === 'book') {
+      const title = f.title.value.trim();
+      if (!title) return;
+      const pages = parseNum(f.pages.value);
+      const st = f.status.value;
+      const id = 'bk-' + uid();
+      await save({ id, type: 'book', title: title.slice(0, 120), author: f.author.value.trim().slice(0, 80), pages: pages > 0 ? Math.round(pages) : null, read: st === 'lido' && pages ? Math.round(pages) : 0, status: st, startedAt: st === 'lendo' ? todayKey() : null, finishedAt: st === 'lido' ? todayKey() : null });
+      if (st === 'lendo') await saveSettings({ currentBook: id });
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
     }
     if (kind === 'tx') {
       const amount = parseNum(f.amount.value);
