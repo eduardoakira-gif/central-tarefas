@@ -566,7 +566,7 @@ function renderToday() {
   <div class="lf-grid">
     ${habitsOf(s).length ? `<section class="card lf-card" data-card="habitos">
       <h3>✅ Hábitos</h3>
-      <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}</button>`).join('')}</div>
+      <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit${V.date === todayKey() && habitStats(h).risk ? ' is-risk' : ''}" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" title="${V.date === todayKey() && habitStats(h).risk ? 'Ontem passou: não falhe duas vezes' : ''}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}${V.date === todayKey() && habitStats(h).risk ? ' ⚠️' : ''}</button>`).join('')}</div>
     </section>` : ''}
     ${V.date === todayKey() ? energyCard(s) : ''}
     ${routineCard(d, s)}
@@ -1051,6 +1051,20 @@ function renderProgress() {
   </div>`;
 }
 
+/** Hábitos atômicos: “não falhe duas vezes”, votos de identidade e recuperações. */
+function habitStats(h, ref = todayKey()) {
+  const map = new Map(days().map((x) => [x.date, x]));
+  const done = (k) => !!((map.get(k) || {}).habits || {})[h.id];
+  const marks = [...map.values()].filter((x) => (x.habits || {})[h.id]).map((x) => x.date).sort();
+  const since = h.since || marks[0] || ref;
+  const y = addDays(ref, -1);
+  const risk = !done(ref) && y >= since && !done(y);
+  const twice = risk && addDays(y, -1) >= since && !done(addDays(y, -1));
+  let recov = 0;
+  marks.forEach((k) => { const p = addDays(k, -1); if (p >= since && !done(p) && done(addDays(p, -1))) recov++; });
+  return { votes: marks.length, risk, twice, recov, done: done(ref) };
+}
+
 function renderHabits() {
   const s = settings();
   const list = habitsOf(s);
@@ -1061,16 +1075,26 @@ function renderHabits() {
   const pct = (id) => Math.round((keys.slice(-30).filter((k) => ((map.get(k) || {}).habits || {})[id]).length / 30) * 100);
   return `${dateNav()}
   ${renderChallenges()}
-  ${list.length ? `<div class="lf-hlist">${list.map((h) => `<section class="card lf-card lf-hcard">
+  <div class="card lf-insight lf-atomic">⚛️ <b>Método dos hábitos atômicos:</b> comece pela versão de 2 minutos, amarre o hábito a algo que você já faz (“depois de…”) e lembre de quem você quer ser. Falhou um dia? Tudo bem. <b>Só não falhe duas vezes.</b></div>
+  ${list.length ? `<div class="lf-hlist">${list.map((h) => { const st = habitStats(h, V.date); return `<section class="card lf-card lf-hcard${st.risk ? ' is-risk' : ''}">
     <div class="lf-hhead"><button type="button" class="lf-check-btn" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" aria-label="Marcar ${esc(h.name)}">${(d.habits || {})[h.id] ? '✓' : ''}</button>
-      <strong>${esc(h.emoji || '✅')} ${esc(h.name)}</strong>
-      <span class="lf-hmeta">🔥 ${streakH(h.id)}d · ${pct(h.id)}% em 30 dias</span>
-      <button type="button" class="icon-btn" data-lf="delhabit" data-v="${esc(h.id)}" aria-label="Remover hábito">×</button></div>
+      <strong>${esc(h.emoji || '✅')} ${h.kind === 'break' ? '🚫 ' : ''}${esc(h.name)}</strong>
+      <span class="lf-hmeta">🔥 ${streakH(h.id)}d · ${pct(h.id)}% em 30 dias · 🗳️ ${st.votes} votos${st.recov ? ` · 💪 ${st.recov} volta${st.recov > 1 ? 's' : ''}` : ''}</span>
+      <span class="lf-hbtns"><button type="button" class="icon-btn" data-lf="hedit" data-v="${esc(h.id)}" aria-label="Editar hábito">✎</button><button type="button" class="icon-btn" data-lf="delhabit" data-v="${esc(h.id)}" aria-label="Remover hábito">×</button></span></div>
+    ${st.risk ? `<p class="lf-small lf-out">⚠️ Ontem passou. ${st.twice ? 'Já são dois dias: volte hoje, nem que seja a versão de 2 minutos.' : 'Não falhe duas vezes: faça hoje, nem que seja a versão de 2 minutos.'}</p>` : ''}
+    ${h.identity || h.stack || h.mini ? `<div class="lf-hinfo">${h.identity ? `<span>🪪 Sou uma pessoa que <b>${esc(h.identity)}</b>${st.votes ? ` · ${st.votes} votos` : ''}</span>` : ''}${h.stack ? `<span>🔗 Depois de <b>${esc(h.stack)}</b> → ${h.kind === 'break' ? 'evito ' : ''}<b>${esc(h.name)}</b></span>` : ''}${h.mini ? `<span>⏱️ Versão de 2 min: <b>${esc(h.mini)}</b></span>` : ''}</div>` : ''}
+    ${V.hEdit === h.id ? `<form class="lf-hedit" data-lf-form="hedit" data-id="${esc(h.id)}">
+      <label><span class="lf-label">🪪 Identidade: sou uma pessoa que…</span><input class="input" name="identity" value="${esc(h.identity || '')}" placeholder="cuida do corpo, estuda todo dia, é calma" maxlength="60" autocapitalize="off"></label>
+      <label><span class="lf-label">🔗 Depois de… (algo que você já faz)</span><input class="input" name="stack" value="${esc(h.stack || '')}" placeholder="tomar o café da manhã, escovar os dentes" maxlength="60" autocapitalize="off"></label>
+      <label><span class="lf-label">⏱️ Versão de 2 minutos</span><input class="input" name="mini" value="${esc(h.mini || '')}" placeholder="ler 1 página, colocar o tênis" maxlength="60" autocapitalize="off"></label>
+      <label><span class="lf-label">Tipo</span><select class="input" name="kind"><option value="build"${h.kind !== 'break' ? ' selected' : ''}>Construir (marco quando faço)</option><option value="break"${h.kind === 'break' ? ' selected' : ''}>Largar (marco quando evito)</option></select></label>
+      <div class="lf-row"><button class="btn btn-sm btn-primary" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="hedit" data-v="">Cancelar</button></div>
+    </form>` : ''}
     <div class="lf-hgrid">${keys.map((k) => `<i class="${((map.get(k) || {}).habits || {})[h.id] ? 'on' : ''}${k === V.date ? ' is-sel' : ''}" title="${esc(dayLabel(k))}"></i>`).join('')}</div>
-  </section>`).join('')}</div>` : '<p class="muted">Crie os hábitos que você quer construir. Marque todo dia e veja a sequência crescer.</p>'}
+  </section>`; }).join('')}</div>` : '<p class="muted">Crie os hábitos que você quer construir (ou largar). Marque todo dia e veja a sequência crescer.</p>'}
   <form class="card lf-card lf-hform" data-lf-form="habit">
     <h3>Novo hábito</h3>
-    <div class="lf-row"><input class="input lf-emoji" name="emoji" placeholder="🙂" maxlength="4"><input class="input" name="name" placeholder="Ex.: Inglês 15 min, Sem açúcar, Alongar" maxlength="40" required autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"><button class="btn btn-primary" type="submit">Criar</button></div>
+    <div class="lf-row"><input class="input lf-emoji" name="emoji" placeholder="🙂" maxlength="4"><input class="input" name="name" placeholder="Ex.: Inglês 15 min, Sem açúcar, Alongar" maxlength="40" required autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"><select class="input lf-bcat" name="kind"><option value="build">Construir</option><option value="break">Largar</option></select><button class="btn btn-primary" type="submit">Criar</button></div>
     <div class="lf-ideas">${HABIT_IDEAS.filter(([, n]) => !list.some((h) => h.name === n)).map(([e, n]) => `<button type="button" class="chip" data-lf="habitidea" data-e="${e}" data-v="${esc(n)}">${e} ${esc(n)}</button>`).join('')}</div>
   </form>`;
 }
@@ -1862,6 +1886,7 @@ export function initLife(helpers) {
     if (a === 'budgetedit') { V.budgetEdit = !V.budgetEdit; return rerender(); }
     if (a === 'gp') { V.gp = v; return rerender(); }
     if (a === 'rtedit') { V.rtEdit = !V.rtEdit; return rerender(); }
+    if (a === 'hedit') { V.hEdit = v || null; return rerender(); }
     const pp = items().find((x) => x.id === v && x.type === 'person');
     if (a === 'talk' && pp) { await save(Object.assign({}, pp, { last: todayKey(), log: (pp.log || []).concat({ date: todayKey(), note: 'Parabéns 🎂' }).slice(-50) })); return H.toast(`🎉 Registrado: parabéns para ${pp.name}.`); }
     if (a === 'delperson' && pp) { if (await H.confirmDialog({ title: `Remover ${pp.name}?`, message: 'O histórico de contatos também sai.', confirmLabel: 'Remover' })) await removeItem(pp.id); return; }
@@ -1958,8 +1983,8 @@ export function initLife(helpers) {
     if (a === 'medmode') return saveSettings({ medMode: v });
     if (a === 'tag') return patchDay(V.date, (cur) => { const tg = (cur.tags || []).slice(); const i = tg.indexOf(v); if (i >= 0) tg.splice(i, 1); else tg.push(v); return { tags: tg }; });
     if (a === 'useprompt') { const ta = document.getElementById('lfJournal'); if (!ta) return; const q = promptOf(V.date); if (!ta.value.includes(q)) ta.value = (ta.value ? ta.value.trim() + '\n\n' : '') + q + '\n'; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
-    if (a === 'habit') { let hb = {}; await patchDay(V.date, (cur) => { hb = Object.assign({}, cur.habits || {}); if (hb[v]) delete hb[v]; else hb[v] = true; return { habits: hb }; }); if (hb[v]) { const s = settings(); const h = habitsOf(s).find((x) => x.id === v); const n = streak((x) => !!(x.habits || {})[v]); if (n >= 3 && h) H.toast(`🔥 ${n} dias seguidos de ${h.name}!`); } return; }
-    if (a === 'habitidea') { const s = settings(); return saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: v, emoji: b.dataset.e }) }); }
+    if (a === 'habit') { let hb = {}; await patchDay(V.date, (cur) => { hb = Object.assign({}, cur.habits || {}); if (hb[v]) delete hb[v]; else hb[v] = true; return { habits: hb }; }); if (hb[v]) { const s = settings(); const h = habitsOf(s).find((x) => x.id === v); const n = streak((x) => !!(x.habits || {})[v]); const yd = day(addDays(V.date, -1)); if (h && !(yd.habits || {})[v] && (h.since || V.date) < addDays(V.date, -1)) H.toast(`💪 Voltou! Uma falha é acidente, e você não deixou virar duas.${h.identity ? ` Mais um voto para ser alguém que ${h.identity}.` : ''}`); else if (n >= 3 && h) H.toast(`🔥 ${n} dias seguidos de ${h.name}!`); else if (h && h.identity) H.toast(`🗳️ +1 voto para ser alguém que ${h.identity}.`); } return; }
+    if (a === 'habitidea') { const s = settings(); return saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: v, emoji: b.dataset.e, since: todayKey(), kind: /^Sem /.test(v) ? 'break' : 'build' }) }); }
     if (a === 'delhabit') { if (!(await H.confirmDialog({ title: 'Remover este hábito?', message: 'O histórico dos dias marcados fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ habits: (s.habits || []).map((h) => (h.id === v ? Object.assign({}, h, { archived: true }) : h)) }); }
     const bk = books().find((x) => x.id === v);
     if (a === 'bookstart' && bk) { await save(Object.assign({}, bk, { status: 'lendo', startedAt: todayKey() })); return saveSettings({ currentBook: bk.id }); }
@@ -2191,6 +2216,14 @@ export function initLife(helpers) {
       rerender();
       return H.toast('Lançamento atualizado.');
     }
+    if (kind === 'hedit') {
+      const s = settings(); const id = f.dataset.id;
+      const patch = { identity: f.identity.value.trim().slice(0, 60), stack: f.stack.value.trim().slice(0, 60), mini: f.mini.value.trim().slice(0, 60), kind: f.kind.value };
+      V.hEdit = null;
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await saveSettings({ habits: (s.habits || []).map((h) => (h.id === id ? Object.assign({}, h, patch) : h)) });
+      return rerender();
+    }
     if (kind === 'person') {
       const name = f.name.value.trim(); if (!name) return;
       const bd = /^\d{4}-(\d{2}-\d{2})$/.exec(f.bday.value);
@@ -2298,7 +2331,8 @@ export function initLife(helpers) {
       const name = f.name.value.trim();
       if (!name) return;
       const s = settings();
-      await saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: name.slice(0, 40), emoji: f.emoji.value.trim() || '✅' }) });
+      await saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: name.slice(0, 40), emoji: f.emoji.value.trim() || (f.kind.value === 'break' ? '🚫' : '✅'), kind: f.kind.value, since: todayKey() }) });
+      V.hEdit = null;
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
       return rerender();
