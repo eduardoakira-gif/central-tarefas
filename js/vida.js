@@ -15,7 +15,7 @@ import { askAssistant } from './assistant.js';
 
 const C = window.Core;
 let H = null;
-const V = { custom: false, txq: '', txcat: '', editTx: null, jar: 0, budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
+const V = { gp: 'w', planEdit: false, custom: false, txq: '', txcat: '', editTx: null, jar: 0, budgetEdit: false, tab: 'hoje', date: null, month: null, kind: 'out', q: '', pending: false, el: null, range: 30 };
 
 // -----------------------------------------------------------------------------
 // Datas e números
@@ -302,7 +302,7 @@ function streak(test) {
 // -----------------------------------------------------------------------------
 // Render
 // -----------------------------------------------------------------------------
-const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['objetivos', 'Objetivos'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metas', 'Metas e senha']];
+const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['objetivos', 'Objetivos'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metasp', 'Metas'], ['metas', 'Ajustes']];
 const CARDS = [['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
@@ -332,7 +332,7 @@ export function renderLife() {
   const m = meta();
   if (!m) return setupScreen();
   const tabs = `<div class="lf-tabs" role="tablist">${TABS.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}</div>`;
-  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + body;
 }
 
@@ -409,6 +409,7 @@ function renderToday() {
   ${onboard}
   ${ck}
   ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
+  ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   <div class="lf-score card">
     <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
     <div><strong>${sc >= 1 ? 'Dia completo! 🔥' : sc >= 0.66 ? 'Dia forte, falta pouco' : sc > 0 ? 'Bora completar o dia' : 'Comece pelo copo d’água'}</strong>
@@ -563,6 +564,7 @@ function renderFin() {
     <div class="card stat"><span class="stat-label">Saídas</span><span class="stat-num lf-out">${brl(out)}</span><span class="stat-sub">${prevOut ? `${out > prevOut ? '▲' : '▼'} ${Math.abs(Math.round(((out - prevOut) / prevOut) * 100))}% vs mês anterior` : '&nbsp;'}</span></div>
     <div class="card stat"><span class="stat-label">Saldo</span><span class="stat-num ${inc - out < 0 ? 'lf-out' : 'lf-in'}">${brl(inc - out)}</span>${inc ? `<span class="stat-sub">${Math.round(((inc - out) / inc) * 100)}% guardado</span>` : ''}</div>
   </div>
+  ${renderPlan(ym, list)}
   <form class="card lf-card lf-quick" data-lf-form="quick">
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
     <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 · mercado 180 ontem · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
@@ -639,16 +641,73 @@ function renderNetWorth() {
   </section>`;
 }
 
+/** Fixos + salário (o salário é um fixo de entrada especial). */
+function fixedAll(s) {
+  const f = (Array.isArray(s.fixed) ? s.fixed : []).filter((x) => x && x.id);
+  return s.salary && s.salary.amount > 0 ? [{ id: 'salary', desc: 'Salário', amount: s.salary.amount, day: s.salary.day || 5, cat: 'Salário', kind: 'in', salary: true }].concat(f) : f;
+}
+const NEEDS = ['Mercado', 'Transporte', 'Moradia', 'Contas', 'Saúde', 'Educação'];
+const WANTS = ['Alimentação', 'Lazer', 'Compras', 'Assinaturas', 'Presentes', 'Outros'];
+function renderPlan(ym, list) {
+  const s = settings();
+  const fx = fixedAll(s);
+  const budget = s.budget && typeof s.budget === 'object' ? s.budget : {};
+  const plan = items().find((x) => x.id === 'plan-' + ym) || {};
+  const fixedIn = fx.filter((x) => x.kind === 'in').reduce((a, x) => a + x.amount, 0);
+  const fixedOut = fx.filter((x) => x.kind !== 'in').reduce((a, x) => a + x.amount, 0);
+  const fixedByCat = {}; fx.filter((x) => x.kind !== 'in').forEach((x) => (fixedByCat[x.cat] = (fixedByCat[x.cat] || 0) + x.amount));
+  const varBudget = CATS.out.filter((c) => c !== 'Investimento').reduce((a, c) => a + Math.max(0, (budget[c] || 0) - (fixedByCat[c] || 0)), 0);
+  const fixedInv = fixedByCat.Investimento || 0;
+  const extraIn = Number(plan.extraIn) || 0;
+  const pIn = fixedIn + extraIn;
+  const pOut = fixedOut - fixedInv + varBudget;
+  const rIn = list.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
+  const rOut = list.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento').reduce((a, t) => a + t.amount, 0);
+  const saveGoal = s.saveGoalPct ? (pIn * s.saveGoalPct) / 100 : 0;
+  const sal = s.salary || {};
+  const salPaid = list.find((t) => t.fixedId === 'salary');
+  const split = { n: 0, w: 0, i: 0 };
+  list.filter((t) => t.kind !== 'in').forEach((t) => { if (t.cat === 'Investimento') split.i += t.amount; else if (NEEDS.includes(t.cat)) split.n += t.amount; else split.w += t.amount; });
+  const base = rIn || pIn;
+  if (V.planEdit) {
+    return `<section class="card lf-card lf-plan"><h3>🧮 Planejamento do mês</h3>
+      <div class="lf-goals">
+        <label class="lf-goal"><span>💼 Salário líquido fixo</span><span class="lf-row"><small>R$</small><input class="input lf-in-num" inputmode="decimal" data-lf-sal="amount" value="${sal.amount ? esc(String(sal.amount).replace('.', ',')) : ''}" placeholder="0,00"></span></label>
+        <label class="lf-goal"><span>Dia do pagamento</span><span class="lf-row"><input class="input lf-in-num" inputmode="numeric" data-lf-sal="day" value="${sal.day || ''}" placeholder="5"></span></label>
+        <label class="lf-goal"><span>Outras entradas previstas em ${esc(monthLabel(ym).split(' ')[0])}</span><span class="lf-row"><small>R$</small><input class="input lf-in-num" inputmode="decimal" data-lf-plan="extraIn" value="${extraIn ? esc(String(extraIn).replace('.', ',')) : ''}" placeholder="freela, 13º…"></span></label>
+        <label class="lf-goal"><span>Meta de guardar</span><span class="lf-row"><input class="input lf-in-num" inputmode="decimal" data-lf-goal="saveGoalPct" value="${s.saveGoalPct || ''}" placeholder="20"><small>% das entradas</small></span></label>
+      </div>
+      <p class="muted lf-small">Contas fixas e receitas fixas ficam em “Fixos do mês”. O orçamento por categoria cobre os gastos variáveis (o que já é fixo na categoria é descontado para não contar duas vezes).</p>
+      <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="budgetavg">Orçamento = média dos últimos 3 meses</button><button type="button" class="btn btn-sm" data-lf="budget503020">Sugerir 50/30/20 pelo salário</button><span style="flex:1"></span><button type="button" class="btn btn-sm btn-primary" data-lf="planedit">Pronto</button></div>
+    </section>`;
+  }
+  if (!sal.amount && !pIn && !pOut) return `<button type="button" class="card lf-cta" data-lf="planedit">🧮 Planejar o mês: salário fixo, entradas e saídas previstas →</button>`;
+  const row = (label, prev, real, tone) => `<div class="lf-planrow"><span>${label}</span><div class="lf-planbars"><div class="lf-bar ${tone}"><i style="width:${prev ? Math.min(100, Math.round((real / prev) * 100)) : 0}%"></i></div></div><b>${brl(real)} <small class="muted">/ ${brl(prev)}</small></b></div>`;
+  return `<section class="card lf-card lf-plan">
+    <div class="lf-hrow"><h3>🧮 Planejamento de ${esc(monthLabel(ym).split(' ')[0])}</h3><button type="button" class="btn btn-sm" data-lf="planedit">Editar</button></div>
+    ${sal.amount ? `<div class="lf-salary"><span>💼 Salário fixo <b>${brl(sal.amount)}</b> · dia ${sal.day || 5}</span>${salPaid ? '<span class="lf-in lf-small">✓ recebido</span>' : `<button type="button" class="btn btn-sm btn-primary" data-lf="payfixed" data-v="salary">Lançar salário</button>`}</div>` : '<button type="button" class="btn btn-sm btn-ghost" data-lf="planedit">+ Cadastrar salário fixo</button>'}
+    ${row('Entradas', pIn, rIn, 'is-green')}
+    ${row('Gastos', pOut, rOut, rOut > pOut && pOut ? 'is-red' : 'is-amber')}
+    <p class="muted lf-small">Gastos não incluem o que vai para Investimento: isso conta como guardado.</p>
+    <div class="lf-plansum">
+      <div><span>Sobra prevista</span><b class="${pIn - pOut < 0 ? 'lf-out' : 'lf-in'}">${brl(pIn - pOut)}</b></div>
+      <div><span>Sobra real até agora</span><b class="${rIn - rOut < 0 ? 'lf-out' : 'lf-in'}">${brl(rIn - rOut)}</b></div>
+      ${saveGoal ? `<div><span>Meta de guardar (${s.saveGoalPct}%)</span><b>${brl(saveGoal)}</b><small class="${pIn - pOut >= saveGoal ? 'lf-in' : 'lf-out'}">${pIn - pOut >= saveGoal ? 'o plano fecha ✓' : `faltam ${brl(saveGoal - (pIn - pOut))} no plano`}</small></div>` : ''}
+    </div>
+    ${base && rOut ? `<div class="lf-5030"><span class="lf-label">Como o dinheiro foi dividido (ideal 50/30/20)</span><div class="lf-split"><i class="n" style="flex:${split.n || 0.001}"></i><i class="w" style="flex:${split.w || 0.001}"></i><i class="i" style="flex:${split.i || 0.001}"></i><i class="r" style="flex:${Math.max(0.001, base - split.n - split.w - split.i)}"></i></div><div class="lf-legend"><span><i style="background:var(--blue)"></i>Necessidades ${Math.round((split.n / base) * 100)}%</span><span><i style="background:var(--amber)"></i>Desejos ${Math.round((split.w / base) * 100)}%</span><span><i style="background:var(--green)"></i>Investido ${Math.round((split.i / base) * 100)}%</span><span><i style="background:var(--surface-2)"></i>Livre ${Math.max(0, Math.round(((base - split.n - split.w - split.i) / base) * 100))}%</span></div></div>` : ''}
+  </section>`;
+}
+
 function renderFixed(ym, list) {
   const s = settings();
-  const fixed = (Array.isArray(s.fixed) ? s.fixed : []).filter((x) => x && x.id);
+  const fixed = fixedAll(s);
   const paid = (id) => list.find((t) => t.fixedId === id);
   const pending = fixed.filter((x) => !paid(x.id));
   const total = fixed.filter((x) => x.kind !== 'in').reduce((a, x) => a + (Number(x.amount) || 0), 0);
   const totalIn = fixed.filter((x) => x.kind === 'in').reduce((a, x) => a + (Number(x.amount) || 0), 0);
   return `<section class="card lf-card">
     <div class="lf-hrow"><h3>📌 Fixos do mês <span class="muted">${brl(total)} de saída${totalIn ? ` · ${brl(totalIn)} de entrada` : ''}</span></h3>${pending.length > 1 ? `<button type="button" class="btn btn-sm btn-primary" data-lf="payall">Lançar ${pending.length} pendentes</button>` : ''}</div>
-    ${fixed.length ? fixed.sort((a, b) => (a.day || 1) - (b.day || 1)).map((x) => { const p = paid(x.id); return `<div class="lf-fixed${p ? ' is-paid' : ''}"><span class="lf-fixed-day">dia ${x.day || 1}</span><span>${esc(x.desc)} <small class="muted">${esc(x.cat || '')}</small></span><b class="${x.kind === 'in' ? 'lf-in' : ''}">${x.kind === 'in' ? '+ ' : ''}${brl(x.amount)}</b>${p ? '<span class="lf-in lf-small">✓ lançada</span>' : `<button type="button" class="btn btn-sm" data-lf="payfixed" data-v="${esc(x.id)}">Lançar</button>`}<button type="button" class="icon-btn" data-lf="delfixed" data-v="${esc(x.id)}" aria-label="Remover conta fixa">×</button></div>`; }).join('') : '<p class="muted lf-small">Aluguel, internet, academia, assinaturas… cadastre uma vez e lance todo mês com um toque.</p>'}
+    ${fixed.length ? fixed.sort((a, b) => (a.day || 1) - (b.day || 1)).map((x) => { const p = paid(x.id); return `<div class="lf-fixed${p ? ' is-paid' : ''}"><span class="lf-fixed-day">dia ${x.day || 1}</span><span>${esc(x.desc)} <small class="muted">${esc(x.cat || '')}</small></span><b class="${x.kind === 'in' ? 'lf-in' : ''}">${x.kind === 'in' ? '+ ' : ''}${brl(x.amount)}</b>${p ? '<span class="lf-in lf-small">✓ lançada</span>' : `<button type="button" class="btn btn-sm" data-lf="payfixed" data-v="${esc(x.id)}">Lançar</button>`}${x.salary ? '<button type="button" class="icon-btn" data-lf="planedit" aria-label="Editar salário">✎</button>' : `<button type="button" class="icon-btn" data-lf="delfixed" data-v="${esc(x.id)}" aria-label="Remover conta fixa">×</button>`}</div>`; }).join('') : '<p class="muted lf-small">Aluguel, internet, academia, assinaturas… cadastre uma vez e lance todo mês com um toque.</p>'}
     <form class="lf-fixedform" data-lf-form="fixed"><select class="input" name="kind"><option value="out">Saída</option><option value="in">Entrada</option></select><input class="input" name="desc" placeholder="Conta ou receita (ex.: Internet, Salário)" required autocomplete="off" autocapitalize="sentences"><input class="input" name="amount" inputmode="decimal" placeholder="Valor" required><input class="input" name="day" inputmode="numeric" placeholder="Dia" maxlength="2"><select class="input" name="cat">${CATS.out.map((c) => `<option${c === 'Contas' ? ' selected' : ''}>${c}</option>`).join('')}<optgroup label="Entradas">${CATS.in.map((c) => `<option value="${c}">${c} (entrada)</option>`).join('')}</optgroup></select><button class="btn btn-sm" type="submit">+ Adicionar</button></form>
   </section>`;
 }
@@ -986,22 +1045,141 @@ function memoryCard() {
   return '';
 }
 
+// -----------------------------------------------------------------------------
+// Metas por período (dia, semana, mês, ano), calculadas pelos registros
+// -----------------------------------------------------------------------------
+const PERIODS = [['d', 'Dia'], ['w', 'Semana'], ['m', 'Mês'], ['y', 'Ano']];
+function periodRange(p, ref = todayKey()) {
+  let start, end, label;
+  if (p === 'd') { start = end = ref; label = dayLabel(ref); }
+  else if (p === 'w') { start = mondayOf(ref); end = addDays(start, 6); label = `Semana ${C.fromDateKey(start).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}–${C.fromDateKey(end).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`; }
+  else if (p === 'm') { start = monthOf(ref) + '-01'; end = addDays(addMonths(monthOf(ref), 1) + '-01', -1); label = monthLabel(monthOf(ref)); }
+  else { start = ref.slice(0, 4) + '-01-01'; end = ref.slice(0, 4) + '-12-31'; label = ref.slice(0, 4); }
+  const total = Math.round((C.fromDateKey(end) - C.fromDateKey(start)) / 86400000) + 1;
+  const done = Math.min(total, Math.max(0, Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(start)) / 86400000) + 1));
+  return { start, end, label, key: p + ':' + start, elapsed: p === 'd' ? Math.min(1, (new Date().getHours() + 1) / 22) : done / total, left: total - done };
+}
+const METRICS = {
+  ex_days: { n: 'Treinos (dias com movimento)', u: 'treinos', cmp: 'min', p: 'wmy' },
+  ex_min: { n: 'Minutos de movimento', u: 'min', cmp: 'min', p: 'dwmy' },
+  med_min: { n: 'Minutos de meditação', u: 'min', cmp: 'min', p: 'dwmy' },
+  read_pages: { n: 'Páginas lidas', u: 'págs', cmp: 'min', p: 'dwmy' },
+  books: { n: 'Livros terminados', u: 'livros', cmp: 'min', p: 'my' },
+  water_days: { n: 'Dias na meta de água', u: 'dias', cmp: 'min', p: 'wmy' },
+  water_l: { n: 'Litros de água', u: 'L', cmp: 'min', p: 'd' },
+  sleep_avg: { n: 'Média de sono', u: 'h', cmp: 'min', p: 'dwm' },
+  journal_days: { n: 'Dias com diário', u: 'dias', cmp: 'min', p: 'wmy' },
+  full_days: { n: 'Dias com 100% das metas', u: 'dias', cmp: 'min', p: 'wmy' },
+  habit: { n: 'Dias com o hábito', u: 'dias', cmp: 'min', p: 'wmy' },
+  spend: { n: 'Gastar no máximo', u: 'R$', cmp: 'max', p: 'dwmy' },
+  save: { n: 'Guardar (entradas − saídas)', u: 'R$', cmp: 'min', p: 'my' },
+  invest: { n: 'Investir / guardar em objetivos', u: 'R$', cmp: 'min', p: 'my' },
+  weight: { n: 'Peso até', u: 'kg', cmp: 'max', p: 'my' },
+  custom: { n: 'Personalizada (eu marco)', u: 'x', cmp: 'min', p: 'dwmy' },
+};
+const SUGGEST = {
+  d: [['Movimento 30 min', 'ex_min', 30], ['Ler 20 páginas', 'read_pages', 20], ['Meditar 10 min', 'med_min', 10], ['Gastar até R$ 100', 'spend', 100], ['Sem açúcar', 'custom', 1]],
+  w: [['Treinar 4x', 'ex_days', 4], ['Meditar 60 min', 'med_min', 60], ['Ler 120 páginas', 'read_pages', 120], ['Diário 5 dias', 'journal_days', 5], ['Água na meta 6 dias', 'water_days', 6], ['Gastar até R$ 700', 'spend', 700], ['Sair com amigos', 'custom', 1]],
+  m: [['Guardar R$ 1.000', 'save', 1000], ['Ler 1 livro', 'books', 1], ['16 treinos', 'ex_days', 16], ['Diário 20 dias', 'journal_days', 20], ['Gastar até R$ 3.000', 'spend', 3000], ['Investir R$ 500', 'invest', 500], ['2 encontros especiais', 'custom', 2]],
+  y: [['Ler 12 livros', 'books', 12], ['Guardar R$ 12.000', 'save', 12000], ['150 treinos', 'ex_days', 150], ['Meditar 3.000 min', 'med_min', 3000], ['Viajar 2x', 'custom', 2]],
+};
+function metricValue(g, r) {
+  const s = settings();
+  const ds = days().filter((d) => d.date >= r.start && d.date <= r.end);
+  const tx = txs().filter((t) => t.date >= r.start && t.date <= r.end);
+  const sum = (f) => ds.reduce((a, d) => a + (f(d) || 0), 0);
+  switch (g.metric) {
+    case 'ex_days': return ds.filter((d) => (d.exMin || 0) > 0).length;
+    case 'ex_min': return sum((d) => d.exMin);
+    case 'med_min': return sum((d) => d.medMin);
+    case 'read_pages': return sum((d) => d.readPages);
+    case 'books': return books().filter((b) => b.status === 'lido' && b.finishedAt >= r.start && b.finishedAt <= r.end).length;
+    case 'water_days': return ds.filter((d) => (d.water || 0) * s.cup >= s.waterGoal).length;
+    case 'water_l': return Math.round((sum((d) => d.water) * s.cup) / 100) / 10;
+    case 'sleep_avg': { const v = avg(ds.map((d) => sleepHours(d.sleepStart, d.sleepEnd))); return v == null ? 0 : Math.round(v * 10) / 10; }
+    case 'journal_days': return ds.filter((d) => d.journal).length;
+    case 'full_days': return ds.filter((d) => dayScore(d, s) >= 1).length;
+    case 'habit': return ds.filter((d) => (d.habits || {})[g.habitId]).length;
+    case 'spend': return Math.round(tx.filter((t) => t.kind !== 'in').reduce((a, t) => a + t.amount, 0) * 100) / 100;
+    case 'save': return Math.round(tx.reduce((a, t) => a + (t.kind === 'in' ? t.amount : -t.amount), 0) * 100) / 100;
+    case 'invest': return tx.filter((t) => t.kind !== 'in' && t.cat === 'Investimento').reduce((a, t) => a + t.amount, 0);
+    case 'weight': { const w = days().filter((d) => d.weight && d.date <= r.end).sort((a, b) => b.date.localeCompare(a.date))[0]; return w ? w.weight : null; }
+    case 'custom': { const rec = items().find((x) => x.id === `pgc-${g.id}-${r.start}`); return rec ? rec.count || 0 : 0; }
+  }
+  return 0;
+}
+const pgoals = (s) => (Array.isArray(s.pgoals) ? s.pgoals : []).filter((g) => g && g.id && METRICS[g.metric]);
+function goalState(g, r) {
+  const m = METRICS[g.metric];
+  const v = metricValue(g, r);
+  const SING = { treinos: 'treino', dias: 'dia', livros: 'livro', 'págs': 'pág' };
+  const fmtv = (x) => (x == null ? '—' : m.u === 'R$' ? brl(x) : m.u === 'x' ? num(x) : `${num(x)} ${x === 1 && SING[m.u] ? SING[m.u] : m.u}`);
+  let pct, ok, status;
+  if (m.cmp === 'max') {
+    if (g.metric === 'weight') { ok = v != null && v <= g.target; pct = ok ? 1 : 0.5; status = v == null ? 'sem pesagem no período' : ok ? 'meta batida ✓' : `faltam ${num(v - g.target)} kg`; }
+    else { pct = g.target ? v / g.target : 0; ok = v <= g.target; status = ok ? `restam ${fmtv(g.target - v)}${r.left > 0 && g.metric === 'spend' ? ` · ${brl((g.target - v) / Math.max(1, r.left + 1))}/dia` : ''}` : `estourou ${fmtv(v - g.target)}`; }
+  } else {
+    pct = g.target ? v / g.target : 0;
+    ok = v >= g.target;
+    const expected = g.target * r.elapsed;
+    status = ok ? 'meta batida ✓' : v >= expected * 0.9 ? `no ritmo · faltam ${fmtv(g.target - v)}` : `atrás do ritmo · faltam ${fmtv(g.target - v)}`;
+  }
+  return { v, pct, ok, status, fmtv, m };
+}
+function goalCard(g, r) {
+  const st = goalState(g, r);
+  const tone = st.m.cmp === 'max' ? (st.ok ? (st.pct > 0.85 ? 'is-amber' : 'is-green') : 'is-red') : st.ok ? 'is-green' : st.status.startsWith('no ritmo') ? 'is-blue' : 'is-amber';
+  return `<div class="card lf-pg${st.ok && st.m.cmp === 'min' ? ' is-ok' : ''}">
+    <div class="lf-hrow"><strong>${esc(g.label)}</strong><span class="lf-row">${g.metric === 'custom' ? `<button type="button" class="btn btn-sm" data-lf="pgc" data-v="${esc(g.id)}" data-n="-1" aria-label="Tirar">−</button><button type="button" class="btn btn-sm btn-primary" data-lf="pgc" data-v="${esc(g.id)}" data-n="1">+1</button>` : ''}<button type="button" class="icon-btn" data-lf="delpg" data-v="${esc(g.id)}" aria-label="Apagar meta">×</button></span></div>
+    <div class="lf-pgnum">${st.fmtv(st.v)} <small class="muted">${st.m.cmp === 'max' ? 'de no máximo' : 'de'} ${st.fmtv(g.target)}</small></div>
+    ${bar(Math.min(1, st.pct), tone)}
+    <span class="lf-small ${st.ok ? 'lf-in' : st.status.startsWith('estourou') || st.status.startsWith('atrás') ? 'lf-out' : 'muted'}">${esc(st.status)}</span>
+  </div>`;
+}
+function renderPeriodGoals() {
+  const s = settings();
+  const p = V.gp;
+  const r = periodRange(p);
+  const list = pgoals(s).filter((g) => g.period === p);
+  const okN = list.filter((g) => goalState(g, r).ok && METRICS[g.metric].cmp === 'min').length;
+  const daily = p === 'd' ? (() => {
+    const d = day(todayKey());
+    const items_ = [['💧 Água', ((d.water || 0) * s.cup) / 1000, s.waterGoal / 1000, 'L', 'waterGoal', 'ml'], ['😴 Sono', sleepHours(d.sleepStart, d.sleepEnd) || 0, s.sleepGoal, 'h', 'sleepGoal', 'h'], ['🧘 Meditação', d.medMin || 0, s.medGoal, 'min', 'medGoal', 'min'], ['📖 Leitura', d.readPages || 0, s.readGoal, 'págs', 'readGoal', 'págs'], ['🏃 Movimento', d.exMin || 0, s.exGoal, 'min', 'exGoal', 'min']];
+    return `<section class="card lf-card"><h3>Metas fixas de todo dia</h3><p class="muted lf-small">Elas formam a nota do dia. Ajuste o alvo direto aqui.</p>
+      ${items_.map(([n, v, t, u, k, ku]) => `<div class="lf-dgoal"><span>${n}</span>${bar(t ? v / t : 0, v >= t ? 'is-green' : 'is-blue')}<b>${num(v)} ${u}</b><span class="lf-row"><input class="input lf-in-num" inputmode="decimal" data-lf-goal="${k}" value="${esc(String(s[k]).replace('.', ','))}"><small>${ku}</small></span></div>`).join('')}
+      <div class="lf-dgoal lf-dgoal-cup"><span>🥤 Tamanho do copo</span><span class="lf-row"><input class="input lf-in-num" inputmode="decimal" data-lf-goal="cup" value="${s.cup}"><small>ml</small></span></div>
+    </section>`;
+  })() : '';
+  const hs = habitsOf(s);
+  return `<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
+  <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>
+  ${daily}
+  ${list.length ? `<div class="lf-pggrid">${list.map((g) => goalCard(g, r)).join('')}</div>` : `<p class="muted">${p === 'd' ? 'Crie metas extras para todo dia (ex.: gastar até R$ 100, sem açúcar).' : `Nenhuma meta ${({ w: 'da semana', m: 'do mês', y: 'do ano' })[p]} ainda. Comece por uma sugestão:`}</p>`}
+  <form class="card lf-card lf-pgform" data-lf-form="pgoal">
+    <h3>Nova meta ${({ d: 'diária', w: 'semanal', m: 'mensal', y: 'anual' })[p]}</h3>
+    <div class="lf-ideas">${SUGGEST[p].filter(([n]) => !list.some((g) => g.label === n)).map(([n, m, t]) => `<button type="button" class="chip" data-lf="pgsug" data-v="${esc(n)}" data-m="${m}" data-t="${t}">+ ${esc(n)}</button>`).join('')}</div>
+    <div class="lf-pgfields">
+      <select class="input" name="metric">${Object.entries(METRICS).filter(([, m]) => m.p.includes(p)).map(([k, m]) => `<option value="${k}">${m.n}</option>`).join('')}</select>
+      ${hs.length ? `<select class="input" name="habitId">${hs.map((h) => `<option value="${esc(h.id)}">${esc(h.emoji || '')} ${esc(h.name)}</option>`).join('')}</select>` : ''}
+      <input class="input" name="target" inputmode="decimal" placeholder="Alvo (número)" required>
+      <input class="input" name="label" placeholder="Nome (opcional)" maxlength="50" autocomplete="off" autocapitalize="sentences">
+      <button class="btn btn-primary" type="submit">Criar</button>
+    </div>
+    <p class="muted lf-small">O progresso é calculado sozinho pelo que você registra no Hoje, no Diário e nas Finanças. Só a “Personalizada” você marca com +1.</p>
+  </form>`;
+}
+
 function renderGoals() {
   const s = settings();
   const field = (k, label, unit, step = 1) => `<label class="lf-goal"><span>${label}</span><span class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-goal="${k}" value="${s[k] != null ? esc(String(s[k]).replace('.', ',')) : ''}" data-step="${step}"> <small>${unit}</small></span></label>`;
   const enc = encrypted();
   return `<section class="card lf-card">
-    <h3>🎯 Metas diárias</h3>
+    <h3>👤 Corpo</h3>
     <div class="lf-goals">
-      ${field('waterGoal', 'Água por dia', 'ml')}
-      ${field('cup', 'Tamanho do copo', 'ml')}
-      ${field('sleepGoal', 'Horas de sono', 'h')}
-      ${field('medGoal', 'Meditação', 'min')}
-      ${field('readGoal', 'Leitura', 'páginas')}
-      ${field('exGoal', 'Movimento', 'min')}
       ${field('weightGoal', 'Peso meta', 'kg')}
       ${field('height', 'Altura (para o IMC)', 'cm')}
     </div>
+    <button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="metasp">🎯 Metas diárias, semanais, mensais e anuais →</button>
   </section>
   <section class="card lf-card">
     <h3>${enc ? '🔐 Protegido com senha' : '🔓 Sem senha'}</h3>
@@ -1359,6 +1537,49 @@ export function initLife(helpers) {
     if (a === 'wprev' || a === 'wnext') { V.date = addDays(mondayOf(V.date), a === 'wprev' ? -7 : 7); if (V.date > todayKey()) V.date = todayKey(); return rerender(); }
     if (a === 'gotohoje') { V.date = v; V.tab = 'hoje'; window.scrollTo(0, 0); return rerender(); }
     if (a === 'budgetedit') { V.budgetEdit = !V.budgetEdit; return rerender(); }
+    if (a === 'gp') { V.gp = v; return rerender(); }
+    if (a === 'pgsug') { const s = settings(); return saveSettings({ pgoals: pgoals(s).concat({ id: 'pg' + uid().slice(0, 8), period: V.gp, metric: b.dataset.m, target: Number(b.dataset.t), label: v }) }); }
+    if (a === 'delpg') { if (!(await H.confirmDialog({ title: 'Apagar esta meta?', message: 'O que você registrou continua guardado.', confirmLabel: 'Apagar' }))) return; const s = settings(); return saveSettings({ pgoals: pgoals(s).filter((g) => g.id !== v) }); }
+    if (a === 'pgc') {
+      const s = settings(); const g = pgoals(s).find((x) => x.id === v); if (!g) return;
+      const r = periodRange(g.period); const id = `pgc-${g.id}-${r.start}`;
+      const rec = items().find((x) => x.id === id) || { id, type: 'pgc', date: r.start, count: 0 };
+      const n = Math.max(0, (rec.count || 0) + Number(b.dataset.n));
+      await save(Object.assign({}, rec, { count: n }));
+      if (n >= g.target && (rec.count || 0) < g.target) H.toast(`🎯 Meta batida: ${g.label}!`);
+      return;
+    }
+    if (a === 'planedit') { V.planEdit = !V.planEdit; if (!V.planEdit) window.scrollTo(0, 0); return rerender(); }
+    if (a === 'budgetavg') {
+      const months = [1, 2, 3].map((n) => addMonths(monthOf(todayKey()), -n));
+      const sums = {}; txs().filter((t) => t.kind !== 'in' && months.includes(monthOf(t.date))).forEach((t) => (sums[t.cat] = (sums[t.cat] || 0) + t.amount));
+      const bu = {}; Object.entries(sums).forEach(([c, v]) => { if (CATS.out.includes(c)) bu[c] = Math.ceil(v / 3 / 10) * 10; });
+      if (!Object.keys(bu).length) return H.toast('Ainda não há gastos suficientes nos últimos 3 meses.');
+      await saveSettings({ budget: bu });
+      return H.toast('Orçamento preenchido com a média dos últimos 3 meses.');
+    }
+    if (a === 'budget503020') {
+      const s = settings();
+      const inc = (s.salary && s.salary.amount) || fixedAll(s).filter((x) => x.kind === 'in').reduce((t, x) => t + x.amount, 0);
+      if (!inc) return H.toast('Cadastre o salário fixo primeiro.');
+      const months = [1, 2, 3].map((n) => addMonths(monthOf(todayKey()), -n));
+      const sums = {}; txs().filter((t) => t.kind !== 'in' && months.includes(monthOf(t.date))).forEach((t) => (sums[t.cat] = (sums[t.cat] || 0) + t.amount));
+      const fixedBy = {}; fixedAll(s).filter((x) => x.kind !== 'in').forEach((x) => (fixedBy[x.cat] = (fixedBy[x.cat] || 0) + x.amount));
+      const dist = (cats, total) => {
+        const out = {};
+        let left = total;
+        cats.forEach((c) => { if (fixedBy[c]) { out[c] = fixedBy[c]; left -= fixedBy[c]; } });
+        left = Math.max(0, left);
+        const free = cats.filter((c) => !fixedBy[c]);
+        const tot = free.reduce((a, c) => a + (sums[c] || 0), 0);
+        free.forEach((c) => { const w = tot ? (sums[c] || 0) / tot : 1 / free.length; if (w > 0) out[c] = Math.round((left * w) / 10) * 10; });
+        return out;
+      };
+      const bu = Object.assign({}, dist(NEEDS, inc * 0.5), dist(WANTS, inc * 0.3), { Investimento: Math.round((inc * 0.2) / 10) * 10 });
+      Object.keys(bu).forEach((k) => { if (!bu[k]) delete bu[k]; });
+      await saveSettings({ budget: bu, saveGoalPct: s.saveGoalPct || 20 });
+      return H.toast('Orçamento 50/30/20 sugerido: 50% necessidades, 30% desejos, 20% investir.');
+    }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
@@ -1411,14 +1632,14 @@ export function initLife(helpers) {
       const s = settings();
       const ym = V.month;
       const already = txs().filter((t) => monthOf(t.date) === ym).map((t) => t.fixedId).filter(Boolean);
-      const todo = (s.fixed || []).filter((x) => (a === 'payall' || x.id === v) && !already.includes(x.id));
+      const todo = fixedAll(s).filter((x) => (a === 'payall' || x.id === v) && !already.includes(x.id));
       for (const x of todo) {
         const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
         let date = `${ym}-${String(Math.min(dim, x.day || 1)).padStart(2, '0')}`;
         if (date > todayKey()) date = todayKey();
         await save({ id: 'tx-' + uid(), type: 'tx', date, amount: x.amount, kind: x.kind === 'in' ? 'in' : 'out', cat: x.cat || 'Contas', desc: x.desc, fixedId: x.id });
       }
-      if (todo.length) H.toast(todo.length > 1 ? `${todo.length} contas lançadas.` : `${todo[0].desc} lançada.`);
+      if (todo.length) H.toast(todo.length > 1 ? `${todo.length} lançamentos fixos feitos.` : todo[0].salary ? `💼 Salário de ${brl(todo[0].amount)} lançado.` : `${todo[0].desc} lançada.`);
       return;
     }
     if (a === 'delacc') { if (!(await H.confirmDialog({ title: 'Remover esta conta?', message: 'O histórico de saldos fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ accounts: (s.accounts || []).filter((x) => x.id !== v) }); }
@@ -1528,6 +1749,8 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-wheel]')) { const ym = monthOf(todayKey()); const cur = items().find((x) => x.id === 'wh-' + ym) || { id: 'wh-' + ym, type: 'wheel', date: ym + '-01' }; el.blur(); return save(Object.assign({}, cur, { [el.dataset.lfWheel]: Number(el.value) })); }
     if (el.matches('[data-lf-txcat]')) { V.txcat = el.value; el.blur(); return rerender(); }
     if (el.matches('[data-lf-acc]')) { const ym = monthOf(todayKey()); const cur = items().find((x) => x.id === 'nw-' + ym) || { id: 'nw-' + ym, type: 'nw', date: ym + '-01', bal: {} }; const n = parseNum(el.value); return save(Object.assign({}, cur, { bal: Object.assign({}, cur.bal || {}, { [el.dataset.lfAcc]: n || 0 }) })); }
+    if (el.matches('[data-lf-sal]')) { const s = settings(); const sal = Object.assign({ amount: 0, day: 5 }, s.salary || {}); const n = parseNum(el.value); if (el.dataset.lfSal === 'day') sal.day = Math.max(1, Math.min(31, Math.round(n || 5))); else sal.amount = n > 0 ? Math.round(n * 100) / 100 : 0; return saveSettings({ salary: sal }); }
+    if (el.matches('[data-lf-plan]')) { const ym = V.month; const cur = items().find((x) => x.id === 'plan-' + ym) || { id: 'plan-' + ym, type: 'plan', date: ym + '-01' }; return save(Object.assign({}, cur, { [el.dataset.lfPlan]: parseNum(el.value) || 0 })); }
     if (el.matches('[data-lf-budget]')) { const s = settings(); const bu = Object.assign({}, s.budget || {}); const n = parseNum(el.value); if (n > 0) bu[el.dataset.lfBudget] = n; else delete bu[el.dataset.lfBudget]; return saveSettings({ budget: bu }); }
     if (el.matches('[data-lf-week]')) { const mon = mondayOf(V.date); const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon }; return save(Object.assign({}, w, { [el.dataset.lfWeek]: el.value.trim() })); }
     if (el.matches('[data-lf-current]')) return saveSettings({ currentBook: el.value });
@@ -1548,6 +1771,7 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-goal]')) {
       const k = el.dataset.lfGoal;
       if (k === 'book') return saveSettings({ book: el.value.trim() });
+      if (k === 'saveGoalPct') { const n = parseNum(el.value); return saveSettings({ saveGoalPct: n > 0 && n <= 100 ? n : null }); }
       if (k === 'booksYear') { const n = parseNum(el.value); return n > 0 ? saveSettings({ booksYear: Math.round(n) }) : null; }
       const n = parseNum(el.value);
       if (n == null && !['weightGoal', 'height'].includes(k)) return;
@@ -1613,6 +1837,20 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'pgoal') {
+      const metric = f.metric.value;
+      const target = parseNum(f.target.value);
+      if (!(target > 0)) return H.toast('Defina o alvo (um número).');
+      const s = settings();
+      const m = METRICS[metric];
+      const hb = metric === 'habit' && f.habitId ? habitsOf(s).find((h) => h.id === f.habitId.value) : null;
+      if (metric === 'habit' && !hb) return H.toast('Crie um hábito primeiro na aba Hábitos.');
+      const label = f.label.value.trim() || (metric === 'habit' ? `${hb.name} ${target}x` : metric === 'spend' ? `Gastar até ${brl(target)}` : metric === 'weight' ? `Chegar a ${num(target)} kg` : m.u === 'R$' ? `${m.n.split(' (')[0]} ${brl(target)}` : `${m.n.split(' (')[0]}: ${num(target)} ${m.u}`);
+      await saveSettings({ pgoals: pgoals(s).concat({ id: 'pg' + uid().slice(0, 8), period: V.gp, metric, target, label: label.slice(0, 50), habitId: hb ? hb.id : null }) });
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
     }
     if (kind === 'onboard') {
       const patch = {};

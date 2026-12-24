@@ -2219,3 +2219,44 @@ body.lr-open { overflow: hidden; }
 .lf-onboard { margin-bottom: 12px; border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
 .lf-entry-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .lf-entry-tags i { font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+/* v12.2 planejamento e metas por período */
+.lf-plan { margin-bottom: 12px; border-color: color-mix(in srgb, var(--green) 35%, var(--border)); }
+.lf-salary { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; flex-wrap: wrap; }
+.lf-planrow { display: grid; grid-template-columns: 80px 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.lf-planrow b { font-variant-numeric: tabular-nums; }
+.lf-planrow b small { font-weight: 500; }
+.lf-plansum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.lf-plansum div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.lf-plansum span { font-size: 12px; color: var(--text-2); }
+.lf-plansum b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.lf-plansum small { font-size: 11px; }
+.lf-5030 { display: flex; flex-direction: column; gap: 6px; }
+.lf-split { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 2px; }
+.lf-split i.n { background: var(--blue); } .lf-split i.w { background: var(--amber); } .lf-split i.i { background: var(--green); } .lf-split i.r { background: var(--surface-2); }
+.lf-subtabs { margin-top: -4px; }
+.lf-subtabs small { opacity: .7; }
+.lf-pghead { margin: 0 0 10px; }
+.lf-pggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.lf-pg { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.lf-pg.is-ok { border-color: color-mix(in srgb, var(--green) 50%, var(--border)); background: color-mix(in srgb, var(--green-soft) 60%, var(--surface)); }
+.lf-pgnum { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lf-pgnum small { font-size: 12px; font-weight: 500; }
+.lf-pgfields { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1.4fr auto; gap: 8px; }
+.lf-dgoal { display: grid; grid-template-columns: 110px 1fr 80px 120px; gap: 10px; align-items: center; font-size: 14px; }
+.lf-dgoal b { font-variant-numeric: tabular-nums; text-align: right; }
+.lf-dgoal .lf-in-num { max-width: 80px; font-size: 15px; }
+.lf-minigoals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; padding: 12px 14px; margin-bottom: 12px; text-align: left; cursor: pointer; color: var(--text); }
+.lf-minigoals span { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.lf-minigoals b { font-size: 13px; }
+.lf-minigoals small { color: var(--muted); }
+@media (max-width: 720px) {
+  .lf-pgfields { grid-template-columns: 1fr 1fr; }
+  .lf-pgfields [name="metric"], .lf-pgfields .btn { grid-column: 1 / -1; }
+  .lf-dgoal { grid-template-columns: 96px 1fr 104px; }
+  .lf-dgoal > b { display: none; }
+  .lf-planrow { grid-template-columns: 64px 1fr; }
+  .lf-planrow b { grid-column: 1 / -1; text-align: right; margin-top: -4px; }
+}
+.lf-dgoal.lf-dgoal-cup { grid-template-columns: 1fr 120px; }
+.lf-pgfields:not(:has([name="metric"] option[value="habit"]:checked)) [name="habitId"] { display: none; }
+@media (max-width: 720px) { .lf-dgoal.lf-dgoal-cup { grid-template-columns: 1fr 104px; } }
