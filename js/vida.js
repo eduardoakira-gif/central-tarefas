@@ -547,6 +547,7 @@ function renderFin() {
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
   ${renderBudget(ym, byCat)}
   ${renderFixed(ym, list)}
+  ${renderNetWorth()}
   ${list.length ? `<div class="lf-txfilter"><input class="input" type="search" id="lfTxq" data-lf-txq value="${esc(V.txq)}" placeholder="Buscar lançamento"><select class="input" data-lf-txcat><option value="">Todas as categorias</option>${[...new Set(list.map((t) => t.cat).filter(Boolean))].sort().map((c) => `<option${c === V.txcat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>${V.txcat || fq ? `<p class="muted lf-small">${shown.length} lançamento${shown.length === 1 ? '' : 's'} · ${brl(shown.reduce((a, t) => a + (t.kind === 'in' ? t.amount : -t.amount), 0))}</p>` : ''}` : ''}
   ${groups.length ? groups.map((g) => `<div class="lf-txday"><span class="lf-label">${esc(dayLabel(g.date))} · ${C.fromDateKey(g.date).toLocaleDateString('pt-BR')}</span>${g.items.map((t) => V.editTx === t.id ? `<form class="card lf-tx-edit" data-lf-form="edittx" data-id="${esc(t.id)}">
       <div class="lf-seg"><button type="button" data-lf="editkind" data-v="out" aria-pressed="${t.kind !== 'in'}">Saída</button><button type="button" data-lf="editkind" data-v="in" aria-pressed="${t.kind === 'in'}">Entrada</button></div>
@@ -580,16 +581,35 @@ function renderBudget(ym, byCat) {
   </section>`;
 }
 
+function renderNetWorth() {
+  const s = settings();
+  const accs = (Array.isArray(s.accounts) ? s.accounts : []).filter((a) => a && a.id);
+  const snaps = items().filter((x) => x.type === 'nw').sort((a, b) => a.date.localeCompare(b.date));
+  const ym = monthOf(todayKey());
+  const cur = snaps.find((x) => x.id === 'nw-' + ym) || { bal: {} };
+  const bal = (a) => (cur.bal || {})[a.id] != null ? cur.bal[a.id] : (snaps.filter((x) => (x.bal || {})[a.id] != null).pop() || { bal: {} }).bal[a.id] || 0;
+  const total = accs.reduce((t, a) => t + (a.debt ? -1 : 1) * bal(a), 0);
+  const series = snaps.slice(-12).map((x) => ({ k: x.date, v: accs.reduce((t, a) => t + (a.debt ? -1 : 1) * ((x.bal || {})[a.id] || 0), 0) }));
+  const prev = series.length > 1 ? series[series.length - 2].v : null;
+  return `<section class="card lf-card">
+    <div class="lf-hrow"><h3>💼 Patrimônio</h3><b class="lf-num-sm ${total < 0 ? 'lf-out' : ''}">${brl(total)}${prev != null ? ` <small class="${total >= prev ? 'lf-in' : 'lf-out'}">${total >= prev ? '▲' : '▼'} ${brl(Math.abs(total - prev))}</small>` : ''}</b></div>
+    ${accs.length ? accs.map((a) => `<div class="lf-acc"><span>${a.debt ? '🔻' : '🏦'} ${esc(a.name)}${a.debt ? ' <small class="muted">dívida</small>' : ''}</span><input class="input lf-in-num" inputmode="decimal" data-lf-acc="${esc(a.id)}" value="${bal(a) ? esc(String(bal(a)).replace('.', ',')) : ''}" placeholder="0,00"><button type="button" class="icon-btn" data-lf="delacc" data-v="${esc(a.id)}" aria-label="Remover conta">×</button></div>`).join('') : '<p class="muted lf-small">Cadastre contas, investimentos e dívidas e atualize os saldos uma vez por mês para ver seu patrimônio crescer.</p>'}
+    ${series.length >= 2 ? svgLine(series, { color: 'var(--green)', fmt: (v) => brl(v).replace(',00', '') }) : ''}
+    <form class="lf-row" data-lf-form="acc"><input class="input" name="name" placeholder="Conta (ex.: Nubank, Tesouro, Cartão)" required autocomplete="off" autocapitalize="words"><label class="lf-check"><input type="checkbox" name="debt"> dívida</label><button class="btn btn-sm" type="submit">+ Conta</button></form>
+  </section>`;
+}
+
 function renderFixed(ym, list) {
   const s = settings();
   const fixed = (Array.isArray(s.fixed) ? s.fixed : []).filter((x) => x && x.id);
   const paid = (id) => list.find((t) => t.fixedId === id);
   const pending = fixed.filter((x) => !paid(x.id));
-  const total = fixed.reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const total = fixed.filter((x) => x.kind !== 'in').reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const totalIn = fixed.filter((x) => x.kind === 'in').reduce((a, x) => a + (Number(x.amount) || 0), 0);
   return `<section class="card lf-card">
-    <div class="lf-hrow"><h3>📌 Contas fixas <span class="muted">${brl(total)}/mês</span></h3>${pending.length > 1 ? `<button type="button" class="btn btn-sm btn-primary" data-lf="payall">Lançar ${pending.length} pendentes</button>` : ''}</div>
-    ${fixed.length ? fixed.sort((a, b) => (a.day || 1) - (b.day || 1)).map((x) => { const p = paid(x.id); return `<div class="lf-fixed${p ? ' is-paid' : ''}"><span class="lf-fixed-day">dia ${x.day || 1}</span><span>${esc(x.desc)} <small class="muted">${esc(x.cat || '')}</small></span><b>${brl(x.amount)}</b>${p ? '<span class="lf-in lf-small">✓ lançada</span>' : `<button type="button" class="btn btn-sm" data-lf="payfixed" data-v="${esc(x.id)}">Lançar</button>`}<button type="button" class="icon-btn" data-lf="delfixed" data-v="${esc(x.id)}" aria-label="Remover conta fixa">×</button></div>`; }).join('') : '<p class="muted lf-small">Aluguel, internet, academia, assinaturas… cadastre uma vez e lance todo mês com um toque.</p>'}
-    <form class="lf-fixedform" data-lf-form="fixed"><input class="input" name="desc" placeholder="Conta (ex.: Internet)" required autocomplete="off" autocapitalize="sentences"><input class="input" name="amount" inputmode="decimal" placeholder="Valor" required><input class="input" name="day" inputmode="numeric" placeholder="Dia" maxlength="2"><select class="input" name="cat">${CATS.out.map((c) => `<option${c === 'Contas' ? ' selected' : ''}>${c}</option>`).join('')}</select><button class="btn btn-sm" type="submit">+ Adicionar</button></form>
+    <div class="lf-hrow"><h3>📌 Fixos do mês <span class="muted">${brl(total)} de saída${totalIn ? ` · ${brl(totalIn)} de entrada` : ''}</span></h3>${pending.length > 1 ? `<button type="button" class="btn btn-sm btn-primary" data-lf="payall">Lançar ${pending.length} pendentes</button>` : ''}</div>
+    ${fixed.length ? fixed.sort((a, b) => (a.day || 1) - (b.day || 1)).map((x) => { const p = paid(x.id); return `<div class="lf-fixed${p ? ' is-paid' : ''}"><span class="lf-fixed-day">dia ${x.day || 1}</span><span>${esc(x.desc)} <small class="muted">${esc(x.cat || '')}</small></span><b class="${x.kind === 'in' ? 'lf-in' : ''}">${x.kind === 'in' ? '+ ' : ''}${brl(x.amount)}</b>${p ? '<span class="lf-in lf-small">✓ lançada</span>' : `<button type="button" class="btn btn-sm" data-lf="payfixed" data-v="${esc(x.id)}">Lançar</button>`}<button type="button" class="icon-btn" data-lf="delfixed" data-v="${esc(x.id)}" aria-label="Remover conta fixa">×</button></div>`; }).join('') : '<p class="muted lf-small">Aluguel, internet, academia, assinaturas… cadastre uma vez e lance todo mês com um toque.</p>'}
+    <form class="lf-fixedform" data-lf-form="fixed"><select class="input" name="kind"><option value="out">Saída</option><option value="in">Entrada</option></select><input class="input" name="desc" placeholder="Conta ou receita (ex.: Internet, Salário)" required autocomplete="off" autocapitalize="sentences"><input class="input" name="amount" inputmode="decimal" placeholder="Valor" required><input class="input" name="day" inputmode="numeric" placeholder="Dia" maxlength="2"><select class="input" name="cat">${CATS.out.map((c) => `<option${c === 'Contas' ? ' selected' : ''}>${c}</option>`).join('')}<optgroup label="Entradas">${CATS.in.map((c) => `<option value="${c}">${c} (entrada)</option>`).join('')}</optgroup></select><button class="btn btn-sm" type="submit">+ Adicionar</button></form>
   </section>`;
 }
 
@@ -751,7 +771,8 @@ function renderProgress() {
     else if (s.weightGoal && Math.abs(slope) > 0.05) txt += '. Está indo no sentido contrário da meta';
     insights.push(txt + '.');
   }
-  return `<div class="lf-datenav"><strong>Últimos</strong>${[7, 30, 90].map((r) => `<button type="button" class="btn btn-sm${V.range === r ? ' btn-primary' : ''}" data-lf="range" data-v="${r}">${r} dias</button>`).join('')}</div>
+  return `<div class="lf-row lf-reportbtns"><button type="button" class="btn btn-sm" data-lf="report" data-v="month">📄 Relatório do mês</button><button type="button" class="btn btn-sm" data-lf="report" data-v="year">📘 Retrospectiva do ano</button></div>
+  <div class="lf-datenav"><strong>Últimos</strong>${[7, 30, 90].map((r) => `<button type="button" class="btn btn-sm${V.range === r ? ' btn-primary' : ''}" data-lf="range" data-v="${r}">${r} dias</button>`).join('')}</div>
   ${insight}${insights.map((t) => `<div class="card lf-insight">${t}</div>`).join('')}
   <div class="lf-stats">
     <div class="card stat"><span class="stat-label">Sono médio</span><span class="stat-num">${trend(sleep, (v) => hm(v), '', 1)}</span><span class="stat-sub">2ª metade vs 1ª do período</span></div>
@@ -954,6 +975,57 @@ function renderGoals() {
     <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button><button type="button" class="btn btn-sm" data-lf="backup">Backup completo (JSON)</button><label class="btn btn-sm">Restaurar backup<input type="file" accept="application/json,.json" data-lf-restore hidden></label></div>
     <p class="muted lf-small">O backup sai legível (sem criptografia): guarde num lugar seguro.</p>
   </section>`;
+}
+
+// -----------------------------------------------------------------------------
+// Relatório do mês / retrospectiva do ano (para imprimir ou salvar em PDF)
+// -----------------------------------------------------------------------------
+function openReport(kind) {
+  const s = settings();
+  const t = todayKey();
+  const from = kind === 'year' ? t.slice(0, 4) + '-01-01' : t.slice(0, 7) + '-01';
+  const title = kind === 'year' ? `Retrospectiva ${t.slice(0, 4)}` : `Relatório de ${monthLabel(t.slice(0, 7))}`;
+  const ds = days().filter((d) => d.date >= from && d.date <= t).sort((a, b) => a.date.localeCompare(b.date));
+  const tx = txs().filter((x) => x.date >= from && x.date <= t);
+  const inc = tx.filter((x) => x.kind === 'in').reduce((a, x) => a + x.amount, 0);
+  const out = tx.filter((x) => x.kind !== 'in').reduce((a, x) => a + x.amount, 0);
+  const bycat = {}; tx.filter((x) => x.kind !== 'in').forEach((x) => (bycat[x.cat] = (bycat[x.cat] || 0) + x.amount));
+  const sl = avg(ds.map((d) => sleepHours(d.sleepStart, d.sleepEnd)));
+  const mood = avg(ds.map((d) => d.mood || null));
+  const ws = ds.filter((d) => d.weight);
+  const wDelta = ws.length >= 2 ? ws[ws.length - 1].weight - ws[0].weight : null;
+  const sum = (f) => ds.reduce((a, d) => a + (f(d) || 0), 0);
+  const full = ds.filter((d) => dayScore(d, s) >= 1).length;
+  const readB = books().filter((b) => b.status === 'lido' && (b.finishedAt || '') >= from);
+  const gdone = goals().filter((g) => g.done && (g.doneAt || '') >= from);
+  const wins = ds.filter((d) => d.win).slice(-12);
+  const lessons = ds.filter((d) => d.lesson).slice(-8);
+  const grat = []; ds.forEach((d) => (d.grat || []).filter(Boolean).forEach((g) => grat.push(g)));
+  const best = ds.map((d) => ({ d, sc: dayScore(d, s) })).sort((a, b) => b.sc - a.sc)[0];
+  const x = xpInfo();
+  const row = (k, v) => `<div class="lr-stat"><span>${k}</span><b>${v}</b></div>`;
+  const html = `<div class="lr-page">
+    <div class="lr-head"><div><small>Vida pessoal</small><h1>${esc(title)}</h1><p>${C.fromDateKey(from).toLocaleDateString('pt-BR')} a ${C.fromDateKey(t).toLocaleDateString('pt-BR')} · ${ds.length} dias registrados · nível ${x.level}</p></div><div class="lr-act"><button type="button" class="btn btn-primary" data-lr="print">Salvar PDF / imprimir</button><button type="button" class="btn" data-lr="close">Fechar</button></div></div>
+    <h2>Corpo e mente</h2>
+    <div class="lr-grid">${row('Sono médio', hm(sl))}${row('Humor médio', mood ? num(mood) + '/5' : '—')}${row('Água', num(sum((d) => (d.water || 0) * s.cup) / 1000) + ' L')}${row('Meditação', sum((d) => d.medMin) + ' min')}${row('Leitura', sum((d) => d.readPages) + ' páginas')}${row('Movimento', sum((d) => d.exMin) + ' min')}${row('Peso', wDelta != null ? `${num(ws[ws.length - 1].weight)} kg (${wDelta > 0 ? '+' : ''}${num(wDelta)})` : ws.length ? num(ws[0].weight) + ' kg' : '—')}${row('Dias 100%', full)}</div>
+    <h2>Dinheiro</h2>
+    <div class="lr-grid">${row('Entradas', brl(inc))}${row('Saídas', brl(out))}${row('Saldo', brl(inc - out))}${row('Guardado', inc ? Math.round(((inc - out) / inc) * 100) + '%' : '—')}</div>
+    ${Object.keys(bycat).length ? `<div class="lr-cats">${Object.entries(bycat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c, v]) => `<div><span>${esc(c)}</span><i style="width:${Math.round((v / out) * 100)}%"></i><b>${brl(v)}</b></div>`).join('')}</div>` : ''}
+    ${readB.length || gdone.length ? `<h2>Conquistas</h2><ul>${readB.map((b) => `<li>📚 Terminou <b>${esc(b.title)}</b>${b.rating ? ' ' + '★'.repeat(b.rating) : ''}</li>`).join('')}${gdone.map((g) => `<li>🏆 ${esc(g.title)}</li>`).join('')}</ul>` : ''}
+    ${best && best.sc > 0 ? `<p>⭐ Melhor dia: <b>${C.fromDateKey(best.d.date).toLocaleDateString('pt-BR')}</b> (${Math.round(best.sc * 100)}% das metas)</p>` : ''}
+    ${wins.length ? `<h2>Vitórias</h2><ul>${wins.map((d) => `<li><b>${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</b> ${esc(d.win)}</li>`).join('')}</ul>` : ''}
+    ${lessons.length ? `<h2>Aprendizados</h2><ul>${lessons.map((d) => `<li>${esc(d.lesson)}</li>`).join('')}</ul>` : ''}
+    ${grat.length ? `<h2>Gratidão</h2><p class="lr-grat">${grat.slice(-15).map((g) => esc(g)).join(' · ')}</p>` : ''}
+  </div>`;
+  let el = document.getElementById('lfReport');
+  if (!el) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="lfReport" class="lf-report" role="dialog" aria-label="Relatório"></div>');
+    el = document.getElementById('lfReport');
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-lr]'); if (!b) return; if (b.dataset.lr === 'print') window.print(); else { el.hidden = true; document.body.classList.remove('lr-open'); } });
+  }
+  el.innerHTML = html;
+  el.hidden = false;
+  document.body.classList.add('lr-open');
 }
 
 // -----------------------------------------------------------------------------
@@ -1305,11 +1377,13 @@ export function initLife(helpers) {
         const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
         let date = `${ym}-${String(Math.min(dim, x.day || 1)).padStart(2, '0')}`;
         if (date > todayKey()) date = todayKey();
-        await save({ id: 'tx-' + uid(), type: 'tx', date, amount: x.amount, kind: 'out', cat: x.cat || 'Contas', desc: x.desc, fixedId: x.id });
+        await save({ id: 'tx-' + uid(), type: 'tx', date, amount: x.amount, kind: x.kind === 'in' ? 'in' : 'out', cat: x.cat || 'Contas', desc: x.desc, fixedId: x.id });
       }
       if (todo.length) H.toast(todo.length > 1 ? `${todo.length} contas lançadas.` : `${todo[0].desc} lançada.`);
       return;
     }
+    if (a === 'delacc') { if (!(await H.confirmDialog({ title: 'Remover esta conta?', message: 'O histórico de saldos fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ accounts: (s.accounts || []).filter((x) => x.id !== v) }); }
+    if (a === 'report') return openReport(v);
     if (a === 'delfixed') { const s = settings(); return saveSettings({ fixed: (s.fixed || []).filter((x) => x.id !== v) }); }
     if (a === 'shareweek') {
       const box = b.closest('.lf-card');
@@ -1407,6 +1481,7 @@ export function initLife(helpers) {
     }
     if (el.matches('[data-lf-wheel]')) { const ym = monthOf(todayKey()); const cur = items().find((x) => x.id === 'wh-' + ym) || { id: 'wh-' + ym, type: 'wheel', date: ym + '-01' }; el.blur(); return save(Object.assign({}, cur, { [el.dataset.lfWheel]: Number(el.value) })); }
     if (el.matches('[data-lf-txcat]')) { V.txcat = el.value; el.blur(); return rerender(); }
+    if (el.matches('[data-lf-acc]')) { const ym = monthOf(todayKey()); const cur = items().find((x) => x.id === 'nw-' + ym) || { id: 'nw-' + ym, type: 'nw', date: ym + '-01', bal: {} }; const n = parseNum(el.value); return save(Object.assign({}, cur, { bal: Object.assign({}, cur.bal || {}, { [el.dataset.lfAcc]: n || 0 }) })); }
     if (el.matches('[data-lf-budget]')) { const s = settings(); const bu = Object.assign({}, s.budget || {}); const n = parseNum(el.value); if (n > 0) bu[el.dataset.lfBudget] = n; else delete bu[el.dataset.lfBudget]; return saveSettings({ budget: bu }); }
     if (el.matches('[data-lf-week]')) { const mon = mondayOf(V.date); const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon }; return save(Object.assign({}, w, { [el.dataset.lfWeek]: el.value.trim() })); }
     if (el.matches('[data-lf-current]')) return saveSettings({ currentBook: el.value });
@@ -1493,12 +1568,22 @@ export function initLife(helpers) {
       rerender();
       return H.toast('Lançamento atualizado.');
     }
+    if (kind === 'acc') {
+      const name = f.name.value.trim();
+      if (!name) return;
+      const s = settings();
+      await saveSettings({ accounts: (s.accounts || []).concat({ id: 'ac' + uid().slice(0, 8), name: name.slice(0, 40), debt: f.debt.checked }) });
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
+    }
     if (kind === 'fixed') {
       const amount = parseNum(f.amount.value);
       if (!amount || amount <= 0) return H.toast('Digite o valor da conta.');
       const s = settings();
       const dd = Math.max(1, Math.min(31, Math.round(parseNum(f.day.value) || 1)));
-      await saveSettings({ fixed: (s.fixed || []).concat({ id: 'fx' + uid().slice(0, 8), desc: f.desc.value.trim().slice(0, 60), amount: Math.round(amount * 100) / 100, day: dd, cat: f.cat.value }) });
+      const isIn = f.kind.value === 'in' || CATS.in.includes(f.cat.value) && !CATS.out.includes(f.cat.value);
+      await saveSettings({ fixed: (s.fixed || []).concat({ id: 'fx' + uid().slice(0, 8), desc: f.desc.value.trim().slice(0, 60), amount: Math.round(amount * 100) / 100, day: dd, cat: isIn && !CATS.in.includes(f.cat.value) ? 'Salário' : f.cat.value, kind: isIn ? 'in' : 'out' }) });
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
       return rerender();
