@@ -140,6 +140,7 @@ async function decryptAll() {
   }
   decrypting = false;
   rerender();
+  if (H && H.render && (!V.el || V.el.closest('[hidden]'))) H.render();
 }
 
 async function save(rec) {
@@ -232,6 +233,10 @@ const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
 const QUAL = [['b', '🟢', 'Bem'], ['m', '🟡', 'Mais ou menos'], ['r', '🔴', 'Pesou']];
+const PROMPTS = ['O que te deu energia hoje e o que te drenou?', 'Qual foi a conversa mais importante do dia?', 'Se o dia de hoje fosse um capítulo, qual seria o título?', 'O que você faria diferente se pudesse repetir hoje?', 'Qual decisão você está adiando e por quê?', 'O que te deixou orgulhoso hoje, mesmo que pequeno?', 'Que pensamento ficou se repetindo na sua cabeça?', 'Com quem você quer passar mais tempo, e o que te impede?', 'O que você aprendeu sobre você mesmo hoje?', 'Qual foi o momento mais leve do dia?', 'O que está sob seu controle agora e o que não está?', 'Que hábito te aproximou de quem você quer ser?', 'Qual problema você resolveria se tivesse uma hora livre amanhã?', 'O que te preocupa e qual é o primeiro passo para resolver?', 'Pelo que você quer ser lembrado no trabalho?', 'O que você disse sim e deveria ter dito não?', 'Qual foi o melhor investimento de tempo do dia?', 'Como seu corpo se sentiu hoje?', 'Quem te ajudou hoje e você ainda não agradeceu?', 'O que você está evitando sentir?', 'Que meta pessoal merece mais atenção esta semana?', 'O que te fez rir hoje?', 'Qual foi o maior desafio e como você lidou com ele?', 'O que você quer que amanhã tenha de diferente?', 'Que conselho você daria para você de um ano atrás?', 'Onde você gastou dinheiro que não valeu a pena?', 'O que você está construindo que ainda ninguém vê?', 'Qual pequena vitória você quase não percebeu?', 'O que te tirou do foco hoje?', 'Que pessoa te inspirou recentemente e por quê?'];
+const promptOf = (key) => { const d = C.fromDateKey(key); const start = new Date(d.getFullYear(), 0, 0); return PROMPTS[Math.floor((d - start) / 86400000) % PROMPTS.length]; };
+const TAGS = ['Trabalho', 'Família', 'Relacionamento', 'Amigos', 'Treino', 'Sono', 'Saúde', 'Dinheiro', 'Estudos', 'Lazer', 'Fluxo', 'Ansiedade', 'Cansaço', 'Viagem'];
+const MODES = { box: { n: 'Caixa 4-4-4-4', ph: [[4, 'Inspire', 1], [4, 'Segure', 1], [4, 'Solte', 0], [4, 'Segure', 0]], tip: 'Foco e calma: inspire, segure, solte e segure, 4 segundos cada.' }, r478: { n: 'Relaxar 4-7-8', ph: [[4, 'Inspire', 1], [7, 'Segure', 1], [8, 'Solte', 0]], tip: 'Para desacelerar e dormir melhor: inspire 4, segure 7, solte 8.' }, coer: { n: 'Coerência 5-5', ph: [[5, 'Inspire', 1], [5, 'Solte', 0]], tip: 'Ritmo de 6 respirações por minuto para baixar a ansiedade.' }, livre: { n: 'Livre', ph: null, tip: 'Respire naturalmente e volte a atenção para a respiração quando se distrair.' } };
 const EX = ['Academia', 'Corrida', 'Caminhada', 'Futebol', 'Bike', 'Luta', 'Alongamento', 'Outro'];
 const CATS = {
   out: ['Alimentação', 'Mercado', 'Transporte', 'Moradia', 'Contas', 'Saúde', 'Lazer', 'Compras', 'Educação', 'Assinaturas', 'Presentes', 'Investimento', 'Outros'],
@@ -353,7 +358,8 @@ function renderToday() {
       <h3>🧘 Meditação</h3>
       <div class="lf-num">${d.medMin || 0} <small>/ ${s.medGoal} min</small></div>
       ${bar((d.medMin || 0) / s.medGoal, 'is-violet')}
-      <div class="lf-row"><button type="button" class="btn btn-sm btn-primary" data-lf="timer" data-v="${s.medGoal}">▶ Meditar ${s.medGoal} min</button><button type="button" class="btn btn-sm" data-lf="add" data-f="medMin" data-v="5">+5 min</button></div>
+      <div class="lf-chips">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="lf-chip" data-lf="medmode" data-v="${k}" aria-pressed="${(s.medMode || 'box') === k}">${m.n}</button>`).join('')}</div>
+      <div class="lf-row">${[3, 5, 10, 15, 20].map((n) => `<button type="button" class="btn btn-sm${n === s.medGoal ? ' btn-primary' : ''}" data-lf="timer" data-v="${n}">▶ ${n}</button>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="medMin" data-v="5" title="Registrar sem timer">+5 min</button></div>
     </section>
     ${habitsOf(s).length ? `<section class="card lf-card">
       <h3>✅ Hábitos</h3>
@@ -380,6 +386,7 @@ function renderDiary() {
   return `${dateNav()}
   <section class="card lf-card lf-diary">
     <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
+    <div class="lf-prompt">💭 <span>${esc(promptOf(V.date))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button></div>
     <div class="mic-wrap is-area"><textarea class="input" id="lfJournal" data-lf-field="journal" rows="7" placeholder="Escreva livre: o que aconteceu, como se sentiu, o que passou pela cabeça…" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(d.journal || '')}</textarea>${micButton('lfJournal', 'Ditar o diário')}</div>
     <span class="lf-label">🙏 3 coisas pelas quais sou grato</span>
     ${[0, 1, 2].map((i) => `<input class="input" id="lfGrat${i}" data-lf-grat="${i}" value="${esc(g[i] || '')}" placeholder="${i + 1}." autocorrect="on" spellcheck="true" autocapitalize="sentences">`).join('')}
@@ -389,6 +396,8 @@ function renderDiary() {
     </div>
     <label><span class="lf-label">🎯 Intenção para amanhã</span><input class="input" id="lfIntent" data-lf-field="intent" value="${esc(d.intent || '')}" autocorrect="on" spellcheck="true" autocapitalize="sentences"></label>
     <span class="lf-label">Humor</span>${dots('mood', d.mood, MOODS)}
+    <span class="lf-label">O que mais marcou o dia?</span>
+    <div class="lf-chips">${TAGS.map((t) => `<button type="button" class="lf-chip" data-lf="tag" data-v="${esc(t)}" aria-pressed="${(d.tags || []).includes(t)}">${esc(t)}</button>`).join('')}</div>
   </section>
   <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
   ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span></button>`).join('')}</div>` : `<p class="muted">${q ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
@@ -593,8 +602,38 @@ function renderProgress() {
   const bad = avg(pairs.filter((d) => sleepHours(d.sleepStart, d.sleepEnd) < s.sleepGoal - 0.5).map((d) => d.mood));
   const insight = good != null && bad != null && good - bad >= 0.4 ? `<div class="card lf-insight">💡 Nos dias em que você dormiu ${s.sleepGoal - 0.5}h ou mais, seu humor foi em média <b>${num(good)}</b> contra <b>${num(bad)}</b> nos outros. O sono está pesando no seu dia.</div>` : '';
   const spent = txs().filter((t) => t.kind !== 'in' && t.date >= keys[0]).reduce((a, t) => a + t.amount, 0);
+  const insights = [];
+  // humor x marcadores do dia
+  const withMood = keys.map((k) => map.get(k)).filter((d) => d && d.mood);
+  const tagFx = TAGS.map((t) => { const yes = withMood.filter((d) => (d.tags || []).includes(t)); const no = withMood.filter((d) => !(d.tags || []).includes(t)); return yes.length >= 3 && no.length >= 2 ? { t, dv: avg(yes.map((d) => d.mood)) - avg(no.map((d) => d.mood)), n: yes.length } : null; }).filter(Boolean).sort((a, b) => b.dv - a.dv);
+  if (tagFx.length && tagFx[0].dv >= 0.4) insights.push(`😄 Dias marcados com <b>${esc(tagFx[0].t)}</b> têm humor ${num(tagFx[0].dv)} ponto${tagFx[0].dv >= 1.5 ? 's' : ''} acima da média.`);
+  if (tagFx.length && tagFx[tagFx.length - 1].dv <= -0.4) insights.push(`🌧️ Dias com <b>${esc(tagFx[tagFx.length - 1].t)}</b> puxam o humor para baixo (${num(tagFx[tagFx.length - 1].dv)}).`);
+  // horário de sono
+  const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const sd = keys.map((k) => map.get(k)).filter((d) => d && /^\d{2}:\d{2}$/.test(d.sleepStart || '') && /^\d{2}:\d{2}$/.test(d.sleepEnd || ''));
+  if (sd.length >= 4) {
+    const beds = sd.map((d) => { const m = toMin(d.sleepStart); return m < 720 ? m + 1440 : m; });
+    const wakes = sd.map((d) => toMin(d.sleepEnd));
+    const mb = avg(beds); const mw = avg(wakes);
+    const dev = Math.sqrt(avg(beds.map((x) => (x - mb) * (x - mb))));
+    const fmt = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+    insights.push(`🛏️ Você deita em média às <b>${fmt(mb)}</b> e acorda às <b>${fmt(mw)}</b>${dev > 45 ? `, mas o horário varia ±${Math.round(dev)} min. Regularidade ajuda mais que dormir muito no fim de semana` : dev < 25 ? ', com horário bem regular 👏' : ''}. Para ${s.sleepGoal}h de sono acordando às ${fmt(mw)}, deite às <b>${fmt(mw - s.sleepGoal * 60)}</b>.`);
+  }
+  // peso: tendência e projeção
+  const wp = days().filter((d) => d.weight && d.date >= addDays(todayKey(), -42)).sort((a, b) => a.date.localeCompare(b.date));
+  if (wp.length >= 4) {
+    const t0 = C.fromDateKey(wp[0].date).getTime();
+    const xs = wp.map((d) => (C.fromDateKey(d.date).getTime() - t0) / (7 * 86400000)); const ys = wp.map((d) => d.weight);
+    const mx = avg(xs); const my = avg(ys);
+    const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / (xs.reduce((a, x) => a + (x - mx) * (x - mx), 0) || 1);
+    let txt = `⚖️ Tendência de peso: <b>${slope > 0 ? '+' : ''}${num(slope, 2)} kg por semana</b>`;
+    const lastW = ys[ys.length - 1];
+    if (s.weightGoal && Math.abs(slope) > 0.05 && Math.sign(s.weightGoal - lastW) === Math.sign(slope)) { const wk = Math.abs((s.weightGoal - lastW) / slope); txt += `. Nesse ritmo, você chega em ${num(s.weightGoal)} kg em cerca de <b>${Math.ceil(wk)} semana${Math.ceil(wk) > 1 ? 's' : ''}</b>`; }
+    else if (s.weightGoal && Math.abs(slope) > 0.05) txt += '. Está indo no sentido contrário da meta';
+    insights.push(txt + '.');
+  }
   return `<div class="lf-datenav"><strong>Últimos</strong>${[7, 30, 90].map((r) => `<button type="button" class="btn btn-sm${V.range === r ? ' btn-primary' : ''}" data-lf="range" data-v="${r}">${r} dias</button>`).join('')}</div>
-  ${insight}
+  ${insight}${insights.map((t) => `<div class="card lf-insight">${t}</div>`).join('')}
   <div class="lf-stats">
     <div class="card stat"><span class="stat-label">Sono médio</span><span class="stat-num">${trend(sleep, (v) => hm(v), '', 1)}</span><span class="stat-sub">2ª metade vs 1ª do período</span></div>
     <div class="card stat"><span class="stat-label">Água média</span><span class="stat-num">${trend(water, (v) => num(v, 1), ' L', 1)}</span></div>
@@ -718,14 +757,18 @@ function openTimer(min) {
       const b = e.target.closest('[data-lft]');
       if (!b) return;
       if (b.dataset.lft === 'pause') {
-        if (timer.paused) { timer.end = Date.now() + timer.left; timer.paused = false; b.textContent = 'Pausar'; dlg.classList.remove('is-paused'); }
-        else { timer.left = timer.end - Date.now(); timer.paused = true; b.textContent = 'Continuar'; dlg.classList.add('is-paused'); }
+        if (timer.paused) { timer.end = Date.now() + timer.left; timer.pausedMs += Date.now() - timer.pausedAt; timer.paused = false; b.textContent = 'Pausar'; dlg.classList.remove('is-paused'); }
+        else { timer.left = timer.end - Date.now(); timer.pausedAt = Date.now(); timer.paused = true; b.textContent = 'Continuar'; dlg.classList.add('is-paused'); }
       } else finishTimer(b.dataset.lft === 'done');
     });
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); finishTimer(false); });
   }
-  timer = { min, start: Date.now(), end: Date.now() + min * 60000, paused: false, left: 0, date: V.date };
+  const mode = MODES[settings().medMode || 'box'] || MODES.box;
+  timer = { min, start: Date.now(), end: Date.now() + min * 60000, paused: false, left: 0, date: V.date, mode, pausedMs: 0 };
+  dlg.querySelector('#lfTimerSub').textContent = mode.tip;
+  dlg.classList.toggle('is-free', !mode.ph);
   dlg.classList.remove('is-paused');
+  dlg.dataset.phase = '';
   dlg.querySelector('[data-lft="pause"]').textContent = 'Pausar';
   dlg.showModal();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then((l) => (timer.lock = l)).catch(() => {}); } catch {}
@@ -737,9 +780,23 @@ function tick() {
   const left = timer.paused ? timer.left : timer.end - Date.now();
   const s = Math.max(0, Math.ceil(left / 1000));
   dlg.querySelector('#lfTimerT').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  const ph = Math.floor(((Date.now() - timer.start) / 4000) % 4);
-  dlg.querySelector('#lfBreathTxt').textContent = timer.paused ? 'Pausado' : ['Inspire', 'Segure', 'Solte', 'Segure'][ph];
-  dlg.dataset.phase = ph;
+  const ph = timer.mode.ph;
+  const circle = dlg.querySelector('.lf-breath-c');
+  if (!ph) {
+    dlg.querySelector('#lfBreathTxt').textContent = timer.paused ? 'Pausado' : 'Respire';
+  } else if (!timer.paused) {
+    const cycle = ph.reduce((a, p) => a + p[0], 0);
+    let t = (((Date.now() - timer.start - timer.pausedMs) / 1000) % cycle);
+    let i = 0;
+    while (t >= ph[i][0]) { t -= ph[i][0]; i++; }
+    const cur = ph[i];
+    if (dlg.dataset.phase !== String(i)) {
+      dlg.dataset.phase = i;
+      circle.style.transitionDuration = cur[0] + 's';
+      circle.style.transform = cur[2] ? 'scale(2)' : 'scale(1)';
+    }
+    dlg.querySelector('#lfBreathTxt').textContent = `${cur[1]} ${Math.ceil(cur[0] - t)}`;
+  } else dlg.querySelector('#lfBreathTxt').textContent = 'Pausado';
   if (!timer.paused && left <= 0) {
     try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); const g = a.createGain(); o.frequency.value = 528; g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.3, a.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 2.5); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 2.6); } catch {}
     try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
@@ -822,6 +879,24 @@ async function setPassword(p) {
   await rekey(key, { salt, check: await seal('ok', key) });
 }
 
+/** Resumo da Vida na tela inicial (Tarefas). */
+export function lifeStrip() {
+  try {
+    if (!Sync.v4() || !(Sync.serverColls || []).includes('life') || !meta()) return '';
+    if (encrypted() && !KEY) { restoreKey(); return ''; }
+    const s = settings();
+    const t = todayKey();
+    const d = day(t);
+    const sc = Math.round(dayScore(d, s) * 100);
+    const hs = habitsOf(s);
+    const hd = hs.filter((h) => (d.habits || {})[h.id]).length;
+    return `<section class="card lf-strip">
+      <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
+      <button type="button" class="btn btn-sm" data-lfs="water">+1 copo 💧</button>
+    </section>`;
+  } catch { return ''; }
+}
+
 export function initLife(helpers) {
   H = helpers;
   document.addEventListener('focusout', () => {
@@ -829,6 +904,14 @@ export function initLife(helpers) {
     setTimeout(() => { const a = document.activeElement; if (!(a && V.el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rerender(); }, 0);
   });
   document.addEventListener('click', async (e) => {
+    const sb = e.target.closest('[data-lfs]');
+    if (sb && !locked()) {
+      const s = settings(); const t = todayKey(); const d = day(t);
+      const n = (d.water || 0) + 1;
+      await patchDay(t, { water: n });
+      H.toast(n * s.cup >= s.waterGoal && (n - 1) * s.cup < s.waterGoal ? '💧 Meta de água batida!' : `💧 ${num((n * s.cup) / 1000, 2)} L hoje`);
+      return;
+    }
     const b = e.target.closest('[data-lf]');
     if (!b || !b.closest('[data-view="life"]')) return;
     const a = b.dataset.lf;
@@ -879,6 +962,9 @@ export function initLife(helpers) {
     }
     if (a === 'mealq') { const meals = Object.assign({}, d.meals || {}); const m = Object.assign({}, meals[b.dataset.k] || {}); m.q = m.q === v ? null : v; meals[b.dataset.k] = m; return patchDay(V.date, { meals }); }
     if (a === 'timer') return openTimer(Number(v) || 10);
+    if (a === 'medmode') return saveSettings({ medMode: v });
+    if (a === 'tag') { const tg = (d.tags || []).slice(); const i = tg.indexOf(v); if (i >= 0) tg.splice(i, 1); else tg.push(v); return patchDay(V.date, { tags: tg }); }
+    if (a === 'useprompt') { const ta = document.getElementById('lfJournal'); if (!ta) return; const q = promptOf(V.date); if (!ta.value.includes(q)) ta.value = (ta.value ? ta.value.trim() + '\n\n' : '') + q + '\n'; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
     if (a === 'habit') { const hb = Object.assign({}, d.habits || {}); if (hb[v]) delete hb[v]; else hb[v] = true; await patchDay(V.date, { habits: hb }); if (hb[v]) { const s = settings(); const h = habitsOf(s).find((x) => x.id === v); const n = streak((x) => !!(x.habits || {})[v]); if (n >= 3 && h) H.toast(`🔥 ${n} dias seguidos de ${h.name}!`); } return; }
     if (a === 'habitidea') { const s = settings(); return saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: v, emoji: b.dataset.e }) }); }
     if (a === 'delhabit') { if (!(await H.confirmDialog({ title: 'Remover este hábito?', message: 'O histórico dos dias marcados fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ habits: (s.habits || []).map((h) => (h.id === v ? Object.assign({}, h, { archived: true }) : h)) }); }

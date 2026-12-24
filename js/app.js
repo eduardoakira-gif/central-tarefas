@@ -35,11 +35,11 @@ import { initProjects, renderProjects, renderProjectsCard, projectNames } from '
 import { initNfe, importFiles as importXml } from './nfe.js';
 import { renderGuide, maybeShowWhatsNew } from './whatsnew.js';
 import { initDetail, openDetail, refreshDetail } from './detail.js';
-import { initLife, renderLifeInto } from './vida.js';
+import { initLife, renderLifeInto, lifeStrip } from './vida.js';
 import { initSpaces, renderSpaces, afterRenderSpaces, spacesChanged, openLayout } from './espacos.js';
 import { initTriage, triageList, openTriage } from './triage.js';
 
-export const APP_VERSION = '11.2.0';
+export const APP_VERSION = '11.3.0';
 
 const C = window.Core;
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -301,7 +301,7 @@ function renderTasks() {
   }
   const term = termOfDay();
   extras.push(`<a class="extra-chip" href="#/aprender" title="${esc(term.what)}"><span>💡</span>Termo do dia: <strong>${esc(term.term)}</strong></a>`);
-  $('#ownerCard').innerHTML = renderDayCard() + renderOwnerCard() + renderProjectsCard() + renderTeamCard() + renderTriageCard() +
+  $('#ownerCard').innerHTML = lifeStrip() + renderDayCard() + renderOwnerCard() + renderProjectsCard() + renderTeamCard() + renderTriageCard() +
     `<nav class="extras-strip" aria-label="Também hoje">${extras.join('')}</nav>`;
   const d = UI.renderDashboard(Tasks.all(), state.filter, now, areas());
   $('#summary').textContent = d.summary;
