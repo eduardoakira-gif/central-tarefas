@@ -2312,3 +2312,14 @@ body.lr-open { overflow: hidden; }
 .lf-upc-d { font-size: 12px; font-weight: 700; color: var(--text-2); text-transform: capitalize; }
 .lf-timer.is-study .lf-breath-c { animation: none; transform: scale(1.6) !important; background: radial-gradient(circle, color-mix(in srgb, var(--blue) 50%, transparent), color-mix(in srgb, var(--blue) 12%, transparent)); }
 .lf-word { font-size: 20px; font-weight: 700; height: 48px; }
+/* v12.9 energia */
+.lf-energy { border-color: color-mix(in srgb, var(--amber) 40%, var(--border)); }
+.lf-energy-top { display: flex; gap: 14px; align-items: center; }
+.lf-energy-info p { margin: 0 0 4px; }
+.lf-ready { --p: 0; flex: none; width: 78px; height: 78px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; background: conic-gradient(var(--amber) calc(var(--p) * 1%), var(--surface-2) 0); }
+.lf-ready::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface); }
+.lf-ready span { position: relative; font-size: 22px; font-weight: 800; line-height: 1; }
+.lf-ready small { position: relative; font-size: 10px; color: var(--muted); }
+.lf-ecurve { height: 96px; }
+.lf-windows { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--text-2); }
+.lf-warn { color: var(--amber); }

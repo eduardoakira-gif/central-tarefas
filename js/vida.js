@@ -306,6 +306,83 @@ function dayScore(d, s) {
   checks.push(d.journal || (d.grat || []).some(Boolean) ? 1 : 0);
   return checks.reduce((a, b) => a + Math.min(1, b), 0) / checks.length;
 }
+// -----------------------------------------------------------------------------
+// Energia: dívida de sono, prontidão e curva do dia (ritmo circadiano)
+// -----------------------------------------------------------------------------
+const toMinK = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fmtMin = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+function sleepNeed(s) { return s.sleepNeed || s.sleepGoal || 8; }
+function sleepDebt(s, ref = todayKey()) {
+  const need = sleepNeed(s);
+  const map = new Map(days().map((d) => [d.date, d]));
+  let debt = 0, n = 0;
+  for (let i = 0; i < 14; i++) {
+    const d = map.get(addDays(ref, -i));
+    const h = d ? sleepHours(d.sleepStart, d.sleepEnd) : null;
+    if (h == null) continue;
+    n++;
+    debt += (need - h) * (1 - i * 0.045); // noites recentes pesam mais
+  }
+  return { debt: Math.max(0, debt), n };
+}
+function readiness(s, date = todayKey()) {
+  const d = day(date);
+  const need = sleepNeed(s);
+  const sl = sleepHours(d.sleepStart, d.sleepEnd);
+  const { debt, n } = sleepDebt(s, date);
+  const y = day(addDays(date, -1));
+  const strain = (y.exMin || 0) > 90 ? 0.5 : (y.exMin || 0) > 45 ? 0.8 : 1;
+  const parts = [[sl == null ? null : Math.min(1, sl / need), 40], [n >= 3 ? 1 - Math.min(1, debt / 10) : null, 20], [d.sleepQ ? d.sleepQ / 5 : null, 15], [d.energy ? d.energy / 5 : null, 15], [strain, 10]];
+  const have = parts.filter(([v]) => v != null);
+  if (have.length < 3) return null;
+  const wsum = have.reduce((a, [, w]) => a + w, 0);
+  return Math.round((have.reduce((a, [v, w]) => a + v * w, 0) / wsum) * 100);
+}
+function wakeMin(s) {
+  const d = day(todayKey());
+  if (/^\d{2}:\d{2}$/.test(d.sleepEnd || '')) return { m: toMinK(d.sleepEnd), real: true };
+  const ws = days().filter((x) => /^\d{2}:\d{2}$/.test(x.sleepEnd || '') && x.date >= addDays(todayKey(), -10)).map((x) => toMinK(x.sleepEnd));
+  return ws.length ? { m: avg(ws), real: false } : { m: 7 * 60, real: false };
+}
+const CURVE = [[0, 35], [1.5, 62], [3, 88], [5, 86], [7.5, 55], [8.5, 57], [10.5, 80], [12, 72], [14, 45], [16, 25]];
+function energyAt(h) { if (h <= 0) return CURVE[0][1]; for (let i = 1; i < CURVE.length; i++) { const [x1, y1] = CURVE[i]; const [x0, y0] = CURVE[i - 1]; if (h <= x1) return y0 + ((y1 - y0) * (h - x0)) / (x1 - x0); } return CURVE[CURVE.length - 1][1]; }
+function energyCard(s) {
+  const r = readiness(s);
+  const { debt, n } = sleepDebt(s);
+  const w = wakeMin(s);
+  const need = sleepNeed(s);
+  const amp = r == null ? 1 : 0.65 + 0.35 * (r / 100);
+  const W = 320, Hh = 96;
+  const pts = [];
+  for (let h = 0; h <= 16; h += 0.25) { const e = 20 + (energyAt(h) - 20) * amp; pts.push([(h / 16) * W, Hh - 6 - (e / 100) * (Hh - 14)]); }
+  const now = new Date(); const nowH = ((now.getHours() * 60 + now.getMinutes() - w.m + 1440) % 1440) / 60;
+  const nx = (Math.min(16, Math.max(0, nowH)) / 16) * W;
+  const win = (a, b) => `${fmtMin(w.m + a * 60)}–${fmtMin(w.m + b * 60)}`;
+  const phase = nowH < 1.5 ? ['😪', 'Inércia do sono: evite decisões grandes, tome sol e água.'] : nowH < 6 ? ['🚀', 'Pico da manhã: hora do trabalho mais difícil.'] : nowH < 9.5 ? ['🥱', 'Queda da tarde: tarefas leves, reuniões, caminhada de 10 min.'] : nowH < 12.5 ? ['⚡', 'Segundo pico: bom para treino e tarefas criativas.'] : nowH < 16 ? ['🌙', 'Desacelerando: luz baixa e telas longe para dormir bem.'] : ['😴', 'Hora de dormir.'];
+  const bed = w.m - need * 60;
+  const lvl = debt < 5 ? ['baixa', 'lf-in'] : debt < 10 ? ['moderada', 'lf-warn'] : ['alta', 'lf-out'];
+  const adv = r == null ? 'Registre sono, qualidade e energia para calcular sua prontidão.' : r >= 80 ? 'Dia de ir forte: treino intenso e o trabalho mais difícil no pico.' : r >= 60 ? 'Dia moderado: treino leve ou médio e foco no essencial.' : 'Dia de recuperação: treino leve, cochilo de 20 min se der e deitar mais cedo.';
+  return `<section class="card lf-card lf-wide lf-energy" data-card="energia">
+    <div class="lf-hrow"><h3>⚡ Energia de hoje</h3><span class="muted lf-small">${w.real ? 'acordou ' + fmtMin(w.m) : 'baseado no seu horário médio'}</span></div>
+    <div class="lf-energy-top">
+      <div class="lf-ready" style="--p:${r || 0}"><span>${r == null ? '—' : r}</span><small>prontidão</small></div>
+      <div class="lf-energy-info">
+        <p><b>${phase[0]} ${phase[1]}</b></p>
+        <p class="muted lf-small">${esc(adv)}</p>
+        <p class="lf-small">${n >= 3 ? `Dívida de sono: <b class="${lvl[1]}">${hm(debt)}</b> (${lvl[0]})${debt >= 2 ? ` · durma uns ${debt >= 8 ? '60' : '30'} min a mais por noite para pagar` : ''}` : 'Dívida de sono: registre pelo menos 3 noites.'}</p>
+      </div>
+    </div>
+    <svg class="lf-chart lf-ecurve" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva de energia do dia">
+      <defs><linearGradient id="lfEg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--amber)" stop-opacity=".35"/><stop offset="1" stop-color="var(--amber)" stop-opacity="0"/></linearGradient></defs>
+      <path d="M0,${Hh} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')} L${W},${Hh} Z" fill="url(#lfEg)"/>
+      <path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--amber)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+      ${nowH >= 0 && nowH <= 16 ? `<line x1="${nx.toFixed(1)}" x2="${nx.toFixed(1)}" y1="0" y2="${Hh}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}
+    </svg>
+    <div class="lf-chart-foot"><span>${fmtMin(w.m)}</span><span>${fmtMin(w.m + 8 * 60)} · tracejado = agora</span><span>${fmtMin(w.m + 16 * 60)}</span></div>
+    <div class="lf-windows"><span>🚀 Pico ${win(2.5, 5.5)}</span><span>🥱 Queda ${win(7, 9)}</span><span>⚡ 2º pico ${win(10, 12)}</span><span>🛏️ Deitar ~${fmtMin(bed)}</span></div>
+  </section>`;
+}
+
 /** XP: nota de cada dia + livros, objetivos e hábitos. */
 function xpInfo() {
   const s = settings();
@@ -368,8 +445,8 @@ function streak(test) {
 // -----------------------------------------------------------------------------
 // Render
 // -----------------------------------------------------------------------------
-const TABS = [['hoje', '☀️ Hoje'], ['metasp', '🎯 Metas'], ['habitos', '✅ Hábitos'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['livros', '📚 Livros'], ['objetivos', '🏔️ Objetivos'], ['proposito', '🧭 Propósito'], ['pessoas', '❤️ Pessoas'], ['semana', '🗓️ Semana'], ['progresso', '📈 Progresso'], ['metas', '⚙️ Ajustes']];
-const CARDS = [['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias']];
+const TABS = [['hoje', '☀️ Hoje'], ['metasp', '🎯 Metas'], ['habitos', '✅ Hábitos'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['livros', '📚 Livros'], ['objetivos', '🏔️ Objetivos'], ['proposito', '🧭 Propósito'], ['semana', '🗓️ Semana'], ['progresso', '📈 Progresso'], ['pessoas', '❤️ Pessoas'], ['metas', '⚙️ Ajustes']];
+const CARDS = [['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias'], ['energia', '⚡ Energia e prontidão'], ['pessoas', '❤️ Lembretes de pessoas']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
@@ -476,7 +553,7 @@ function renderToday() {
   ${ck}
   ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
-  ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
+  ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
   ${V.date === todayKey() ? upcoming(s) : ''}
   <div class="lf-score card">
@@ -491,6 +568,7 @@ function renderToday() {
       <h3>✅ Hábitos</h3>
       <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}</button>`).join('')}</div>
     </section>` : ''}
+    ${V.date === todayKey() ? energyCard(s) : ''}
     ${routineCard(d, s)}
     <section class="card lf-card" data-card="agua">
       <h3>💧 Água</h3>
@@ -1420,6 +1498,7 @@ function renderGoals() {
     <div class="lf-goals">
       ${field('weightGoal', 'Peso meta', 'kg')}
       ${field('height', 'Altura (para o IMC)', 'cm')}
+      ${field('sleepNeed', 'Necessidade de sono (dívida)', 'h')}
     </div>
     <button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="metasp">🎯 Metas diárias, semanais, mensais e anuais →</button>
   </section>
@@ -1744,7 +1823,7 @@ export function lifeStrip() {
     const hs = habitsOf(s);
     const hd = hs.filter((h) => (d.habits || {})[h.id]).length;
     return `<section class="card lf-strip">
-      <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
+      <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>${(() => { const r = readiness(s); return r != null ? `⚡ ${r} · ` : ''; })()}💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
       ${(() => { const h = new Date().getHours(); if (h < 15 && !d.ckMorning) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="manha">☀️ Check-in</button>'; if (h >= 19 && !d.ckNight) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="noite">🌙 Fechar o dia</button>'; return ''; })()}
       ${(() => { const h = new Date().getHours(); const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const behind = (d.water || 0) * s.cup < s.waterGoal * exp * 0.7 && h >= 10; return `<button type="button" class="btn btn-sm${behind ? ' btn-primary' : ''}" data-lfs="water" title="${behind ? 'Você está atrás na água' : ''}">${behind ? '💧 Beber água' : '+1 💧'}</button>`; })()}
     </section>`;
