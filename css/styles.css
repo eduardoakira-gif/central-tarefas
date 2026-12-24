@@ -2097,3 +2097,14 @@ body[data-route="tasks"] #taskList.is-selecting { padding-bottom: 130px; }
 .lf-ring-sm { width: 44px; height: 44px; }
 .lf-ring-sm::before { inset: 5px; }
 .lf-ring-sm span { font-size: 11px; }
+/* v11.4 objetivos, lembrança */
+.lf-goalsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.lf-goalcard { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.lf-goalcard.is-done { opacity: 0.85; }
+.lf-gtitle { display: block; font-size: 16px; }
+.lf-goalform { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; align-items: end; }
+.lf-glog { display: flex; flex-direction: column; gap: 2px; }
+.lf-glog[open] { display: flex; }
+.lf-glog summary { cursor: pointer; }
+.lf-glog span { display: block; }
+.lf-memory { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px 16px; margin-top: 12px; cursor: pointer; color: var(--text); font-size: 14px; line-height: 1.5; border-color: color-mix(in srgb, #7C5CFF 35%, var(--border)); }

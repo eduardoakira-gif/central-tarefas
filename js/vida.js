@@ -170,6 +170,8 @@ const day = (date) => items().find((x) => x.type === 'day' && x.date === date) |
 const patchDay = (date, patch) => save(Object.assign({}, day(date), patch));
 const txs = () => items().filter((x) => x.type === 'tx' && x.date);
 const books = () => items().filter((x) => x.type === 'book');
+const goals = () => items().filter((x) => x.type === 'goal');
+const AREAS = [['corpo', '💪 Corpo'], ['mente', '🧠 Mente'], ['dinheiro', '💰 Dinheiro'], ['carreira', '🚀 Carreira'], ['relacoes', '❤️ Relações'], ['experiencias', '✈️ Experiências']];
 const habitsOf = (s) => (Array.isArray(s.habits) ? s.habits : []).filter((h) => h && h.id && !h.archived);
 const HABIT_IDEAS = [['💊', 'Vitaminas'], ['🚫🍬', 'Sem açúcar'], ['🇺🇸', 'Inglês 15 min'], ['🤸', 'Alongar'], ['📵', 'Sem celular na cama'], ['🧴', 'Skincare'], ['🙏', 'Oração'], ['🚶', '10 mil passos'], ['🍺', 'Sem álcool'], ['🧹', 'Organizar a casa']];
 /** Lançamento rápido: "uber 23,50", "recebi 1500 freela". */
@@ -228,7 +230,7 @@ function streak(test) {
 // -----------------------------------------------------------------------------
 // Render
 // -----------------------------------------------------------------------------
-const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metas', 'Metas e senha']];
+const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['objetivos', 'Objetivos'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metas', 'Metas e senha']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
@@ -256,7 +258,7 @@ export function renderLife() {
   const m = meta();
   if (!m) return setupScreen();
   const tabs = `<div class="lf-tabs" role="tablist">${TABS.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}</div>`;
-  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + body;
 }
 
@@ -399,6 +401,7 @@ function renderDiary() {
     <span class="lf-label">O que mais marcou o dia?</span>
     <div class="lf-chips">${TAGS.map((t) => `<button type="button" class="lf-chip" data-lf="tag" data-v="${esc(t)}" aria-pressed="${(d.tags || []).includes(t)}">${esc(t)}</button>`).join('')}</div>
   </section>
+  ${memoryCard()}
   <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
   ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span></button>`).join('')}</div>` : `<p class="muted">${q ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
 }
@@ -709,6 +712,59 @@ function renderBooks() {
   ${all.length ? '' : '<p class="muted">Cadastre o livro que está lendo: as páginas que você marcar em Hoje vão somando no progresso dele.</p>'}`;
 }
 
+function renderGoalsLong() {
+  const all = goals();
+  const open = all.filter((g) => !g.done).sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  const done = all.filter((g) => g.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const t = todayKey();
+  const fmtV = (g, v) => (g.kind === 'money' ? brl(v) : `${num(v)}${g.unit ? ' ' + esc(g.unit) : ''}`);
+  const card = (g) => {
+    const p = g.kind === 'check' ? (g.done ? 1 : 0) : g.target ? Math.min(1, (g.current || 0) / g.target) : 0;
+    let pace = '';
+    if (!g.done && g.deadline && g.kind !== 'check' && g.target) {
+      const daysLeft = Math.round((C.fromDateKey(g.deadline) - C.fromDateKey(t)) / 86400000);
+      const rest = g.target - (g.current || 0);
+      if (daysLeft < 0) pace = `<span class="lf-out">prazo passou há ${-daysLeft} dia${daysLeft === -1 ? '' : 's'}</span>`;
+      else if (rest > 0) { const months = Math.max(1, daysLeft / 30.4); pace = `faltam ${fmtV(g, rest)} em ${daysLeft} dias · <b>${fmtV(g, rest / (daysLeft > 60 ? months : Math.max(1, daysLeft / 7)))}/${daysLeft > 60 ? 'mês' : 'semana'}</b>`; }
+    } else if (!g.done && g.deadline) { const dl = Math.round((C.fromDateKey(g.deadline) - C.fromDateKey(t)) / 86400000); pace = dl >= 0 ? `${dl} dias até o prazo` : `<span class="lf-out">prazo passou</span>`; }
+    const area = (AREAS.find(([k]) => k === g.area) || [null, ''])[1];
+    return `<div class="card lf-goalcard${g.done ? ' is-done' : ''}">
+      <div class="lf-hrow"><div><span class="lf-label">${area}</span><strong class="lf-gtitle">${esc(g.title)}</strong></div><button type="button" class="icon-btn" data-lf="delgoal" data-v="${esc(g.id)}" aria-label="Apagar objetivo">×</button></div>
+      ${g.kind !== 'check' ? `<div class="lf-num">${fmtV(g, g.current || 0)} <small>/ ${fmtV(g, g.target || 0)} · ${Math.round(p * 100)}%</small></div>${bar(p, g.done ? 'is-green' : g.area === 'dinheiro' ? 'is-green' : 'is-blue')}` : ''}
+      ${pace || g.deadline ? `<p class="muted lf-small">${pace}${g.deadline ? ` · prazo ${C.fromDateKey(g.deadline).toLocaleDateString('pt-BR')}` : ''}</p>` : ''}
+      ${g.done ? `<p class="lf-in lf-small">✓ Conquistado em ${g.doneAt ? C.fromDateKey(g.doneAt).toLocaleDateString('pt-BR') : ''}</p>` : `<div class="lf-row">${g.kind !== 'check' ? `<input class="input lf-in-num" inputmode="decimal" placeholder="${g.kind === 'money' ? 'R$' : '+'}" data-lf-gadd="${esc(g.id)}"><button type="button" class="btn btn-sm" data-lf="gadd" data-v="${esc(g.id)}">${g.kind === 'money' ? 'Guardar' : 'Somar'}</button>` : ''}<button type="button" class="btn btn-sm btn-primary" data-lf="gdone" data-v="${esc(g.id)}">Conquistei 🎉</button></div>`}
+      ${(g.log || []).length ? `<details class="lf-glog"><summary class="muted lf-small">Histórico (${g.log.length})</summary>${g.log.slice(-8).reverse().map((l) => `<span class="lf-small">${C.fromDateKey(l.date).toLocaleDateString('pt-BR')}: ${l.v > 0 ? '+' : ''}${fmtV(g, l.v)}</span>`).join('')}</details>` : ''}
+    </div>`;
+  };
+  return `<p class="muted">Objetivos maiores que um dia: juntar dinheiro, correr uma prova, aprender algo, viajar. Registre o avanço e veja o ritmo necessário até o prazo.</p>
+  ${open.length ? `<div class="lf-goalsgrid">${open.map(card).join('')}</div>` : ''}
+  <form class="card lf-card" data-lf-form="goal">
+    <h3>Novo objetivo</h3>
+    <input class="input" name="title" placeholder="Ex.: Reserva de emergência, Correr 10 km, Viagem para o Japão" required maxlength="80" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences">
+    <div class="lf-goalform">
+      <select class="input" name="area">${AREAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+      <select class="input" name="kind"><option value="money">Valor em R$</option><option value="num">Número (km, kg, aulas…)</option><option value="check">Sim/não</option></select>
+      <input class="input" name="target" inputmode="decimal" placeholder="Meta (ex.: 10.000)">
+      <input class="input" name="unit" placeholder="Unidade (ex.: km)" maxlength="12">
+      <label class="lf-goal"><span>Prazo</span><input class="input" type="date" name="deadline"></label>
+    </div>
+    <button class="btn btn-primary" type="submit">Criar objetivo</button>
+  </form>
+  ${done.length ? `<h3 class="lf-h">🏆 Conquistados <span class="muted">${done.length}</span></h3><div class="lf-goalsgrid">${done.map(card).join('')}</div>` : ''}`;
+}
+
+function memoryCard() {
+  const map = new Map(days().map((d) => [d.date, d]));
+  for (const [n, label] of [[365, 'Há 1 ano'], [180, 'Há 6 meses'], [90, 'Há 3 meses'], [30, 'Há 1 mês'], [7, 'Há 1 semana']]) {
+    const d = map.get(addDays(V.date, -n));
+    if (d && (d.journal || d.win || (d.grat || []).some(Boolean))) {
+      const txt = d.journal || d.win || (d.grat || []).filter(Boolean).join(' · ');
+      return `<button type="button" class="card lf-memory" data-lf="goto" data-v="${d.date}"><span class="lf-label">🕰️ ${label} você escreveu</span><span>${d.mood ? MOODS[d.mood - 1] + ' ' : ''}${esc(txt.slice(0, 220))}${txt.length > 220 ? '…' : ''}</span></button>`;
+    }
+  }
+  return '';
+}
+
 function renderGoals() {
   const s = settings();
   const field = (k, label, unit, step = 1) => `<label class="lf-goal"><span>${label}</span><span class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-goal="${k}" value="${s[k] != null ? esc(String(s[k]).replace('.', ',')) : ''}" data-step="${step}"> <small>${unit}</small></span></label>`;
@@ -735,7 +791,8 @@ function renderGoals() {
   </section>
   <section class="card lf-card">
     <h3>📦 Seus dados</h3>
-    <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button></div>
+    <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button><button type="button" class="btn btn-sm" data-lf="backup">Backup completo (JSON)</button><label class="btn btn-sm">Restaurar backup<input type="file" accept="application/json,.json" data-lf-restore hidden></label></div>
+    <p class="muted lf-small">O backup sai legível (sem criptografia): guarde num lugar seguro.</p>
   </section>`;
 }
 
@@ -996,6 +1053,28 @@ export function initLife(helpers) {
       const txt = `Minha semana (${C.fromDateKey(mon).toLocaleDateString('pt-BR')})\n${st}${w.good ? '\n\nFoi bem: ' + w.good : ''}${w.better ? '\nMelhorar: ' + w.better : ''}${w.focus ? '\nFoco: ' + w.focus : ''}`;
       return H.copy(txt, 'Resumo da semana copiado.');
     }
+    const gl = goals().find((x) => x.id === v);
+    if (a === 'gadd' && gl) {
+      const inp = document.querySelector(`[data-lf-gadd="${CSS.escape(v)}"]`);
+      const n = parseNum(inp && inp.value);
+      if (!n) return H.toast('Digite quanto somar.');
+      const cur = Math.round(((gl.current || 0) + n) * 100) / 100;
+      const log = (gl.log || []).concat({ date: todayKey(), v: n }).slice(-200);
+      const hit = gl.target && cur >= gl.target && (gl.current || 0) < gl.target;
+      await save(Object.assign({}, gl, { current: cur, log }));
+      if (gl.kind === 'money' && n > 0 && (await H.confirmDialog({ title: 'Lançar nas finanças também?', message: `Registrar ${brl(n)} como saída em Investimento (“${gl.title}”) no mês atual.`, confirmLabel: 'Lançar', danger: false }))) await save({ id: 'tx-' + uid(), type: 'tx', date: todayKey(), amount: Math.abs(n), kind: 'out', cat: 'Investimento', desc: gl.title, goalId: gl.id });
+      H.toast(hit ? `🎉 Meta atingida: ${gl.title}!` : `+${gl.kind === 'money' ? brl(n) : num(n)} em ${gl.title}`);
+      return;
+    }
+    if (a === 'gdone' && gl) { await save(Object.assign({}, gl, { done: true, doneAt: todayKey() })); H.toast(`🏆 Objetivo conquistado: ${gl.title}!`); return; }
+    if (a === 'delgoal' && gl) { if (await H.confirmDialog({ title: `Apagar “${gl.title}”?`, message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(gl.id); return; }
+    if (a === 'backup') {
+      const data = { app: 'central-vida', version: 1, exportedAt: new Date().toISOString(), items: items().filter((x) => x.type !== 'ilegivel') };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+      const el = document.createElement('a'); el.href = url; el.download = `vida-pessoal-backup-${todayKey()}.json`; document.body.appendChild(el); el.click(); el.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      return;
+    }
     if (a === 'deltx') { if (await H.confirmDialog({ title: 'Apagar este lançamento?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(v); return; }
   });
   document.addEventListener('change', async (e) => {
@@ -1007,6 +1086,21 @@ export function initLife(helpers) {
       return H.toast(el.checked ? 'Vou pedir a senha a cada abertura do app.' : 'Este aparelho fica desbloqueado.');
     }
     if (locked()) return;
+    if (el.matches('[data-lf-restore]')) {
+      const file = el.files && el.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || data.app !== 'central-vida' || !Array.isArray(data.items)) throw new Error();
+        const have = new Set(items().map((x) => x.id));
+        const novos = data.items.filter((x) => x && x.id && x.type && !have.has(x.id));
+        if (!(await H.confirmDialog({ title: `Restaurar ${novos.length} itens?`, message: 'Só entram os itens que não existem aqui. Nada é apagado.', confirmLabel: 'Restaurar', danger: false }))) return;
+        for (const it of novos) await save(it);
+        H.toast(`${novos.length} itens restaurados.`);
+      } catch { H.toast('Arquivo de backup inválido.'); }
+      el.value = '';
+      return;
+    }
     if (el.matches('[data-lf-field]')) {
       const f = el.dataset.lfField;
       let val = el.value;
@@ -1092,6 +1186,17 @@ export function initLife(helpers) {
       const s = settings();
       const dd = Math.max(1, Math.min(31, Math.round(parseNum(f.day.value) || 1)));
       await saveSettings({ fixed: (s.fixed || []).concat({ id: 'fx' + uid().slice(0, 8), desc: f.desc.value.trim().slice(0, 60), amount: Math.round(amount * 100) / 100, day: dd, cat: f.cat.value }) });
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
+    }
+    if (kind === 'goal') {
+      const title = f.title.value.trim();
+      if (!title) return;
+      const k = f.kind.value;
+      const target = parseNum(f.target.value);
+      if (k !== 'check' && !(target > 0)) return H.toast('Defina a meta (um número).');
+      await save({ id: 'gl-' + uid(), type: 'goal', title: title.slice(0, 80), area: f.area.value, kind: k, target: k === 'check' ? null : target, current: 0, unit: k === 'num' ? f.unit.value.trim().slice(0, 12) : '', deadline: /^\d{4}-\d{2}-\d{2}$/.test(f.deadline.value) ? f.deadline.value : null, log: [] });
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
       return rerender();
