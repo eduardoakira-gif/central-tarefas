@@ -2051,3 +2051,33 @@ body[data-route="tasks"] #taskList.is-selecting { padding-bottom: 130px; }
   .lf-bookform [name="title"], .lf-bookform .btn { grid-column: 1 / -1; }
   .lf-hgrid { gap: 2px; }
 }
+/* v11.2 orçamento, contas fixas, semana, ano em pixels */
+.lf-hrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lf-catrow b small { font-weight: 500; }
+.lf-budget-total { font-weight: 700; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.lf-fixed { display: grid; grid-template-columns: 52px 1fr auto auto auto; gap: 10px; align-items: center; font-size: 14px; padding: 4px 0; }
+.lf-fixed.is-paid { opacity: 0.7; }
+.lf-fixed-day { font-size: 12px; color: var(--muted); font-weight: 600; }
+.lf-fixedform { display: grid; grid-template-columns: 2fr 1fr 64px 1.2fr auto; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.lf-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+.lf-wday { --p: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; color: var(--text-2); font-size: 12px; font-weight: 600; }
+.lf-wday.is-today { border-color: var(--text); }
+.lf-wday i { width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-2) 0); -webkit-mask: radial-gradient(circle, transparent 9px, #000 10px); mask: radial-gradient(circle, transparent 9px, #000 10px); }
+.lf-wday b { font-size: 16px; }
+.lf-ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.lf-pixels { display: grid; grid-template-columns: 30px 1fr; gap: 3px 8px; align-items: center; font-size: 11px; color: var(--muted); }
+.lf-pixels div { display: grid; grid-template-columns: repeat(31, 1fr); gap: 2px; }
+.lf-pixels i { aspect-ratio: 1; border-radius: 2px; background: var(--surface-2); }
+.lf-pixels i.x { background: transparent; }
+.lf-legend { display: flex; gap: 12px; font-size: 13px; flex-wrap: wrap; }
+.lf-legend span { display: inline-flex; gap: 4px; align-items: center; }
+.lf-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+@media (max-width: 720px) {
+  .lf-fixed { grid-template-columns: 44px 1fr auto auto; }
+  .lf-fixed b { grid-column: 2; grid-row: 2; font-size: 13px; }
+  .lf-fixedform { grid-template-columns: 1fr 1fr; }
+  .lf-fixedform [name="desc"], .lf-fixedform .btn { grid-column: 1 / -1; }
+  .lf-week { gap: 4px; }
+  .lf-wday { padding: 8px 2px; }
+  .lf-wday i { width: 24px; height: 24px; }
+}
