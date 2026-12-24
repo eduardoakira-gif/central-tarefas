@@ -216,6 +216,53 @@ function dayScore(d, s) {
   checks.push(d.journal || (d.grat || []).some(Boolean) ? 1 : 0);
   return checks.reduce((a, b) => a + Math.min(1, b), 0) / checks.length;
 }
+/** XP: nota de cada dia + livros, objetivos e hábitos. */
+function xpInfo() {
+  const s = settings();
+  const ds = days();
+  let xp = 0;
+  ds.forEach((d) => { xp += Math.round(dayScore(d, s) * 100); if (d.journal) xp += 10; if (d.ckMorning) xp += 5; if (d.ckNight) xp += 5; xp += Object.keys(d.habits || {}).length * 5; });
+  xp += books().filter((b) => b.status === 'lido').length * 150;
+  xp += goals().filter((g) => g.done).length * 300;
+  xp += txs().length * 2;
+  const level = Math.floor(Math.sqrt(xp / 150)) + 1;
+  const base = Math.pow(level - 1, 2) * 150, next = Math.pow(level, 2) * 150;
+  return { xp, level, pct: (xp - base) / (next - base), toNext: next - xp };
+}
+const LEVELS = ['Começando', 'Aquecendo', 'Constante', 'Focado', 'Disciplinado', 'Inabalável', 'Mestre de si', 'Lenda'];
+function achievements() {
+  const s = settings();
+  const ds = days();
+  const best = (test) => { const set = new Set(ds.filter(test).map((d) => d.date)); let b = 0, cur = 0, prev = null; [...set].sort().forEach((k) => { cur = prev && addDays(prev, 1) === k ? cur + 1 : 1; b = Math.max(b, cur); prev = k; }); return b; };
+  const water = best((d) => (d.water || 0) * s.cup >= s.waterGoal);
+  const jour = best((d) => !!d.journal);
+  const med = best((d) => (d.medMin || 0) >= s.medGoal);
+  const medTotal = ds.reduce((a, d) => a + (d.medMin || 0), 0);
+  const pages = ds.reduce((a, d) => a + (d.readPages || 0), 0);
+  const read = books().filter((b) => b.status === 'lido').length;
+  const full = ds.filter((d) => dayScore(d, s) >= 1).length;
+  const ck = ds.filter((d) => d.ckMorning && d.ckNight).length;
+  const txn = txs().length;
+  const gdone = goals().filter((g) => g.done).length;
+  const hbest = Math.max(0, ...habitsOf(s).map((h) => best((d) => !!(d.habits || {})[h.id])));
+  return [
+    ['💧', 'Hidratado', '7 dias seguidos na meta de água', water >= 7, `${Math.min(water, 7)}/7`],
+    ['🌊', 'Oceano', '30 dias seguidos na meta de água', water >= 30, `${Math.min(water, 30)}/30`],
+    ['✍️', 'Escritor', '7 dias seguidos de diário', jour >= 7, `${Math.min(jour, 7)}/7`],
+    ['📔', 'Memorialista', '30 dias seguidos de diário', jour >= 30, `${Math.min(jour, 30)}/30`],
+    ['🧘', 'Mente calma', '7 dias seguidos de meditação', med >= 7, `${Math.min(med, 7)}/7`],
+    ['🕉️', '1.000 minutos', '1.000 min de meditação no total', medTotal >= 1000, `${Math.min(medTotal, 1000)}/1000`],
+    ['📖', 'Leitor', '500 páginas lidas', pages >= 500, `${Math.min(pages, 500)}/500`],
+    ['📚', 'Estante', '5 livros terminados', read >= 5, `${Math.min(read, 5)}/5`],
+    ['🔥', 'Dia perfeito', '1 dia com 100% das metas', full >= 1, `${Math.min(full, 1)}/1`],
+    ['🏅', 'Semana de ouro', '7 dias com 100% das metas', full >= 7, `${Math.min(full, 7)}/7`],
+    ['☀️', 'Ritual', '10 dias com check-in de manhã e de noite', ck >= 10, `${Math.min(ck, 10)}/10`],
+    ['💰', 'No controle', '50 lançamentos nas finanças', txn >= 50, `${Math.min(txn, 50)}/50`],
+    ['🎯', 'Conquistador', 'Primeiro objetivo conquistado', gdone >= 1, `${Math.min(gdone, 1)}/1`],
+    ['⛓️', 'Inquebrável', '21 dias seguidos num hábito', hbest >= 21, `${Math.min(hbest, 21)}/21`],
+  ];
+}
+
 function lastWeight(before) {
   return days().filter((d) => d.weight && d.date < before).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 }
@@ -327,6 +374,7 @@ function renderToday() {
     <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
     <div><strong>${sc >= 1 ? 'Dia completo! 🔥' : sc >= 0.66 ? 'Dia forte, falta pouco' : sc > 0 ? 'Bora completar o dia' : 'Comece pelo copo d’água'}</strong>
     <p class="muted">Metas do dia: água, sono, meditação, leitura, movimento e diário.</p>
+    ${(() => { const x = xpInfo(); return `<p class="lf-level" title="${x.xp} XP">⭐ Nível ${x.level} · ${LEVELS[Math.min(LEVELS.length - 1, Math.floor((x.level - 1) / 2))]} <span class="lf-xpbar"><i style="width:${Math.round(x.pct * 100)}%"></i></span> <small class="muted">${x.toNext} XP para o próximo</small></p>`; })()}
     <p class="lf-streaks">💧 ${streak((x) => (x.water || 0) * s.cup >= s.waterGoal)}d · 🧘 ${streak((x) => (x.medMin || 0) >= s.medGoal)}d · 📖 ${streak((x) => (x.readPages || 0) >= s.readGoal)}d · ✍️ ${streak((x) => !!x.journal)}d</p></div>
   </div>
   <div class="lf-grid">
@@ -339,6 +387,7 @@ function renderToday() {
     <section class="card lf-card" data-card="sono">
       <h3>😴 Sono</h3>
       <div class="lf-row lf-times"><label>Dormi <input class="input" type="time" data-lf-field="sleepStart" value="${esc(d.sleepStart || '')}"></label><label>Acordei <input class="input" type="time" data-lf-field="sleepEnd" value="${esc(d.sleepEnd || '')}"></label></div>
+      ${V.date === todayKey() ? `<div class="lf-row">${!d.sleepEnd ? '<button type="button" class="btn btn-sm" data-lf="stamp" data-v="wake">☀️ Acordei agora</button>' : ''}<button type="button" class="btn btn-sm" data-lf="stamp" data-v="bed">🌙 Vou dormir agora</button></div>` : ''}
       <div class="lf-num">${hm(sl)} <small>/ ${s.sleepGoal}h</small></div>
       ${bar((sl || 0) / s.sleepGoal, 'is-violet')}
       <span class="lf-label">Qualidade</span>${dots('sleepQ', d.sleepQ, ['1', '2', '3', '4', '5'])}
@@ -715,6 +764,7 @@ function renderProgress() {
     <section class="card lf-card"><h3>😴 Sono (h)</h3>${svgBars(sleep, { goal: s.sleepGoal, color: '#7C5CFF' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${s.sleepGoal}h</span><span>hoje</span></div></section>
     <section class="card lf-card"><h3>💧 Água (L)</h3>${svgBars(water, { goal: s.waterGoal / 1000, color: 'var(--blue)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${num(s.waterGoal / 1000)} L</span><span>hoje</span></div></section>
     <section class="card lf-card"><h3>🔥 Metas do dia (%)</h3>${svgBars(score, { goal: 100, color: 'var(--green)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span></span><span>hoje</span></div></section>
+    ${(() => { const a = achievements(); const got = a.filter((x) => x[3]).length; return `<section class="card lf-card lf-wide"><h3>🏆 Conquistas <span class="muted">${got}/${a.length}</span></h3><div class="lf-badges">${a.map(([e, n, dsc, ok, prog]) => `<div class="lf-badge${ok ? ' is-on' : ''}" title="${esc(dsc)}"><span>${e}</span><b>${esc(n)}</b><small>${ok ? '✓ ' + esc(dsc) : esc(prog)}</small></div>`).join('')}</div></section>`; })()}
     ${yearPixels()}
     <section class="card lf-card lf-wide"><h3>🙂 Humor</h3><div class="lf-moodline">${mood.map((p) => `<span title="${esc(dayLabel(p.k))}" class="${p.v ? '' : 'is-empty'}">${p.v ? MOODS[p.v - 1] : '·'}</span>`).join('')}</div></section>
   </div>`;
@@ -1087,6 +1137,16 @@ function rerender() {
   renderLifeInto(V.el);
 }
 /** Redesenha sem roubar o foco de quem está digitando. */
+let badgeSeen = null;
+function checkBadges() {
+  try {
+    const got = achievements().filter((x) => x[3]).map((x) => x[1]);
+    const key = 'ct-life-badges:' + Sync.id;
+    if (badgeSeen == null) { badgeSeen = JSON.parse(localStorage.getItem(key) || 'null'); if (!badgeSeen) { badgeSeen = got; localStorage.setItem(key, JSON.stringify(got)); return; } }
+    const fresh = got.filter((n) => !badgeSeen.includes(n));
+    if (fresh.length) { badgeSeen = got; localStorage.setItem(key, JSON.stringify(got)); H.toast(`🏆 Conquista desbloqueada: ${fresh.join(', ')}!`); }
+  } catch {}
+}
 export function renderLifeInto(el) {
   V.el = el;
   const a = document.activeElement;
@@ -1096,6 +1156,7 @@ export function renderLifeInto(el) {
   }
   V.pending = false;
   el.innerHTML = renderLife();
+  if (meta() && !locked()) checkBadges();
 }
 
 function csvDiary() {
@@ -1281,6 +1342,14 @@ export function initLife(helpers) {
       return;
     }
     if (a === 'jar') { V.jar++; return rerender(); }
+    if (a === 'stamp') {
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (v === 'wake') { await patchDay(todayKey(), { sleepEnd: hhmm }); return H.toast(`☀️ Bom dia! Acordou às ${hhmm}.`); }
+      const target = now.getHours() >= 12 ? addDays(todayKey(), 1) : todayKey(); // a noite conta no dia em que você acorda
+      await save(Object.assign({}, day(target), { sleepStart: hhmm }));
+      return H.toast(`🌙 Boa noite! Dormiu às ${hhmm}. Amanhã é só tocar em “Acordei agora”.`);
+    }
     if (a === 'edittx') { V.editTx = v || null; return rerender(); }
     if (a === 'editkind') { const t = txs().find((x) => x.id === V.editTx); if (t && t.kind !== (v === 'in' ? 'in' : 'out')) await save(Object.assign({}, t, { kind: v, cat: CATS[v === 'in' ? 'in' : 'out'][0] })); return; }
     if (a === 'custom') { V.custom = !V.custom; return rerender(); }
