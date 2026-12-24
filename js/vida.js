@@ -311,7 +311,13 @@ function renderToday() {
   const delta = d.weight && lw ? Math.round((d.weight - lw.weight) * 10) / 10 : null;
   const bmi = d.weight && s.height ? d.weight / Math.pow(s.height / 100, 2) : null;
   const meals = d.meals || {};
+  const hr = new Date().getHours();
+  const isToday = V.date === todayKey();
+  const ck = `<div class="lf-ckrow">${!isToday || hr < 15 ? `<button type="button" class="btn${d.ckMorning ? '' : ' btn-primary'}" data-lf="checkin" data-v="manha">☀️ Check-in da manhã${d.ckMorning ? ' ✓' : ''}</button>` : ''}${!isToday || hr >= 15 ? `<button type="button" class="btn${d.ckNight ? '' : ' btn-primary'}" data-lf="checkin" data-v="noite">🌙 Check-in da noite${d.ckNight ? ' ✓' : ''}</button>` : ''}</div>`;
+  const yIntent = (day(addDays(V.date, -1)) || {}).intent;
   return `${dateNav()}
+  ${ck}
+  ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
   <div class="lf-score card">
     <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
     <div><strong>${sc >= 1 ? 'Dia completo! 🔥' : sc >= 0.66 ? 'Dia forte, falta pouco' : sc > 0 ? 'Bora completar o dia' : 'Comece pelo copo d’água'}</strong>
@@ -443,6 +449,15 @@ function renderFin() {
     <button class="btn btn-primary" type="submit">Adicionar</button>
   </form>
   ${cats.length ? `<section class="card lf-card"><h3>Para onde foi o dinheiro</h3>${cats.map(([c, v]) => `<div class="lf-catrow"><span>${esc(c)}</span><div class="lf-bar is-red"><i style="width:${Math.round((v / max) * 100)}%"></i></div><b>${brl(v)}</b><small class="muted">${out ? Math.round((v / out) * 100) : 0}%</small></div>`).join('')}</section>` : ''}
+  ${(() => {
+    const months = Array.from({ length: 6 }, (_, i) => addMonths(ym, i - 5));
+    const all = txs();
+    const data = months.map((m) => { const l = all.filter((t) => monthOf(t.date) === m); return { m, i: l.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0), o: l.filter((t) => t.kind !== 'in').reduce((a, t) => a + t.amount, 0) }; });
+    if (data.filter((x) => x.i || x.o).length < 2) return '';
+    const hi = Math.max(...data.map((x) => Math.max(x.i, x.o)), 1);
+    return `<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
+  })()}
+  ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
   ${renderBudget(ym, byCat)}
   ${renderFixed(ym, list)}
   ${groups.length ? groups.map((g) => `<div class="lf-txday"><span class="lf-label">${esc(dayLabel(g.date))} · ${C.fromDateKey(g.date).toLocaleDateString('pt-BR')}</span>${g.items.map((t) => `<div class="card lf-tx"><span class="lf-tx-cat">${esc(t.cat || '')}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><button type="button" class="icon-btn" data-lf="deltx" data-v="${esc(t.id)}" aria-label="Apagar lançamento">×</button></div>`).join('')}</div>`).join('') : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
@@ -559,7 +574,7 @@ function yearPixels() {
   return `<section class="card lf-card lf-wide"><h3>🟩 Seu ano em humor (${y})</h3><div class="lf-pixels">${rows}</div><div class="lf-legend">${MOODS.map((e, i) => `<span><i style="background:${cols[i]}"></i>${e}</span>`).join('')}</div></section>`;
 }
 
-function svgLine(points, { goal = null, color = 'var(--blue)', fmt = (v) => num(v) } = {}) {
+function svgLine(points, { goal = null, color = 'var(--blue)', fmt = (v) => num(v), smooth = false } = {}) {
   const vals = points.filter((p) => p.v != null);
   if (vals.length < 2) return '<p class="muted lf-small">Registre pelo menos 2 dias para ver o gráfico.</p>';
   const W = 320, Hh = 110, P = 8;
@@ -569,10 +584,16 @@ function svgLine(points, { goal = null, color = 'var(--blue)', fmt = (v) => num(
   const y = (v) => Hh - P - ((v - lo) / (hi - lo)) * (Hh - 2 * P);
   const path = points.map((p, i) => (p.v == null ? null : [x(i), y(p.v)])).filter(Boolean).map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
   const last = vals[vals.length - 1];
-  return `<svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Gráfico">
+  let ma = '';
+  if (smooth && vals.length >= 5) {
+    const pts = [];
+    points.forEach((p, i) => { const win = points.slice(Math.max(0, i - 6), i + 1).map((q) => q.v).filter((v) => v != null); if (p.v != null && win.length) pts.push([x(i), y(win.reduce((a, b) => a + b, 0) / win.length)]); });
+    ma = `<path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="1 0" opacity="0.9" vector-effect="non-scaling-stroke"/>`;
+  }
+  return `<svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Gráfico">${ma}
     ${goal != null ? `<line x1="${P}" x2="${W - P}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--muted)" stroke-dasharray="4 4" stroke-width="1"/>` : ''}
     <path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-  </svg><div class="lf-chart-foot"><span>${fmt(vals[0].v)}</span><span>${goal != null ? 'meta ' + fmt(goal) : ''}</span><b>${fmt(last.v)}</b></div>`;
+  </svg><div class="lf-chart-foot"><span>${fmt(vals[0].v)}</span><span>${goal != null ? 'meta ' + fmt(goal) : ''}${ma ? ' · <span style="color:var(--orange)">média 7 dias</span>' : ''}</span><b>${fmt(last.v)}</b></div>`;
 }
 function svgBars(points, { goal = null, color = 'var(--blue)' } = {}) {
   const vals = points.map((p) => p.v || 0);
@@ -644,7 +665,7 @@ function renderProgress() {
     <div class="card stat"><span class="stat-label">Gastos no período</span><span class="stat-num">${brl(spent)}</span></div>
   </div>
   <div class="lf-grid">
-    <section class="card lf-card"><h3>⚖️ Peso (kg)</h3>${svgLine(weight, { goal: s.weightGoal, color: 'var(--blue)', fmt: (v) => num(v) })}</section>
+    <section class="card lf-card"><h3>⚖️ Peso (kg)</h3>${svgLine(weight, { goal: s.weightGoal, color: 'var(--blue)', fmt: (v) => num(v), smooth: true })}</section>
     <section class="card lf-card"><h3>😴 Sono (h)</h3>${svgBars(sleep, { goal: s.sleepGoal, color: '#7C5CFF' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${s.sleepGoal}h</span><span>hoje</span></div></section>
     <section class="card lf-card"><h3>💧 Água (L)</h3>${svgBars(water, { goal: s.waterGoal / 1000, color: 'var(--blue)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${num(s.waterGoal / 1000)} L</span><span>hoje</span></div></section>
     <section class="card lf-card"><h3>🔥 Metas do dia (%)</h3>${svgBars(score, { goal: 100, color: 'var(--green)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span></span><span>hoje</span></div></section>
@@ -794,6 +815,97 @@ function renderGoals() {
     <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button><button type="button" class="btn btn-sm" data-lf="backup">Backup completo (JSON)</button><label class="btn btn-sm">Restaurar backup<input type="file" accept="application/json,.json" data-lf-restore hidden></label></div>
     <p class="muted lf-small">O backup sai legível (sem criptografia): guarde num lugar seguro.</p>
   </section>`;
+}
+
+// -----------------------------------------------------------------------------
+// Check-in guiado (manhã e noite)
+// -----------------------------------------------------------------------------
+const CK = { kind: null, step: 0, date: null, draft: {} };
+function ckSteps(kind) {
+  return kind === 'manha'
+    ? [['sleep', '😴 Como foi a noite?'], ['mood', '🙂 Como você está agora?'], ['weight', '⚖️ Peso de hoje (opcional)'], ['focus', '🎯 Prioridade pessoal de hoje']]
+    : [['moodday', '🙂 Como foi o dia?'], ['grat', '🙏 3 coisas boas de hoje'], ['win', '🏆 Vitória e aprendizado'], ['intent', '🌙 Amanhã'], ['habits', '✅ Fechando o dia']];
+}
+function ckBody() {
+  const s = settings();
+  const d = Object.assign({}, day(CK.date), CK.draft);
+  const steps = ckSteps(CK.kind);
+  const [id, title] = steps[CK.step];
+  const last = days().filter((x) => x.date < CK.date && x.sleepStart).sort((a, b) => b.date.localeCompare(a.date))[0] || {};
+  let body = '';
+  if (id === 'sleep') body = `<div class="lf-row lf-times"><label>Dormi <input class="input" type="time" data-ck="sleepStart" value="${esc(d.sleepStart || last.sleepStart || '23:30')}"></label><label>Acordei <input class="input" type="time" data-ck="sleepEnd" value="${esc(d.sleepEnd || last.sleepEnd || '07:30')}"></label></div><span class="lf-label">Qualidade do sono</span>${ckDots('sleepQ', d.sleepQ, ['😫', '😕', '😐', '🙂', '😴'])}`;
+  if (id === 'mood' || id === 'moodday') body = `<span class="lf-label">Humor</span>${ckDots('mood', d.mood, MOODS)}<span class="lf-label">Energia</span>${ckDots('energy', d.energy, ENERGY)}${id === 'moodday' ? `<span class="lf-label">O que mais marcou?</span><div class="lf-chips">${TAGS.map((t) => `<button type="button" class="lf-chip" data-ckt="${esc(t)}" aria-pressed="${(d.tags || []).includes(t)}">${esc(t)}</button>`).join('')}</div>` : ''}`;
+  if (id === 'weight') { const lw = lastWeight(CK.date); body = `<div class="lf-row"><input class="input lf-in-num lf-big-in" type="text" inputmode="decimal" data-ck="weight" data-num="1" value="${d.weight ? esc(String(d.weight).replace('.', ',')) : ''}" placeholder="${lw ? esc(String(lw.weight).replace('.', ',')) : '0,0'}"> <span>kg</span></div><p class="muted lf-small">${lw ? `Último: ${num(lw.weight)} kg em ${C.fromDateKey(lw.date).toLocaleDateString('pt-BR')}.` : ''} Pode pular se não se pesou.</p>`; }
+  if (id === 'focus') { const yi = day(addDays(CK.date, -1)).intent; body = `${yi ? `<p class="muted">Ontem você se propôs: <b>${esc(yi)}</b></p>` : ''}<input class="input" data-ck="focus" value="${esc(d.focus || yi || '')}" placeholder="Ex.: treinar no almoço, ligar para minha mãe, dormir antes da meia-noite" autocorrect="on" spellcheck="true" autocapitalize="sentences"><p class="muted lf-small">Uma coisa só, que faça o dia valer a pena fora do trabalho.</p>`; }
+  if (id === 'grat') body = `<p class="muted lf-small lf-prompt-mini">${esc(promptOf(CK.date))}</p>${[0, 1, 2].map((i) => `<input class="input" data-ckg="${i}" value="${esc((d.grat || [])[i] || '')}" placeholder="${i + 1}." autocorrect="on" spellcheck="true" autocapitalize="sentences">`).join('')}`;
+  if (id === 'win') body = `<label><span class="lf-label">🏆 Vitória do dia</span><input class="input" data-ck="win" value="${esc(d.win || '')}" autocorrect="on" spellcheck="true" autocapitalize="sentences"></label><label><span class="lf-label">💡 O que aprendi</span><input class="input" data-ck="lesson" value="${esc(d.lesson || '')}" autocorrect="on" spellcheck="true" autocapitalize="sentences"></label><label><span class="lf-label">✍️ Algo mais sobre o dia? (vai para o diário)</span><textarea class="input" rows="3" data-ck="journalAdd" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea></label>`;
+  if (id === 'intent') body = `<label><span class="lf-label">Intenção para amanhã</span><input class="input" data-ck="intent" value="${esc(d.intent || '')}" placeholder="O que vai fazer amanhã ser bom?" autocorrect="on" spellcheck="true" autocapitalize="sentences"></label>`;
+  if (id === 'habits') {
+    const hs = habitsOf(s);
+    const waterMl = (d.water || 0) * s.cup;
+    body = `<div class="lf-cksum">
+      <span>💧 ${num(waterMl / 1000, 2)} L de ${num(s.waterGoal / 1000, 1)} L</span><span>🧘 ${d.medMin || 0} de ${s.medGoal} min</span><span>📖 ${d.readPages || 0} de ${s.readGoal} págs</span><span>🏃 ${d.exMin || 0} de ${s.exGoal} min</span></div>
+      ${hs.length ? `<span class="lf-label">Hábitos de hoje</span><div class="lf-habits">${hs.map((h) => `<button type="button" class="lf-habit" data-ckh="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}</button>`).join('')}</div>` : ''}
+      <p class="muted lf-small">Esqueceu de anotar algo? Ajuste no Hoje depois.</p>`;
+  }
+  return `<div class="lf-ckhead"><span class="muted">${CK.kind === 'manha' ? '☀️ Check-in da manhã' : '🌙 Check-in da noite'} · ${CK.step + 1}/${steps.length}</span><div class="lf-ckprog">${steps.map((_, i) => `<i class="${i <= CK.step ? 'on' : ''}"></i>`).join('')}</div></div>
+    <h2 class="lf-cktitle">${title}</h2>
+    <div class="lf-ckbody">${body}</div>
+    <div class="lf-row lf-ckfoot">${CK.step ? '<button type="button" class="btn" data-ckn="back">Voltar</button>' : '<button type="button" class="btn btn-ghost" data-ckn="close">Agora não</button>'}<span style="flex:1"></span>${id === 'weight' ? '<button type="button" class="btn btn-ghost" data-ckn="next">Pular</button>' : ''}<button type="button" class="btn btn-primary" data-ckn="next">${CK.step === steps.length - 1 ? 'Concluir ✓' : 'Próximo'}</button></div>`;
+}
+const ckDots = (f, val, set) => `<div class="lf-dots lf-dots-lg">${set.map((e, i) => `<button type="button" data-ckd="${f}" data-v="${i + 1}" aria-pressed="${val === i + 1}">${e}</button>`).join('')}</div>`;
+function ckCollect(dlg) {
+  dlg.querySelectorAll('[data-ck]').forEach((el) => {
+    let v = el.value.trim();
+    if (el.dataset.num) { v = parseNum(v); if (v != null && (v < 20 || v > 400)) v = null; }
+    CK.draft[el.dataset.ck] = v === '' ? null : v;
+  });
+  const g = dlg.querySelectorAll('[data-ckg]');
+  if (g.length) CK.draft.grat = [...g].map((el) => el.value.trim());
+}
+async function ckFinish() {
+  const d = day(CK.date);
+  const patch = Object.assign({}, CK.draft);
+  if (patch.journalAdd) { patch.journal = (d.journal ? d.journal.trim() + '\n\n' : '') + patch.journalAdd; }
+  delete patch.journalAdd;
+  if (patch.weight == null) delete patch.weight;
+  patch[CK.kind === 'manha' ? 'ckMorning' : 'ckNight'] = true;
+  await patchDay(CK.date, patch);
+  const sc = Math.round(dayScore(Object.assign({}, d, patch), settings()) * 100);
+  H.toast(CK.kind === 'manha' ? '☀️ Check-in feito. Bom dia!' : `🌙 Dia fechado com ${sc}% das metas. Boa noite!`);
+}
+function openCheckin(kind, date) {
+  let dlg = document.getElementById('lfCheck');
+  if (!dlg) {
+    document.body.insertAdjacentHTML('beforeend', '<dialog id="lfCheck" class="dialog lf-check-dlg" aria-label="Check-in"><div id="lfCheckBody"></div></dialog>');
+    dlg = document.getElementById('lfCheck');
+    dlg.addEventListener('click', async (e) => {
+      const n = e.target.closest('[data-ckn]');
+      const dd = e.target.closest('[data-ckd]');
+      const tg = e.target.closest('[data-ckt]');
+      const hb = e.target.closest('[data-ckh]');
+      const cur = Object.assign({}, day(CK.date), CK.draft);
+      if (dd) { ckCollect(dlg); const f = dd.dataset.ckd; const v = Number(dd.dataset.v); CK.draft[f] = cur[f] === v ? null : v; return ckRender(); }
+      if (tg) { ckCollect(dlg); const t = (cur.tags || []).slice(); const i = t.indexOf(tg.dataset.ckt); if (i >= 0) t.splice(i, 1); else t.push(tg.dataset.ckt); CK.draft.tags = t; return ckRender(); }
+      if (hb) { const h = Object.assign({}, cur.habits || {}); if (h[hb.dataset.ckh]) delete h[hb.dataset.ckh]; else h[hb.dataset.ckh] = true; CK.draft.habits = h; return ckRender(); }
+      if (!n) return;
+      ckCollect(dlg);
+      if (n.dataset.ckn === 'close') return dlg.close();
+      if (n.dataset.ckn === 'back') { CK.step = Math.max(0, CK.step - 1); return ckRender(); }
+      if (CK.step < ckSteps(CK.kind).length - 1) { CK.step++; return ckRender(); }
+      dlg.close();
+      await ckFinish();
+    });
+  }
+  CK.kind = kind; CK.step = 0; CK.date = date || todayKey(); CK.draft = {};
+  ckRender();
+  dlg.showModal();
+}
+function ckRender() {
+  const box = document.getElementById('lfCheckBody');
+  box.innerHTML = ckBody();
+  const first = box.querySelector('input:not([type=time]), textarea');
+  if (first && !('ontouchstart' in window)) setTimeout(() => first.focus(), 30);
 }
 
 // -----------------------------------------------------------------------------
@@ -949,7 +1061,8 @@ export function lifeStrip() {
     const hd = hs.filter((h) => (d.habits || {})[h.id]).length;
     return `<section class="card lf-strip">
       <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
-      <button type="button" class="btn btn-sm" data-lfs="water">+1 copo 💧</button>
+      ${(() => { const h = new Date().getHours(); if (h < 15 && !d.ckMorning) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="manha">☀️ Check-in</button>'; if (h >= 19 && !d.ckNight) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="noite">🌙 Fechar o dia</button>'; return ''; })()}
+      <button type="button" class="btn btn-sm" data-lfs="water">+1 💧</button>
     </section>`;
   } catch { return ''; }
 }
@@ -962,6 +1075,7 @@ export function initLife(helpers) {
   });
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
+    if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
     if (sb && !locked()) {
       const s = settings(); const t = todayKey(); const d = day(t);
       const n = (d.water || 0) + 1;
@@ -1019,6 +1133,7 @@ export function initLife(helpers) {
     }
     if (a === 'mealq') { const meals = Object.assign({}, d.meals || {}); const m = Object.assign({}, meals[b.dataset.k] || {}); m.q = m.q === v ? null : v; meals[b.dataset.k] = m; return patchDay(V.date, { meals }); }
     if (a === 'timer') return openTimer(Number(v) || 10);
+    if (a === 'checkin') return openCheckin(v, V.date);
     if (a === 'medmode') return saveSettings({ medMode: v });
     if (a === 'tag') { const tg = (d.tags || []).slice(); const i = tg.indexOf(v); if (i >= 0) tg.splice(i, 1); else tg.push(v); return patchDay(V.date, { tags: tg }); }
     if (a === 'useprompt') { const ta = document.getElementById('lfJournal'); if (!ta) return; const q = promptOf(V.date); if (!ta.value.includes(q)) ta.value = (ta.value ? ta.value.trim() + '\n\n' : '') + q + '\n'; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
