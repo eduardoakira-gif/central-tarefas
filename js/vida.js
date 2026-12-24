@@ -368,7 +368,7 @@ function streak(test) {
 // -----------------------------------------------------------------------------
 // Render
 // -----------------------------------------------------------------------------
-const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['objetivos', 'Objetivos'], ['proposito', 'Propósito'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metasp', 'Metas'], ['metas', 'Ajustes']];
+const TABS = [['hoje', 'Hoje'], ['habitos', 'Hábitos'], ['diario', 'Diário'], ['financas', 'Finanças'], ['livros', 'Livros'], ['objetivos', 'Objetivos'], ['proposito', 'Propósito'], ['pessoas', 'Pessoas'], ['semana', 'Semana'], ['progresso', 'Progresso'], ['metasp', 'Metas'], ['metas', 'Ajustes']];
 const CARDS = [['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
@@ -398,7 +398,7 @@ export function renderLife() {
   const m = meta();
   if (!m) return setupScreen();
   const tabs = `<div class="lf-tabs" role="tablist">${TABS.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}</div>`;
-  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + body;
 }
 
@@ -476,6 +476,7 @@ function renderToday() {
   ${ck}
   ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
+  ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
   <div class="lf-score card">
     <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
@@ -1168,6 +1169,44 @@ function renderPurpose() {
   </section>`;
 }
 
+const RELS = ['Família', 'Relacionamento', 'Amigo', 'Trabalho', 'Mentor', 'Outro'];
+const people = () => items().filter((x) => x.type === 'person');
+const daysSince = (k) => (k ? Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(k)) / 86400000) : null);
+function nextBirthday(md) {
+  if (!/^\d{2}-\d{2}$/.test(md || '')) return null;
+  const t = todayKey(); const y = Number(t.slice(0, 4));
+  let k = `${y}-${md}`; if (k < t) k = `${y + 1}-${md}`;
+  return { key: k, in: Math.round((C.fromDateKey(k) - C.fromDateKey(t)) / 86400000) };
+}
+function personDue(p) { const base = p.last || (p.createdAt || '').slice(0, 10) || todayKey(); const ds = daysSince(base); return p.every ? ds - p.every : -1; }
+function renderPeople() {
+  const list = people().sort((a, b) => personDue(b) - personDue(a));
+  const bdays = list.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 30).sort((a, b) => a.b.in - b.b.in);
+  const late = list.filter((p) => personDue(p) >= 0 && p.every);
+  return `<p class="muted">As pessoas que importam merecem lembrete também. Defina de quanto em quanto tempo quer falar com cada uma e a Central avisa quando passar do ponto.</p>
+  ${bdays.length ? `<section class="card lf-card lf-bday"><h3>🎂 Aniversários nos próximos 30 dias</h3>${bdays.map(({ p, b }) => `<div class="lf-bigrow"><span>${esc(p.name)}<small class="muted">${b.in === 0 ? '<b class="lf-in">é hoje!</b>' : b.in === 1 ? 'amanhã' : `em ${b.in} dias`} · ${C.fromDateKey(b.key).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}</small></span>${b.in <= 1 ? `<button type="button" class="btn btn-sm btn-primary" data-lf="talk" data-v="${esc(p.id)}">Dei parabéns</button>` : ''}</div>`).join('')}</section>` : ''}
+  ${late.length ? `<div class="card lf-insight">💬 ${late.length === 1 ? `Faz tempo que você não fala com <b>${esc(late[0].name)}</b>.` : `${late.length} pessoas estão esperando notícias suas: <b>${late.slice(0, 3).map((p) => esc(p.name)).join(', ')}</b>${late.length > 3 ? '…' : ''}.`}</div>` : ''}
+  ${list.length ? `<div class="lf-people">${list.map((p) => {
+    const ds = daysSince(p.last); const due = personDue(p);
+    const bd = nextBirthday(p.bday);
+    return `<div class="card lf-person${p.every && due >= 0 ? ' is-late' : ''}">
+      <div class="lf-hrow"><span><b>${esc(p.name)}</b> <small class="muted">${esc(p.rel || '')}${p.every ? ` · a cada ${p.every} dias` : ''}</small></span><button type="button" class="icon-btn" data-lf="delperson" data-v="${esc(p.id)}" aria-label="Remover">×</button></div>
+      <span class="lf-small ${p.every && due >= 0 ? 'lf-out' : 'muted'}">${ds == null ? 'Nenhum contato registrado' : ds === 0 ? 'Falou hoje ✓' : `Último contato há ${ds} dia${ds > 1 ? 's' : ''}`}${p.every && due > 0 ? ` · ${due} dia${due > 1 ? 's' : ''} além do combinado` : ''}${bd ? ` · 🎂 ${C.fromDateKey(bd.key).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''}</span>
+      ${(p.log || []).length ? `<span class="lf-small muted">“${esc(p.log[p.log.length - 1].note || 'contato')}” · ${C.fromDateKey(p.log[p.log.length - 1].date).toLocaleDateString('pt-BR')}</span>` : ''}
+      <form class="lf-row" data-lf-form="talk" data-id="${esc(p.id)}"><input class="input" name="note" placeholder="Sobre o que falaram? (opcional)" maxlength="120" autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm ${ds === 0 ? '' : 'btn-primary'}" type="submit">Falei hoje</button></form>
+    </div>`; }).join('')}</div>` : ''}
+  <form class="card lf-card" data-lf-form="person">
+    <h3>Adicionar pessoa</h3>
+    <div class="lf-pfields">
+      <input class="input" name="name" placeholder="Nome" required maxlength="40" autocomplete="off" autocapitalize="words">
+      <select class="input" name="rel">${RELS.map((r) => `<option>${r}</option>`).join('')}</select>
+      <select class="input" name="every"><option value="7">Falar toda semana</option><option value="14">A cada 2 semanas</option><option value="30" selected>Todo mês</option><option value="90">A cada 3 meses</option><option value="0">Sem lembrete</option></select>
+      <label class="lf-goal"><span>Aniversário</span><input class="input" name="bday" type="date"></label>
+      <button class="btn btn-primary" type="submit">Adicionar</button>
+    </div>
+  </form>`;
+}
+
 function renderChallenges() {
   const ch = items().filter((x) => x.type === 'chal').sort((a, b) => (a.done - b.done) || b.start.localeCompare(a.start));
   const t = todayKey();
@@ -1682,6 +1721,9 @@ export function initLife(helpers) {
     if (a === 'budgetedit') { V.budgetEdit = !V.budgetEdit; return rerender(); }
     if (a === 'gp') { V.gp = v; return rerender(); }
     if (a === 'rtedit') { V.rtEdit = !V.rtEdit; return rerender(); }
+    const pp = items().find((x) => x.id === v && x.type === 'person');
+    if (a === 'talk' && pp) { await save(Object.assign({}, pp, { last: todayKey(), log: (pp.log || []).concat({ date: todayKey(), note: 'Parabéns 🎂' }).slice(-50) })); return H.toast(`🎉 Registrado: parabéns para ${pp.name}.`); }
+    if (a === 'delperson' && pp) { if (await H.confirmDialog({ title: `Remover ${pp.name}?`, message: 'O histórico de contatos também sai.', confirmLabel: 'Remover' })) await removeItem(pp.id); return; }
     if (a === 'rtstep') { const s = settings(); const rt = routinesOf(s); let all = false; await patchDay(V.date, (cur) => { const r = Object.assign({}, cur.rt || {}); if (r[v]) delete r[v]; else r[v] = true; const k = v.startsWith('m') ? 'manha' : 'noite'; const steps = rt[k] || []; all = !!r[v] && steps.length > 0 && steps.every((x) => r[x.id]); return { rt: r }; }); if (all) H.toast('🌅 Rotina completa!'); return; }
     if (a === 'rtdel') { const s = settings(); const rt = routinesOf(s); const k = b.dataset.k; return saveSettings({ routines: Object.assign({}, rt, { [k]: (rt[k] || []).filter((x) => x.id !== v) }) }); }
     if (a === 'affnext') { V.aff = (V.aff || 0) + 1; return rerender(); }
@@ -2005,6 +2047,21 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'person') {
+      const name = f.name.value.trim(); if (!name) return;
+      const bd = /^\d{4}-(\d{2}-\d{2})$/.exec(f.bday.value);
+      await save({ id: 'ps-' + uid(), type: 'person', name: name.slice(0, 40), rel: f.rel.value, every: Number(f.every.value) || 0, bday: bd ? bd[1] : null, last: null, log: [] });
+      f.reset(); if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
+    }
+    if (kind === 'talk') {
+      const p = items().find((x) => x.id === f.dataset.id); if (!p) return;
+      const note = f.note.value.trim().slice(0, 120);
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await save(Object.assign({}, p, { last: todayKey(), log: (p.log || []).concat({ date: todayKey(), note }).slice(-50) }));
+      rerender();
+      return H.toast(`💬 Contato com ${p.name} registrado.`);
     }
     if (kind === 'card') {
       const close = Math.round(parseNum(f.close.value) || 0);

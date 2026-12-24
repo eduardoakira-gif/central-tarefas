@@ -2294,3 +2294,11 @@ body.lr-open { overflow: hidden; }
 .lf-txform { grid-template-columns: auto 1fr 1fr 2fr auto; }
 .lf-txform:not(:has([name="pay"] option[value="credito"]:checked)) .lf-inst { display: none; }
 @media (max-width: 720px) { .lf-txform [name="pay"] { grid-column: 1 / -1; } .lf-txform:has([name="pay"] option[value="credito"]:checked) [name="pay"] { grid-column: auto; } }
+/* v12.5 pessoas */
+.lf-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.lf-person { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.lf-person.is-late { border-color: color-mix(in srgb, var(--orange) 45%, var(--border)); }
+.lf-pfields { display: grid; grid-template-columns: 1.5fr 1fr 1.3fr 1fr auto; gap: 8px; align-items: end; }
+.lf-bday { border-color: color-mix(in srgb, #E5484D 35%, var(--border)); }
+.lf-ppl { width: 100%; text-align: left; cursor: pointer; font-size: 14px; line-height: 1.6; }
+@media (max-width: 720px) { .lf-pfields { grid-template-columns: 1fr 1fr; } .lf-pfields [name="name"], .lf-pfields .btn { grid-column: 1 / -1; } }
