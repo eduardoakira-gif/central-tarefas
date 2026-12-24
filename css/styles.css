@@ -2260,3 +2260,33 @@ body.lr-open { overflow: hidden; }
 .lf-dgoal.lf-dgoal-cup { grid-template-columns: 1fr 120px; }
 .lf-pgfields:not(:has([name="metric"] option[value="habit"]:checked)) [name="habitId"] { display: none; }
 @media (max-width: 720px) { .lf-dgoal.lf-dgoal-cup { grid-template-columns: 1fr 104px; } }
+/* v12.3 propósito, rotinas, desafios */
+.lf-affline { display: flex; flex-direction: column; gap: 2px; margin: 0 2px 12px; font-size: 14px; font-style: italic; color: var(--text-2); }
+.lf-affline small { font-style: normal; }
+.lf-aff { border-color: color-mix(in srgb, #7C5CFF 35%, var(--border)); }
+.lf-affirm { font-size: 18px; font-weight: 600; line-height: 1.4; margin: 0; }
+.lf-grow { flex: 1; min-width: 200px; }
+.lf-rtgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lf-rt { display: flex; flex-direction: column; gap: 4px; }
+.lf-rtstep { display: flex; align-items: center; gap: 8px; text-align: left; min-height: 34px; padding: 4px 6px; border: 0; background: none; border-radius: 8px; color: var(--text); font-size: 14px; cursor: pointer; }
+.lf-rtstep:hover { background: var(--surface-2); }
+.lf-rtstep i { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border-strong); display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; color: #fff; }
+.lf-rtstep[aria-pressed="true"] span { color: var(--text-2); text-decoration: line-through; }
+.lf-chip:disabled { opacity: .4; cursor: default; }
+.lf-rtstep[aria-pressed="true"] i { background: var(--green); border-color: var(--green); }
+.lf-rtedit { display: flex; flex-direction: column; gap: 4px; }
+.lf-rtname { flex: 1; font-size: 14px; }
+.lf-bucket { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 4px 0; }
+.lf-bucket span { display: flex; flex-direction: column; font-size: 14px; }
+.lf-bucket small { font-size: 12px; }
+.lf-bucket.is-done b { text-decoration: line-through; color: var(--text-2); }
+.lf-check-sm { width: 28px; height: 28px; font-size: 14px; border-radius: 8px; grid-row: auto; }
+.lf-bcat { max-width: 150px; flex: none !important; }
+.lf-chal { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+.lf-chal.is-done { opacity: .8; }
+.lf-chalgrid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; }
+.lf-chalgrid i { aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); max-height: 22px; }
+.lf-chalgrid i.on { background: var(--orange); }
+.lf-chalgrid i.is-today { outline: 2px solid var(--text); outline-offset: 1px; }
+.lf-chalgrid i.is-future { opacity: .5; }
+@media (max-width: 720px) { .lf-rtgrid { grid-template-columns: 1fr; } .lf-bucket { grid-template-columns: auto 1fr auto; } .lf-bucket .btn { display: none; } }
