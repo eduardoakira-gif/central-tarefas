@@ -2331,3 +2331,14 @@ body.lr-open { overflow: hidden; }
 .lf-hedit { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--surface-2); }
 .lf-hedit label { display: flex; flex-direction: column; gap: 3px; }
 .lf-habit.is-risk { border-color: var(--orange); }
+/* v13.1 */
+.lf-eff { display: grid; grid-template-columns: 170px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; }
+.lf-effbar { position: relative; height: 10px; background: var(--surface-2); border-radius: 99px; }
+.lf-effbar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--border-strong); }
+.lf-effbar i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+.lf-effbar i.pos { left: 50%; background: var(--green); }
+.lf-effbar i.neg { right: 50%; background: var(--red); }
+.lf-eff b { text-align: right; font-variant-numeric: tabular-nums; }
+.lf-exp { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.lf-expform { display: grid; grid-template-columns: 2fr 1.3fr 0.8fr auto; gap: 8px; }
+@media (max-width: 720px) { .lf-eff { grid-template-columns: 120px 1fr 40px; } .lf-expform { grid-template-columns: 1fr 1fr; } .lf-expform [name="title"], .lf-expform .btn { grid-column: 1 / -1; } }

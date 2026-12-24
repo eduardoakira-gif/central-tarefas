@@ -981,6 +981,75 @@ function svgBars(points, { goal = null, color = 'var(--blue)' } = {}) {
 }
 const avg = (a) => { const v = a.filter((x) => x != null); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
 
+// -----------------------------------------------------------------------------
+// O que me faz bem (correlações) e experimentos pessoais
+// -----------------------------------------------------------------------------
+const OUTCOMES = { mood: ['🙂 Humor', (d) => d.mood || null, 5], energy: ['⚡ Energia', (d) => d.energy || null, 5], nextq: ['😴 Sono da noite seguinte', (d, nx) => (nx && nx.sleepQ) || null, 5] };
+function factorsOf(s) {
+  const f = [
+    ['🏃 Movimento', (d) => (d.exMin || 0) > 0], ['🧘 Meditou', (d) => (d.medMin || 0) > 0], ['📖 Leu', (d) => (d.readPages || 0) > 0], ['🎓 Estudou', (d) => (d.studyMin || 0) > 0],
+    ['💧 Meta de água', (d) => (d.water || 0) * s.cup >= s.waterGoal], ['😴 Dormiu o suficiente', (d) => { const h = sleepHours(d.sleepStart, d.sleepEnd); return h == null ? null : h >= sleepNeed(s) - 0.5; }],
+    ['✍️ Escreveu no diário', (d) => !!d.journal], ['☀️ Check-in da manhã', (d) => !!d.ckMorning],
+  ];
+  habitsOf(s).forEach((h) => f.push([`${h.emoji || '✅'} ${h.name}`, (d) => !!(d.habits || {})[h.id]]));
+  FOODTAGS.forEach(([e, t]) => f.push([`${e} ${t}`, (d) => (d.food || []).includes(t)]));
+  TAGS.forEach((t) => f.push([`🏷️ ${t}`, (d) => (d.tags || []).includes(t)]));
+  return f;
+}
+function effects(outKey) {
+  const s = settings();
+  const [, get] = OUTCOMES[outKey];
+  const map = new Map(days().map((d) => [d.date, d]));
+  const ds = days().filter((d) => d.date >= addDays(todayKey(), -120));
+  const rows = [];
+  for (const [name, fn] of factorsOf(s)) {
+    const yes = [], no = [];
+    ds.forEach((d) => { const o = get(d, map.get(addDays(d.date, 1))); if (o == null) return; const v = fn(d); if (v == null) return; (v ? yes : no).push(o); });
+    if (yes.length >= 3 && no.length >= 3) rows.push({ name, dv: avg(yes) - avg(no), n: yes.length });
+  }
+  return rows.filter((r) => Math.abs(r.dv) >= 0.2).sort((a, b) => b.dv - a.dv);
+}
+function renderEffects() {
+  const k = V.eff || 'mood';
+  const rows = effects(k);
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.dv)));
+  return `<section class="card lf-card lf-wide"><div class="lf-hrow"><h3>🔬 O que me faz bem</h3><div class="lf-chips">${Object.entries(OUTCOMES).map(([kk, [n]]) => `<button type="button" class="lf-chip" data-lf="eff" data-v="${kk}" aria-pressed="${k === kk}">${n}</button>`).join('')}</div></div>
+    <p class="muted lf-small">Compara os dias com e sem cada fator (mínimo de 3 dias de cada) nos últimos 4 meses. Correlação não é prova, mas aponta pistas.</p>
+    ${rows.length ? rows.map((r) => `<div class="lf-eff"><span>${esc(r.name)}</span><div class="lf-effbar"><i class="${r.dv > 0 ? 'pos' : 'neg'}" style="width:${Math.round((Math.abs(r.dv) / max) * 50)}%"></i></div><b class="${r.dv > 0 ? 'lf-in' : 'lf-out'}">${r.dv > 0 ? '+' : ''}${num(r.dv)}</b></div>`).join('') : '<p class="muted">Ainda não há dados suficientes. Continue registrando humor, energia e o que fez no dia: em 1 ou 2 semanas aparecem as primeiras pistas.</p>'}
+  </section>`;
+}
+const EXP_METRICS = { mood: ['Humor (1–5)', (d) => d.mood || null, 1], energy: ['Energia (1–5)', (d) => d.energy || null, 1], sleepH: ['Horas de sono', (d) => sleepHours(d.sleepStart, d.sleepEnd), 1], sleepQ: ['Qualidade do sono (1–5)', (d) => d.sleepQ || null, 1], ready: ['Prontidão (0–100)', (d) => readiness(settings(), d.date), 1], spend: ['Gasto do dia (R$)', (d) => txs().filter((t) => t.date === d.date && t.kind !== 'in').reduce((a, t) => a + t.amount, 0), -1], weight: ['Peso (kg)', (d) => d.weight || null, -1] };
+function renderExperiments() {
+  const list = items().filter((x) => x.type === 'exp').sort((a, b) => b.start.localeCompare(a.start));
+  const t = todayKey();
+  const map = new Map(days().map((d) => [d.date, d]));
+  const card = (e) => {
+    const [mn, get, better] = EXP_METRICS[e.metric] || EXP_METRICS.mood;
+    const len = e.length || 14;
+    const end = addDays(e.start, len - 1);
+    const val = (k) => { const d = map.get(k) || { date: k }; return e.metric === 'spend' ? (map.has(k) || txs().some((x) => x.date === k) ? get(d) : null) : get(d); };
+    const before = Array.from({ length: len }, (_, i) => val(addDays(e.start, -len + i)));
+    const during = Array.from({ length: len }, (_, i) => addDays(e.start, i)).filter((k) => k <= t).map(val);
+    const a = avg(before), b = avg(during);
+    const dayN = Math.min(len, Math.round((C.fromDateKey(t) - C.fromDateKey(e.start)) / 86400000) + 1);
+    const over = t > end;
+    const dv = a != null && b != null ? b - a : null;
+    const scale = e.metric === 'ready' ? 5 : e.metric === 'spend' ? Math.max(10, (a || 0) * 0.1) : e.metric === 'sleepH' ? 0.25 : e.metric === 'weight' ? 0.3 : 0.3;
+    const verdict = dv == null ? 'Sem dados suficientes para comparar ainda.' : Math.abs(dv) < scale ? 'Sem diferença clara até agora.' : dv * better > 0 ? '✅ Melhorou: parece que vale manter.' : '⚠️ Piorou: talvez não seja para você.';
+    const f = (x) => (x == null ? '—' : e.metric === 'spend' ? brl(x) : e.metric === 'sleepH' ? hm(x) : num(x));
+    return `<div class="card lf-exp${over ? ' is-over' : ''}"><div class="lf-hrow"><b>🧪 ${esc(e.title)}</b><button type="button" class="icon-btn" data-lf="delexp" data-v="${esc(e.id)}" aria-label="Apagar experimento">×</button></div>
+      <span class="muted lf-small">${over ? 'Concluído' : `Dia ${Math.max(1, dayN)} de ${len}`} · medindo ${esc(mn)}</span>
+      ${bar(dayN / len, over ? 'is-green' : 'is-blue')}
+      <div class="lf-plansum"><div><span>Antes (${len} dias)</span><b>${f(a)}</b></div><div><span>${over ? 'Durante' : 'Até agora'}</span><b>${f(b)}</b>${dv != null ? `<small class="${dv * better > 0 ? 'lf-in' : 'lf-out'}">${dv > 0 ? '+' : ''}${f(dv)}</small>` : ''}</div></div>
+      <span class="lf-small">${verdict}</span></div>`;
+  };
+  return `<section class="card lf-card lf-wide"><h3>🧪 Experimentos pessoais</h3>
+    <p class="muted lf-small">Teste uma mudança por alguns dias e veja se ela realmente mexe no seu humor, sono, energia, gastos ou peso. A Central compara com o mesmo número de dias antes de começar.</p>
+    ${list.length ? `<div class="lf-pggrid">${list.map(card).join('')}</div>` : ''}
+    <form class="lf-expform" data-lf-form="exp"><input class="input" name="title" placeholder="Ex.: Sem café depois das 14h, celular fora do quarto" maxlength="60" required autocomplete="off" autocapitalize="sentences"><select class="input" name="metric">${Object.entries(EXP_METRICS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</select><select class="input" name="len"><option value="7">7 dias</option><option value="14" selected>14 dias</option><option value="21">21 dias</option><option value="30">30 dias</option></select><button class="btn btn-primary btn-sm" type="submit">Começar</button></form>
+  </section>`;
+}
+
 function renderProgress() {
   const s = settings();
   const n = V.range;
@@ -1045,6 +1114,8 @@ function renderProgress() {
     <section class="card lf-card"><h3>😴 Sono (h)</h3>${svgBars(sleep, { goal: s.sleepGoal, color: '#7C5CFF' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${s.sleepGoal}h</span><span>hoje</span></div></section>
     <section class="card lf-card"><h3>💧 Água (L)</h3>${svgBars(water, { goal: s.waterGoal / 1000, color: 'var(--blue)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span>meta ${num(s.waterGoal / 1000)} L</span><span>hoje</span></div></section>
     <section class="card lf-card"><h3>🔥 Metas do dia (%)</h3>${svgBars(score, { goal: 100, color: 'var(--green)' })}<div class="lf-chart-foot"><span>${dayLabel(keys[0])}</span><span></span><span>hoje</span></div></section>
+    ${renderEffects()}
+    ${renderExperiments()}
     ${(() => { const a = achievements(); const got = a.filter((x) => x[3]).length; return `<section class="card lf-card lf-wide"><h3>🏆 Conquistas <span class="muted">${got}/${a.length}</span></h3><div class="lf-badges">${a.map(([e, n, dsc, ok, prog]) => `<div class="lf-badge${ok ? ' is-on' : ''}" title="${esc(dsc)}"><span>${e}</span><b>${esc(n)}</b><small>${ok ? '✓ ' + esc(dsc) : esc(prog)}</small></div>`).join('')}</div></section>`; })()}
     ${yearPixels()}
     <section class="card lf-card lf-wide"><h3>🙂 Humor</h3><div class="lf-moodline">${mood.map((p) => `<span title="${esc(dayLabel(p.k))}" class="${p.v ? '' : 'is-empty'}">${p.v ? MOODS[p.v - 1] : '·'}</span>`).join('')}</div></section>
@@ -1887,6 +1958,8 @@ export function initLife(helpers) {
     if (a === 'gp') { V.gp = v; return rerender(); }
     if (a === 'rtedit') { V.rtEdit = !V.rtEdit; return rerender(); }
     if (a === 'hedit') { V.hEdit = v || null; return rerender(); }
+    if (a === 'eff') { V.eff = v; return rerender(); }
+    if (a === 'delexp') { if (await H.confirmDialog({ title: 'Apagar este experimento?', message: 'Seus registros continuam guardados.', confirmLabel: 'Apagar' })) await removeItem(v); return; }
     const pp = items().find((x) => x.id === v && x.type === 'person');
     if (a === 'talk' && pp) { await save(Object.assign({}, pp, { last: todayKey(), log: (pp.log || []).concat({ date: todayKey(), note: 'Parabéns 🎂' }).slice(-50) })); return H.toast(`🎉 Registrado: parabéns para ${pp.name}.`); }
     if (a === 'delperson' && pp) { if (await H.confirmDialog({ title: `Remover ${pp.name}?`, message: 'O histórico de contatos também sai.', confirmLabel: 'Remover' })) await removeItem(pp.id); return; }
@@ -2215,6 +2288,13 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'exp') {
+      const title = f.title.value.trim(); if (!title) return;
+      await save({ id: 'ex-' + uid(), type: 'exp', title: title.slice(0, 60), metric: f.metric.value, length: Number(f.len.value) || 14, start: todayKey() });
+      f.reset(); if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      H.toast('🧪 Experimento começou hoje. Continue registrando normalmente.');
+      return rerender();
     }
     if (kind === 'hedit') {
       const s = settings(); const id = f.dataset.id;
