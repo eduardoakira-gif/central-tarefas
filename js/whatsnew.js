@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["21.8", "Hábitos pendentes na tela inicial", ["Tela inicial: o cartão “Vida hoje” mostra quantos hábitos ainda faltam."]],
   ["21.7", "Intenção vira prioridade", ["Hoje: transforme a intenção de ontem na prioridade de hoje com um toque."]],
   ["21.6", "Meditação no mês", ["Meditação: soma dos minutos do mês."]],
   ["21.5", "Quando acaba o livro", ["Leitura: previsão de em quantos dias você termina o livro atual, no ritmo das últimas 2 semanas."]],
