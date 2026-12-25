@@ -2424,7 +2424,7 @@ function todayQuick(s) {
   const d = day(todayKey());
   const f = [['readPages', '📖 Páginas hoje'], ['exMin', '🏃 Minutos de movimento'], ['medMin', '🧘 Minutos de meditação']];
   const cups = d.water || 0;
-  return `<div class="lf-row lf-wrap"><span class="lf-small">💧 Hoje: <b>${num((cups * s.cup) / 1000)} L</b></span><button type="button" class="btn btn-sm" data-lf="qwater" data-v="1">+ 1 copo</button>${cups ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="qwater" data-v="-1">− 1</button>' : ''}</div><div class="lf-today">${f.map(([k, l]) => `<label class="lf-small">${l}<input class="input lf-in-num" id="lfQ-${k}" inputmode="numeric" data-lf-quick="${k}" value="${d[k] || ''}" placeholder="0"></label>`).join('')}</div>`;
+  return `<div class="lf-row lf-wrap"><span class="lf-small">💧 Hoje: <b>${num((cups * s.cup) / 1000)} L</b></span><button type="button" class="btn btn-sm" data-lf="qwater" data-v="1">+ 1 copo</button>${cups ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="qwater" data-v="-1">− 1</button>' : ''}</div><div class="lf-today">${f.map(([k, l]) => `<label class="lf-small">${l}<input class="input lf-in-num${d[k] && d[k] >= s[{ readPages: 'readGoal', exMin: 'exGoal', medMin: 'medGoal' }[k]] ? ' is-hit' : ''}" id="lfQ-${k}" inputmode="numeric" data-lf-quick="${k}" value="${d[k] || ''}" placeholder="0"></label>`).join('')}</div>`;
 }
 function readingNow() {
   const l = books().filter((b) => b.status === 'lendo' && b.pages);

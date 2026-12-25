@@ -2502,3 +2502,4 @@ body.lr-open { overflow: hidden; }
 .lf-sec { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .65; }
 .lf-today { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end; } .lf-today .input { width: 100%; margin-top: 4px; }
 .lf-reading .input { width: 70px; display: inline-block; }
+.lf-today .input.is-hit { border-color: #2e9e5b; box-shadow: 0 0 0 1px #2e9e5b; }
