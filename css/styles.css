@@ -2496,3 +2496,4 @@ body.lr-open { overflow: hidden; }
 .ab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ab-grid input, .ab-sample input { width: 100%; min-width: 0; box-sizing: border-box; }
 .ab-grid > *, .ab-sample > * { min-width: 0; }
+.lf-meas > summary { cursor: pointer; } .lf-nowrow { margin-top: 8px; }

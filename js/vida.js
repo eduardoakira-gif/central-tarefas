@@ -2288,6 +2288,20 @@ function goalCard(g, r, hist = true) {
     ${h.length ? `<div class="lf-ghist" title="Períodos anteriores">${h.map((x) => `<i class="${x.ok ? 'on' : ''}" title="${esc(x.r.label)}"></i>`).join('')}<small class="muted">${streakN >= 2 ? `🔥 ${streakN} ${g.period === 'd' ? 'dias' : g.period === 'w' ? 'semanas' : 'meses'} seguidos` : 'anteriores'}</small></div>` : ''}
   </div>`;
 }
+const MEASURES = { waist: ['📏 Cintura', 'cm', 'waistGoal'], hip: ['🍑 Quadril', 'cm', 'hipGoal'], arm: ['💪 Braço', 'cm', 'armGoal'], fat: ['🧪 Gordura', '%', 'fatGoal'] };
+function measureRow(k) {
+  const [name, u, gk] = MEASURES[k];
+  const s = settings();
+  const l = days().filter((x) => x[k]).sort((a, b) => a.date.localeCompare(b.date));
+  const first = l[0], cur = l[l.length - 1], goal = s[gk];
+  const val = (v) => (v ? esc(String(v).replace('.', ',')) : '');
+  const diff = cur && l.length > 1 ? Math.round((cur[k] - first[k]) * 10) / 10 : null;
+  const left = cur && goal ? Math.round(Math.abs(cur[k] - goal) * 10) / 10 : null;
+  return `<div class="lf-goals lf-nowrow"><label class="lf-goal"><span>${name} atual</span><span class="lf-row"><input class="input lf-in-num" id="lfNow-${k}" inputmode="decimal" data-lf-now="${k}" value="${val(cur && cur[k])}"><small>${u}</small></span></label>
+    <label class="lf-goal"><span>Meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG-${k}" inputmode="decimal" data-lf-goal="${gk}" value="${val(goal)}"><small>${u}</small></span></label></div>
+    ${diff != null || left != null ? `<p class="muted lf-small">${diff != null ? `Desde o primeiro registro: ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))} ${u}.` : ''}${left != null ? (left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam ${num(left)} ${u}.`) : ''}</p>` : ''}`;
+}
+
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2318,6 +2332,7 @@ function nowVsGoal() {
       <label class="lf-goal"><span>Peso meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG" type="text" inputmode="decimal" data-lf-goal="weightGoal" value="${input(goal)}" placeholder="0,0"><small>kg</small></span></label>
     </div>
     ${line}
+    ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}</details>`}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
   </section>`;
 }
@@ -2735,6 +2750,7 @@ export function initLife(helpers) {
     if (!V.pending || !V.el) return;
     setTimeout(() => { const a = document.activeElement; if (!(a && V.el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rerender(); }, 0);
   });
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-meas')) V.measOpen = e.target.open; }, true);
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
@@ -3097,10 +3113,12 @@ export function initLife(helpers) {
       return patchDay(V.date, (d) => { const g = (d.grat || ['', '', '']).slice(); g[Number(el.dataset.lfGrat)] = val; return { grat: g }; });
     }
     if (el.matches('[data-lf-now]')) {
+      const k = el.dataset.lfNow;
       const v = parseNum(el.value);
-      if (!v || v < 20 || v > 400) return H.toast('Digite um peso em kg, como 82,5.');
-      await patchDay(todayKey(), { weight: Math.round(v * 10) / 10 });
-      return H.toast('⚖️ Peso de hoje registrado.');
+      const [lo, hi] = k === 'weight' ? [20, 400] : [1, 300];
+      if (!v || v < lo || v > hi) return H.toast(k === 'weight' ? 'Digite um peso em kg, como 82,5.' : 'Digite um número válido.');
+      await patchDay(todayKey(), { [k]: Math.round(v * 10) / 10 });
+      return H.toast(k === 'weight' ? '⚖️ Peso de hoje registrado.' : '📏 Medida de hoje registrada.');
     }
     if (el.matches('[data-lf-goal]')) {
       const k = el.dataset.lfGoal;
@@ -3110,7 +3128,7 @@ export function initLife(helpers) {
       if (k === 'saveGoalPct') { const n = parseNum(el.value); return saveSettings({ saveGoalPct: n > 0 && n <= 100 ? n : null }); }
       if (k === 'booksYear') { const n = parseNum(el.value); return n > 0 ? saveSettings({ booksYear: Math.round(n) }) : null; }
       const n = parseNum(el.value);
-      if (n == null && !['weightGoal', 'height'].includes(k)) return;
+      if (n == null && !['weightGoal', 'height', 'waistGoal', 'hipGoal', 'armGoal', 'fatGoal'].includes(k)) return;
       if (n != null && n <= 0) return H.toast('Use um número maior que zero.');
       return saveSettings({ [k]: n });
     }
