@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["32.2", "Lista de intenções", ["Diário: reveja as intenções que você escreveu."]],
   ["32.1", "Lista de aprendizados", ["Diário: os aprendizados reunidos em uma lista."]],
   ["32.0", "Lista de vitórias", ["Diário: todas as “vitórias do dia” juntas; toque para abrir o dia."]],
   ["31.9", "Áreas que mais entregaram", ["Histórico: ranking das áreas pelas entregas dos últimos 30 dias."]],
