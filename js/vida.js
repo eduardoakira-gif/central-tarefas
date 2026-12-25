@@ -624,12 +624,14 @@ async function doOne(date, extra = {}) {
   const [tn, steps] = TRACKS[cur.t];
   const gotR = rewardsOf(s).find((r) => r.at === after.doneDays);
   const gotP = PLANT.find(([k]) => k === after.doneDays && k > 0);
-  if (MILESTONES[after.doneDays]) H.toast(MILESTONES[after.doneDays]);
-  else if (gotR) H.toast(`🎁 ${after.doneDays} dias de 1%! Você ganhou: ${gotR.txt}. Aproveite, você mereceu.`);
-  else if (after.streakN > st.best && after.streakN >= 3) H.toast(`🏆 Novo recorde: ${after.streakN} dias seguidos!`);
-  else if (gotP) H.toast(`${gotP[1]} ${gotP[3] === 'seu' ? 'Seu' : 'Sua'} ${gotP[2]} cresceu! ${after.doneDays} dias de 1%.`);
-  else if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
-  else H.toast(`🌱 +1%! ${praise()} ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%.`, { label: 'Desfazer', fn: () => patchDay(date, { one: { t: cur.t, done: false, custom: cur.custom || null } }) });
+  const undo = { label: 'Desfazer', fn: () => patchDay(date, { one: { t: cur.t, done: false, custom: cur.custom || null } }) };
+  const msg = MILESTONES[after.doneDays] ? MILESTONES[after.doneDays]
+    : gotR ? `🎁 ${after.doneDays} dias de 1%! Você ganhou: ${gotR.txt}. Aproveite, você mereceu.`
+    : after.streakN > st.best && after.streakN >= 3 ? `🏆 Novo recorde: ${after.streakN} dias seguidos!`
+    : gotP ? `${gotP[1]} ${gotP[3] === 'seu' ? 'Seu' : 'Sua'} ${gotP[2]} cresceu! ${after.doneDays} dias de 1%.`
+    : after.lv[cur.t] > lvl ? `🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`
+    : `🌱 +1%! ${praise()} ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%.`;
+  H.toast(msg, undo);
   celebrate();
 }
 let helloShown = false;
