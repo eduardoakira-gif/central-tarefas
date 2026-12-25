@@ -1085,6 +1085,7 @@ function renderFin() {
     <div class="card stat"><span class="stat-label">Saldo</span><span class="stat-num ${inc - out < 0 ? 'lf-out' : 'lf-in'}">${brl(inc - out)}</span>${inc ? `<span class="stat-sub">${Math.round(((inc - out) / inc) * 100)}% guardado</span>` : ''}</div>
   </div>
   ${finPace(ym, list, inc, out)}
+  ${dupWarn(list)}
   ${renderPlan(ym, list)}
   <form class="card lf-card lf-quick" data-lf-form="quick">
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
@@ -1139,6 +1140,13 @@ function requick() {
   txs().filter((t) => t.kind !== 'in' && t.desc && !t.inst && !t.fixedId).sort((a, b) => a.date.localeCompare(b.date)).forEach((t) => { const k = t.desc.toLowerCase(); const x = m.get(k) || { n: 0 }; m.set(k, { n: x.n + 1, t }); });
   const top = [...m.values()].filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 4);
   return top.length ? `<div class="lf-ideas">${top.map(({ t }) => `<button type="button" class="chip" data-lf="requick" data-v="${esc(`${t.desc} ${String(t.amount).replace('.', ',')}${t.pay ? ' ' + payName(t.pay).toLowerCase() : ''}`)}">↻ ${esc(t.desc)} · ${brl(t.amount)}</button>`).join('')}</div>` : '';
+}
+
+/** Mesmo valor e descrição duas vezes no mesmo dia: pode ter sido lançado em dobro. */
+function dupWarn(list) {
+  const seen = new Set();
+  const d = list.find((t) => { const k = `${t.date}|${t.kind}|${t.amount}|${(t.desc || '').toLowerCase()}`; if (seen.has(k)) return true; seen.add(k); return false; });
+  return d ? `<button type="button" class="card lf-insight" data-lf="edittx" data-v="${esc(d.id)}">👀 Lançado duas vezes em ${C.fromDateKey(d.date).toLocaleDateString('pt-BR')}? <b>${esc(d.desc || d.cat)} · ${brl(d.amount)}</b>. Toque para conferir.</button>` : '';
 }
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
