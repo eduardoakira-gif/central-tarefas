@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["31.9", "Áreas que mais entregaram", ["Histórico: ranking das áreas pelas entregas dos últimos 30 dias."]],
   ["31.8", "Lista de cobranças", ["Equipe: copie o que você está esperando há 3 dias ou mais."]],
   ["31.7", "Abertas por etiqueta", ["Relatório: quantas tarefas abertas há em cada etiqueta."]],
   ["31.6", "Entregas no prazo", ["Relatório: quantas das concluídas em 30 dias saíram até o prazo."]],

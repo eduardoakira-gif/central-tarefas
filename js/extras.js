@@ -168,6 +168,12 @@ document.addEventListener('click', (e) => {
   const l = open().filter((t) => t.status === 'waiting' && t.waitingFor && t.waitingSince && daysAgo(t.waitingSince) >= 3).sort((a, b) => a.waitingSince.localeCompare(b.waitingSince));
   shareText(['Pendências que estou aguardando:', ...l.map((t) => `• ${t.waitingFor}: ${t.title} (há ${daysAgo(t.waitingSince)} dias)`)].join('\n'), (m) => { b.textContent = m; }, 'Cobranças');
 });
+add('history', () => {
+  const l = done().filter((t) => daysAgo(t.completedAt) < 30);
+  const m = {};
+  l.forEach((t) => (m[t.area] = (m[t.area] || 0) + 1));
+  return group('Áreas que mais entregaram (30 dias)', Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([a, n]) => `<div class="x-row"><span>${esc(areaName(a))}</span><small>${n}</small></div>`).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
