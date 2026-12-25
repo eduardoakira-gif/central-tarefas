@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["27.9", "Peso atual x meta no Hoje", ["Hoje: linha com peso atual, meta e quanto falta; toque para abrir Metas. Só aparece se houver meta."]],
   ["27.8", "Ponto de partida das medidas", ["Metas: as medidas mostram a data e o valor do primeiro registro."]],
   ["27.7", "Livros no ano", ["Metas: livros terminados no ano ao lado da meta."]],
   ["27.6", "Copiar progresso", ["Metas: copie um resumo do seu peso atual, evolução e meta."]],
