@@ -1080,6 +1080,7 @@ function renderFin() {
   ${renderPlan(ym, list)}
   <form class="card lf-card lf-quick" data-lf-form="quick">
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
+    ${requick()}
     <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 pix · tv 3000 10x · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
   </form>
   <form class="card lf-card lf-txform" data-lf-form="tx">
@@ -1123,6 +1124,14 @@ function noSpend(list, upTo) {
   const spent = new Set(list.filter((t) => t.kind !== 'in' && Number(t.date.slice(8)) <= upTo).map((t) => t.date));
   return spent.size >= 3 ? ` <span class="muted">· ${upTo - spent.size} dia${upTo - spent.size === 1 ? '' : 's'} sem gasto neste mês.</span>` : '';
 }
+/** Gastos que se repetem, para lançar de novo em um toque. */
+function requick() {
+  const m = new Map();
+  txs().filter((t) => t.kind !== 'in' && t.desc && !t.inst && !t.fixedId).sort((a, b) => a.date.localeCompare(b.date)).forEach((t) => { const k = t.desc.toLowerCase(); const x = m.get(k) || { n: 0 }; m.set(k, { n: x.n + 1, t }); });
+  const top = [...m.values()].filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 4);
+  return top.length ? `<div class="lf-ideas">${top.map(({ t }) => `<button type="button" class="chip" data-lf="requick" data-v="${esc(`${t.desc} ${String(t.amount).replace('.', ',')}${t.pay ? ' ' + payName(t.pay).toLowerCase() : ''}`)}">↻ ${esc(t.desc)} · ${brl(t.amount)}</button>`).join('')}</div>` : '';
+}
+
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
 function finPace(ym, list, inc, out) {
   if (ym !== monthOf(todayKey()) || !inc) return '';
@@ -2548,6 +2557,7 @@ export function initLife(helpers) {
       await saveSettings({ budget: bu, saveGoalPct: s.saveGoalPct || 20 });
       return H.toast('Orçamento 50/30/20 sugerido: 50% necessidades, 30% desejos, 20% investir.');
     }
+    if (a === 'requick') { const el = document.getElementById('lfQuick'); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); } return; }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
