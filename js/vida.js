@@ -1263,6 +1263,7 @@ function renderFin() {
   })()}
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
   ${monthFacts(list)}
+  ${byWeek(list)}
   ${payMix(list)}
   ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
@@ -1318,6 +1319,14 @@ function monthFacts(list) {
   const we = total(o.filter((t) => [0, 6].includes(C.fromDateKey(t.date).getDay())));
   if (total(o)) rows.push(line2('No fim de semana', `${brl(we)} <small class="muted">(${Math.round((we / total(o)) * 100)}%)</small>`));
   return box('🧮 Números do mês', rows.join(''));
+}
+function byWeek(list) {
+  const o = outs(list);
+  const w = [0, 0, 0, 0, 0];
+  o.forEach((t) => (w[Math.min(4, Math.floor((Number(t.date.slice(8)) - 1) / 7))] += t.amount));
+  if (w.filter(Boolean).length < 2) return '';
+  const hi = Math.max(...w);
+  return box('🗓️ Por semana do mês', w.map((v, i) => (v ? `<div class="lf-catrow"><span>${['1 a 7', '8 a 14', '15 a 21', '22 a 28', '29 ao fim'][i]}</span><div class="lf-bar is-blue"><i style="width:${Math.round((v / hi) * 100)}%"></i></div><b>${brl(v)}</b></div>` : '')).join(''));
 }
 function payMix(list) {
   const out = list.filter((t) => t.kind !== 'in');
