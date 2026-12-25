@@ -2379,6 +2379,16 @@ function monthly() {
   const rows = [...by.entries()].slice(-6).map(([k, l]) => `<div class="lf-wrow"><span>${k.slice(5)}/${k.slice(0, 4)}</span><b>${num(avg(l))} kg</b></div>`);
   return `<details class="lf-past"><summary class="lf-small"><b>Média por mês</b></summary>${rows.join('')}</details>`;
 }
+function deadline() {
+  const s = settings(), ws = weighs();
+  if (!s.weightGoal) return '';
+  let t = '';
+  if (s.weightDate) {
+    const left = gap(todayKey(), s.weightDate), last = ws.length ? ws[ws.length - 1].weight : null;
+    t = left < 0 ? 'O prazo já passou. Escolha uma nova data se quiser.' : `${left} dias até o prazo${last != null && Math.abs(last - s.weightGoal) >= 0.1 ? ` para ${num(Math.abs(last - s.weightGoal))} kg` : ''}.`;
+  }
+  return `<div class="lf-past"><label class="lf-small">Prazo da meta (opcional) <input class="input" type="date" data-lf-deadline value="${esc(s.weightDate || '')}"></label>${t ? `<p class="muted lf-small">${t}</p>` : ''}</div>`;
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2415,6 +2425,7 @@ function nowVsGoal() {
     ${weightStats()}
     ${weightNudge()}
     ${monthly()}
+    ${deadline()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
@@ -3205,6 +3216,7 @@ export function initLife(helpers) {
       const val = el.value.trim();
       return patchDay(V.date, (d) => { const g = (d.grat || ['', '', '']).slice(); g[Number(el.dataset.lfGrat)] = val; return { grat: g }; });
     }
+    if (el.matches('[data-lf-deadline]')) return saveSettings({ weightDate: el.value || null });
     if (el.matches('[data-lf-now]')) {
       const k = el.dataset.lfNow;
       const v = parseNum(el.value);
