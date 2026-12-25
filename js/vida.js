@@ -921,15 +921,7 @@ function renderJourney() {
     ${monthVs()}
     ${oneCalendar()}
     ${reflectCard()}
-    ${lastPerTrack()}
-    ${miniShare()}
-    ${perMonth()}
-    ${marksHit()}
-    ${perWeek()}
-    ${myActions()}
-    ${avoided()}
-    ${bonuses()}
-    ${copyMonthBtn()}
+    ${fold('jor', '🔎 Mais sobre a sua jornada', [lastPerTrack(), miniShare(), perMonth(), marksHit(), perWeek(), myActions(), avoided(), bonuses(), copyMonthBtn()])}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
