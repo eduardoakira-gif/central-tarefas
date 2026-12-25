@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["24.0", "Ritmo da meta de livros", ["Livros: quantos faltam para a meta do ano e quantos por mês isso dá."]],
   ["23.9", "Rotina recolhível", ["Novidades e guia: toque no título “Rotina recomendada” para recolher e ir direto às novidades."]],
   ["23.8", "Busca nas novidades", ["Novidades e guia: campo de busca mostra só as versões que falam da palavra."]],
   ["23.7", "Cores das áreas maiores", ["Configurações: a bolinha de cor de cada área ficou mais fácil de tocar."]],

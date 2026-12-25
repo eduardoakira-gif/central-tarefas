@@ -1853,6 +1853,12 @@ function renderHabits() {
   </form>`;
 }
 
+function bookPace(left) {
+  if (left <= 0) return '<p class="lf-small lf-in">🏆 Meta de livros do ano batida!</p>';
+  const months = 12 - Number(todayKey().slice(5, 7)) + 1;
+  return `<p class="muted lf-small">📚 Faltam ${left} livro${left > 1 ? 's' : ''}: cerca de <b>${num(left / months)}</b> por mês até dezembro.</p>`;
+}
+
 function renderBooks() {
   const s = settings();
   const all = books();
@@ -1878,6 +1884,7 @@ function renderBooks() {
     <div class="lf-ring" style="--p:${Math.min(100, Math.round((doneYear / goal) * 100))}"><span>${doneYear}</span></div>
     <div><strong>${doneYear} de ${goal} livros em ${year}</strong><p class="muted">Meta do ano: <input class="input lf-in-num lf-inline" type="text" inputmode="numeric" data-lf-goal="booksYear" value="${goal}"> livros</p></div>
   </div>
+  ${bookPace(goal - doneYear)}
   <form class="card lf-card lf-bookform" data-lf-form="book">
     <input class="input" name="title" placeholder="Título do livro" required autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="words">
     <input class="input" name="author" placeholder="Autor" autocomplete="off" autocapitalize="words">
