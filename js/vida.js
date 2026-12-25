@@ -1125,7 +1125,7 @@ function renderFin() {
       <input class="input" name="desc" value="${esc(t.desc || '')}" autocapitalize="sentences">
       <input class="input" name="date" type="date" value="${t.date}">
       ${t.kind !== 'in' ? `<select class="input" name="pay"><option value="">Forma de pagamento</option>${PAYS.map(([k, n]) => `<option value="${k}"${t.pay === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}
-      <div class="lf-row"><button class="btn btn-sm btn-primary" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="edittx" data-v="">Cancelar</button><span style="flex:1"></span><button type="button" class="btn btn-sm btn-ghost" data-lf="deltx" data-v="${esc(t.id)}">Apagar</button></div>
+      <div class="lf-row"><button class="btn btn-sm btn-primary" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="edittx" data-v="">Cancelar</button><button type="button" class="btn btn-sm" data-lf="duptx" data-v="${esc(t.id)}">↻ Repetir hoje</button><span style="flex:1"></span><button type="button" class="btn btn-sm btn-ghost" data-lf="deltx" data-v="${esc(t.id)}">Apagar</button></div>
     </form>` : `<button type="button" class="card lf-tx" data-lf="edittx" data-v="${esc(t.id)}"><span class="lf-tx-cat">${esc(t.cat || '')}${t.fixedId ? ' · fixa' : ''}${t.pay ? ' · ' + payName(t.pay) : ''}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><span class="lf-tx-go" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : list.length ? '<p class="muted">Nada encontrado com esse filtro.</p>' : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
 }
 
@@ -2567,6 +2567,7 @@ export function initLife(helpers) {
       return H.toast('Orçamento 50/30/20 sugerido: 50% necessidades, 30% desejos, 20% investir.');
     }
     if (a === 'requick') { const el = document.getElementById('lfQuick'); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); } return; }
+    if (a === 'duptx') { const t = txs().find((x) => x.id === v); if (!t) return; V.editTx = null; V.month = monthOf(todayKey()); await addTx({ date: todayKey(), amount: t.amount, kind: t.kind, cat: t.cat, desc: (t.desc || '').replace(/ \(\d+\/\d+\)$/, ''), pay: t.pay || null }); rerender(); return H.toast(`Lançado de novo hoje: ${brl(t.amount)}.`); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
