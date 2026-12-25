@@ -847,6 +847,11 @@ function lastPerTrack() {
   const rows = Object.entries(last).filter(([k]) => TRACKS[k]).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => { const n = Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(v)) / 864e5); return jRow(esc(trackName(k)), n === 0 ? 'hoje' : n === 1 ? 'ontem' : `há ${n} dias`); });
   return jBox('🕰️ Última vez em cada área', rows.join(''));
 }
+function miniShare() {
+  const l = jDone();
+  const m = l.filter((d) => d.one.mini).length;
+  return l.length >= 5 && m ? jBox('🐣 Versões mini', `<p class="lf-small"><b>${m} de ${l.length}</b> dias foram na versão mini. Contam do mesmo jeito: você apareceu.</p>`) : '';
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -870,6 +875,7 @@ function renderJourney() {
     ${oneCalendar()}
     ${reflectCard()}
     ${lastPerTrack()}
+    ${miniShare()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
