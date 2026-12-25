@@ -1076,6 +1076,7 @@ function renderFin() {
     <div class="card stat"><span class="stat-label">Saídas</span><span class="stat-num lf-out">${brl(out)}</span><span class="stat-sub">${prevOut ? `${out > prevOut ? '▲' : '▼'} ${Math.abs(Math.round(((out - prevOut) / prevOut) * 100))}% vs mês anterior` : '&nbsp;'}</span></div>
     <div class="card stat"><span class="stat-label">Saldo</span><span class="stat-num ${inc - out < 0 ? 'lf-out' : 'lf-in'}">${brl(inc - out)}</span>${inc ? `<span class="stat-sub">${Math.round(((inc - out) / inc) * 100)}% guardado</span>` : ''}</div>
   </div>
+  ${finPace(ym, list, inc, out)}
   ${renderPlan(ym, list)}
   <form class="card lf-card lf-quick" data-lf-form="quick">
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
@@ -1116,6 +1117,15 @@ function renderFin() {
       ${t.kind !== 'in' ? `<select class="input" name="pay"><option value="">Forma de pagamento</option>${PAYS.map(([k, n]) => `<option value="${k}"${t.pay === k ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}
       <div class="lf-row"><button class="btn btn-sm btn-primary" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="edittx" data-v="">Cancelar</button><span style="flex:1"></span><button type="button" class="btn btn-sm btn-ghost" data-lf="deltx" data-v="${esc(t.id)}">Apagar</button></div>
     </form>` : `<button type="button" class="card lf-tx" data-lf="edittx" data-v="${esc(t.id)}"><span class="lf-tx-cat">${esc(t.cat || '')}${t.fixedId ? ' · fixa' : ''}${t.pay ? ' · ' + payName(t.pay) : ''}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><span class="lf-tx-go" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : list.length ? '<p class="muted">Nada encontrado com esse filtro.</p>' : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
+}
+
+/** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
+function finPace(ym, list, inc, out) {
+  if (ym !== monthOf(todayKey()) || !inc) return '';
+  const now = new Date();
+  const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  const rest = inc - out;
+  return `<div class="card lf-insight lf-pace">${rest > 0 ? `💡 Sobram <b>${brl(rest)}</b> para ${left} dia${left > 1 ? 's' : ''}: até <b>${brl(rest / left)}</b> por dia.` : `⚠️ As saídas do mês já passaram as entradas em <b>${brl(-rest)}</b>.`}</div>`;
 }
 
 function renderBudget(ym, byCat) {
