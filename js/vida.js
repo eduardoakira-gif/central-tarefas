@@ -2288,6 +2288,40 @@ function goalCard(g, r, hist = true) {
     ${h.length ? `<div class="lf-ghist" title="Períodos anteriores">${h.map((x) => `<i class="${x.ok ? 'on' : ''}" title="${esc(x.r.label)}"></i>`).join('')}<small class="muted">${streakN >= 2 ? `🔥 ${streakN} ${g.period === 'd' ? 'dias' : g.period === 'w' ? 'semanas' : 'meses'} seguidos` : 'anteriores'}</small></div>` : ''}
   </div>`;
 }
+/** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
+function nowVsGoal() {
+  const s = settings();
+  const ws = days().filter((x) => x.weight).sort((a, b) => a.date.localeCompare(b.date));
+  const first = ws[0], cur = ws[ws.length - 1];
+  const goal = s.weightGoal;
+  const kg = (v) => `${num(v)} kg`;
+  const input = (v) => (v ? esc(String(v).replace('.', ',')) : '');
+  let line = '<p class="muted lf-small">Digite o seu peso atual para começar a acompanhar.</p>';
+  if (cur) {
+    const moved = Math.round((cur.weight - first.weight) * 10) / 10;
+    const since = ws.length > 1 ? `Desde ${C.fromDateKey(first.date).toLocaleDateString('pt-BR')} (${kg(first.weight)}): <b>${moved > 0 ? '+' : moved < 0 ? '−' : ''}${kg(Math.abs(moved))}</b>.` : 'Este é o seu ponto de partida. Registre de novo outro dia para ver a evolução.';
+    let target = ' Defina a meta acima para ver quanto falta.';
+    let meter = '';
+    if (goal) {
+      const left = Math.round(Math.abs(cur.weight - goal) * 10) / 10;
+      const total = first.weight - goal;
+      const p = total ? Math.max(0, Math.min(1, (first.weight - cur.weight) / total)) : left ? 0 : 1;
+      target = left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam <b>${kg(left)}</b> para a meta.`;
+      if (ws.length > 1 && total) meter = `${bar(p, 'is-green')}<p class="muted lf-small">${Math.round(p * 100)}% do caminho.</p>`;
+    }
+    line = `<p class="lf-small">${since}${target}</p>${meter}${ws.length > 2 ? svgLine(ws.slice(-30).map((x) => ({ x: x.date, y: x.weight })), { goal }) : ''}<p class="muted lf-small">Último registro: ${esc(dayLabel(cur.date).toLowerCase())}.</p>`;
+  }
+  const sl = avg(days().filter((x) => x.date > addDays(todayKey(), -7)).map((x) => sleepHours(x.sleepStart, x.sleepEnd)));
+  return `<section class="card lf-card lf-now"><h3>📍 Onde estou x onde quero chegar</h3>
+    <div class="lf-goals">
+      <label class="lf-goal"><span>Peso atual</span><span class="lf-row"><input class="input lf-in-num" id="lfNowW" type="text" inputmode="decimal" data-lf-now="weight" value="${input(cur && cur.weight)}" placeholder="0,0"><small>kg</small></span></label>
+      <label class="lf-goal"><span>Peso meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG" type="text" inputmode="decimal" data-lf-goal="weightGoal" value="${input(goal)}" placeholder="0,0"><small>kg</small></span></label>
+    </div>
+    ${line}
+    <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
+  </section>`;
+}
+
 function renderPeriodGoals() {
   const s = settings();
   const p = V.gp;
@@ -2303,7 +2337,7 @@ function renderPeriodGoals() {
     </section>`;
   })() : '';
   const hs = habitsOf(s);
-  return `<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
+  return `${nowVsGoal()}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
   <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>
   ${daily}
   ${list.length ? `<div class="lf-pggrid">${list.map((g) => goalCard(g, r)).join('')}</div>` : `<p class="muted">${p === 'd' ? 'Crie metas extras para todo dia (ex.: gastar até R$ 100, sem açúcar).' : `Nenhuma meta ${({ w: 'da semana', m: 'do mês', y: 'do ano' })[p]} ainda. Comece por uma sugestão:`}</p>`}
@@ -2342,7 +2376,7 @@ function renderGoals() {
   const s = settings();
   const field = (k, label, unit, step = 1) => `<label class="lf-goal"><span>${label}</span><span class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-goal="${k}" value="${s[k] != null ? esc(String(s[k]).replace('.', ',')) : ''}" data-step="${step}"> <small>${unit}</small></span></label>`;
   const enc = encrypted();
-  return `<section class="card lf-card">
+  return `${nowVsGoal()}<section class="card lf-card">
     <h3>👤 Corpo</h3>
     <div class="lf-goals">
       ${field('weightGoal', 'Peso meta', 'kg')}
@@ -3061,6 +3095,12 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-grat]')) {
       const val = el.value.trim();
       return patchDay(V.date, (d) => { const g = (d.grat || ['', '', '']).slice(); g[Number(el.dataset.lfGrat)] = val; return { grat: g }; });
+    }
+    if (el.matches('[data-lf-now]')) {
+      const v = parseNum(el.value);
+      if (!v || v < 20 || v > 400) return H.toast('Digite um peso em kg, como 82,5.');
+      await patchDay(todayKey(), { weight: Math.round(v * 10) / 10 });
+      return H.toast('⚖️ Peso de hoje registrado.');
     }
     if (el.matches('[data-lf-goal]')) {
       const k = el.dataset.lfGoal;
