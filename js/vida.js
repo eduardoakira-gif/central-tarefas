@@ -1061,7 +1061,7 @@ function renderDiary() {
   <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
   <div class="lf-chips">${MOODS.map((e, i) => `<button type="button" class="lf-chip" data-lf="fmood" data-v="${i + 1}" aria-pressed="${V.fm === i + 1}" aria-label="Filtrar pelo humor ${i + 1}">${e}</button>`).join('')}</div>
   ${(() => { const used = TAGS.filter((t) => days().some((x) => (x.tags || []).includes(t))); return used.length ? `<div class="lf-chips">${used.map((t) => `<button type="button" class="lf-chip" data-lf="ftag" data-v="${esc(t)}" aria-pressed="${V.ft === t}">${esc(t)}</button>`).join('')}</div>` : ''; })()}
-  ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span>${(x.tags || []).length ? `<span class="lf-entry-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q || V.fm || V.ft ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
+  ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${snippet([x.journal, x.win, x.lesson].concat(x.grat || []).filter(Boolean).join(' · '), q)}</span>${(x.tags || []).length ? `<span class="lf-entry-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q || V.fm || V.ft ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
 }
 
 function renderFin() {
@@ -1180,6 +1180,14 @@ function writeStats() {
   const n = days().filter((x) => x.journal && monthOf(x.date) === m).length;
   const seq = streak((x) => !!x.journal);
   return n || seq ? `<p class="muted lf-small">✍️ ${seq} dia${seq === 1 ? '' : 's'} seguido${seq === 1 ? '' : 's'} escrevendo · ${n} neste mês</p>` : '';
+}
+
+/** Trecho da entrada; na busca, centra e marca o termo. */
+function snippet(text, q) {
+  const i = q ? text.toLowerCase().indexOf(q) : -1;
+  if (i < 0) return esc(text.slice(0, 180));
+  const from = Math.max(0, i - 60);
+  return `${from ? '…' : ''}${esc(text.slice(from, i))}<mark>${esc(text.slice(i, i + q.length))}</mark>${esc(text.slice(i + q.length, from + 180))}`;
 }
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
