@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ['14.8', 'Vida: versão mini para dias difíceis', ['Depois das 20h, se o 1% ainda não foi feito, aparece a versão mini (o degrau anterior, ainda mais fácil). Ela mantém a sequência viva sem contar para subir de nível. Melhor pequeno do que zero.', 'O cartão da tela inicial avisa à noite: “Ainda dá tempo”.']],
   ['14.7', 'Vida: sua própria trilha 1%', ['Na Jornada 1%, crie uma trilha sua (inglês, violão, corrida…) com os degraus do mais fácil ao mais difícil. Ela entra no rodízio do seu 1%, sobe de nível a cada 3 vezes e fica em foco nos primeiros 7 dias.']],
   ['14.6', 'Vida: compartilhe e tenha um parceiro', ['Jornada 1%: “Compartilhar minha evolução” manda um resumo (dias de 1%, sequência e % de melhora) pelo WhatsApp ou onde quiser.', '“Resumo para um parceiro”: um check-in da semana para mandar a um amigo que te cobre. Ter alguém acompanhando aumenta muito a chance de manter o hábito.']],
   ['14.5', 'Vida: desde o começo', ['Jornada 1%: compara a sua primeira semana registrada com a última (água, sono, humor, dias de 1%, vitórias e peso). É o “antes e depois” da sua evolução.']],

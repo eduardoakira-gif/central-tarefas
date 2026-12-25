@@ -488,7 +488,7 @@ function onePct() {
   const ds = days().filter((d) => d.one && d.one.done).sort((a, b) => a.date.localeCompare(b.date));
   const doneDays = ds.length;
   // nível de cada trilha = feitos na trilha / REPS
-  const count = {}; ds.forEach((d) => (count[d.one.t] = (count[d.one.t] || 0) + 1));
+  const count = {}; ds.forEach((d) => { if (!d.one.mini) count[d.one.t] = (count[d.one.t] || 0) + 1; });
   const adj = s.pctAdj || {};
   TRACK_KEYS.forEach((k) => { lv[k] = Math.max(0, Math.min(TRACKS[k][1].length - 1, Math.floor((count[k] || 0) / REPS) + (adj[k] || 0))); });
   let streakN = 0, freezes = 0;
@@ -630,7 +630,8 @@ function onePctCard(s, d) {
     <div class="lf-one-head"><span class="lf-plant${thirsty ? ' is-thirsty' : ''}" title="Sua planta 1%: ${pl[2]}">${pl[1]}</span><div><h3>Seu 1% de hoje</h3><span class="muted lf-small">${tname} · nível ${lvl + 1} · ${thirsty ? `${pl[3]} ${pl[2]} está com sede 💧` : `${pl[3]} ${pl[2]}${nextPl ? ` vira ${nextPl[2]} em ${nextPl[0] - st.doneDays} dia${nextPl[0] - st.doneDays > 1 ? 's' : ''}` : ''}`}</span></div></div>
     <p class="lf-one-act">${esc(action)}</p>
     ${d.plan1 && !one.done ? `<p class="lf-small">📍 Você planejou: <b>${esc(d.plan1)}</b></p>` : ''}
-    <div class="lf-row">${one.done ? '<span class="lf-in"><b>✓ Feito!</b> Amanhã tem mais um degrau.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="oneundo">Desfazer</button>' : `<button type="button" class="btn btn-primary" data-lf="onedone">Feito ✓</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneswap">Trocar de área</button>`}</div>
+    <div class="lf-row">${one.done ? `<span class="lf-in"><b>✓ Feito${one.mini ? ' (versão mini)' : ''}!</b> Amanhã tem mais um degrau.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="oneundo">Desfazer</button>` : `<button type="button" class="btn btn-primary" data-lf="onedone">Feito ✓</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneswap">Trocar de área</button>`}</div>
+    ${!one.done && V.date === todayKey() && new Date().getHours() >= 20 ? `<div class="lf-bonus lf-mini"><span>🌙 Sem tempo ou sem energia? Faça a <b>versão mini</b>: ${esc(lvl > 0 ? steps[lvl - 1] : 'só 1 minuto de ' + action.toLowerCase())}</span><button type="button" class="btn btn-sm btn-primary" data-lf="onemini">Fiz a mini</button></div>` : ''}
     ${one.done ? '' : `<div class="lf-row lf-one-adj"><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="-1" ${lvl === 0 ? 'disabled' : ''}>😅 Mais fácil</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="1">😎 Fácil demais</button><button type="button" class="btn btn-sm btn-ghost" data-lf="onecustom">✏️ Meu próprio 1%</button></div>`}
     <div class="lf-one-prog"><span>${'●'.repeat(inLevel)}${'○'.repeat(REPS - inLevel)}</span><small class="muted">${REPS - inLevel === REPS && (st.count[one.t] || 0) > 0 && !one.done ? 'nível novo!' : `faltam ${REPS - inLevel} para o próximo nível`}</small></div>
     <div class="lf-one-week">${Array.from({ length: 7 }, (_, i) => { const k = addDays(todayKey(), i - 6); const x = day(k); const ok = x.one && x.one.done; return `<span class="${ok ? 'on' : ''}${k === todayKey() ? ' is-today' : ''}"><i>${ok ? '✓' : ''}</i><small>${C.fromDateKey(k).toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small></span>`; }).join('')}</div>
@@ -2282,7 +2283,7 @@ export function lifeStrip() {
     const hd = hs.filter((h) => (d.habits || {})[h.id]).length;
     setTimeout(() => { try { maybeHello(); } catch {} }, 900);
     return `<section class="card lf-strip">
-      ${(() => { const one = todayOne(s, t); if (one.done) return ''; const st = onePct(); const [, steps] = TRACKS[one.t]; return `<button type="button" class="lf-strip-one" data-lfs="one" title="Seu 1% de hoje">🌱 <b>1%:</b> ${esc(steps[st.lv[one.t]])}</button>`; })()}
+      ${(() => { const one = todayOne(s, t); if (one.done) return ''; const st = onePct(); const [, steps] = TRACKS[one.t]; const late = new Date().getHours() >= 20; return `<button type="button" class="lf-strip-one" data-lfs="one" title="Seu 1% de hoje">${late ? '🌙 <b>Ainda dá tempo:</b>' : '🌱 <b>1%:</b>'} ${esc(one.custom || steps[st.lv[one.t]])}</button>`; })()}
       <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>${(() => { const r = readiness(s); return r != null ? `⚡ ${r} · ` : ''; })()}💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
       ${(() => { const h = new Date().getHours(); if (h < 15 && !d.ckMorning) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="manha">☀️ Check-in</button>'; if (h >= 19 && !d.ckNight) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="noite">🌙 Fechar o dia</button>'; return ''; })()}
       ${(() => { const h = new Date().getHours(); const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const behind = (d.water || 0) * s.cup < s.waterGoal * exp * 0.7 && h >= 10; return `<button type="button" class="btn btn-sm${behind ? ' btn-primary' : ''}" data-lfs="water" title="${behind ? 'Você está atrás na água' : ''}">${behind ? '💧 Beber água' : '+1 💧'}</button>`; })()}
@@ -2345,6 +2346,7 @@ export function initLife(helpers) {
       celebrate();
       return;
     }
+    if (a === 'onemini') { const s = settings(); const cur = todayOne(s, V.date); await patchDay(V.date, { one: { t: cur.t, done: true, mini: true, lv: onePct().lv[cur.t] } }); H.toast('🌙 Versão mini feita. A sequência continua: o importante é não quebrar a corrente.'); celebrate(); return; }
     if (a === 'oneadj') { const s = settings(); const cur = todayOne(s, V.date); const adj = Object.assign({}, s.pctAdj || {}); adj[cur.t] = (adj[cur.t] || 0) + Number(v); await saveSettings({ pctAdj: adj }); return H.toast(Number(v) < 0 ? 'Desceu um degrau. Pequeno e feito vale mais que grande e adiado.' : 'Subiu um degrau. Bora!'); }
     if (a === 'onecustom') { const s = settings(); const cur = todayOne(s, V.date); const txt = prompt('Qual é o seu 1% de hoje? (uma ação bem pequena)'); if (!txt || !txt.trim()) return; return patchDay(V.date, { one: { t: cur.t, done: false, custom: txt.trim().slice(0, 80) } }); }
     if (a === 'oneweek') { await saveSettings({ pctFocus: v, pctFocusUntil: addDays(todayKey(), 6) }); return H.toast(`🎯 Semana de ${TRACKS[v][0]}: 7 dias de 1% nessa área.`); }
