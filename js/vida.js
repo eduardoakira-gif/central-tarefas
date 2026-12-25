@@ -953,6 +953,16 @@ function procFromWork() {
   if (!l.length) return '';
   return `<details class="card lf-card lf-fold" data-fold="prwork"><summary><b>💼 Paradas no trabalho (${l.length})</b></summary>${l.map(({ t, late }) => `<div class="lf-bigrow"><span>${esc(t.title)}<small class="muted">${late ? 'atrasada' : 'aberta há mais de uma semana'}</small></span><button type="button" class="btn btn-sm" data-lf="prwork" data-v="${esc(t.id)}">+ Destravar</button></div>`).join('')}</details>`;
 }
+function procWeek(all) {
+  const by = {};
+  all.forEach((x) => (x.log || []).forEach((l) => (by[l.d] = (by[l.d] || 0) + l.m)));
+  const ks = Array.from({ length: 7 }, (_, i) => addDays(todayKey(), i - 6));
+  const hi = Math.max(0, ...ks.map((k) => by[k] || 0));
+  if (!hi) return '';
+  let seq = 0;
+  for (let k = by[todayKey()] ? todayKey() : addDays(todayKey(), -1); by[k]; k = addDays(k, -1)) seq++;
+  return `<section class="card lf-card"><h3>⏱️ Seu foco nos últimos 7 dias</h3>${seq > 1 ? `<p class="lf-small">🔥 <b>${seq} dias seguidos</b> começando alguma coisa.</p>` : ''}${ks.map((k) => `<div class="lf-catrow"><span>${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][C.fromDateKey(k).getDay()]}</span><div class="lf-bar is-green"><i style="width:${Math.round(((by[k] || 0) / hi) * 100)}%"></i></div><b>${by[k] || 0}m</b></div>`).join('')}</section>`;
+}
 function renderProc() {
   const all = procs();
   const open = all.filter((x) => !x.doneAt).sort((a, b) => (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
@@ -984,6 +994,7 @@ function renderProc() {
     <div class="lf-row lf-wrap">${[2, 10, 25].map((m) => `<button type="button" class="btn btn-sm${m === 2 ? ' btn-primary' : ''}" data-lf="prgo" data-v="${x.id}" data-m="${m}">▶ ${m} min</button>`).join('')}<button type="button" class="btn btn-sm" data-lf="prdone" data-v="${x.id}">✅ Feito</button><button type="button" class="btn btn-sm btn-ghost" data-lf="prstuck" data-v="${x.id}">😵 Travei</button></div>
     ${V.stuck === x.id ? `<div class="lf-light lf-stuck"><span>Sem culpa. O que puxou você?</span><div class="lf-chips">${Object.entries(PROC_PULL).map(([k, n]) => `<button type="button" class="lf-chip" data-lf="prpull" data-v="${x.id}" data-k="${k}">${n}</button>`).join('')}</div></div>` : ''}
   </section>`).join('')}
+  ${procWeek(all)}
   ${procFromWork()}
   ${procStudy()}
   ${!open.length ? '<p class="muted lf-small">Nada travado agora. Quando algo começar a ficar para depois, anote aqui.</p>' : ''}
@@ -3061,7 +3072,7 @@ function finishTimer(save_) {
   const mins = save_ ? Math.max(1, Math.min(t.min, done)) : 0;
   if (mins && t.kind === 'proc') {
     const p = procs().find((x) => x.id === t.pid);
-    if (p) save(Object.assign({}, p, { mins: (p.mins || 0) + mins })).then(rerender);
+    if (p) save(Object.assign({}, p, { mins: (p.mins || 0) + mins, log: (p.log || []).concat({ d: todayKey(), m: mins }).slice(-60) })).then(rerender);
     H.toast(`🚀 ${mins} min de foco. ${p && p.reward ? `Agora: ${p.reward}.` : 'Você começou, que é a parte difícil.'}`);
   } else if (mins) {
     const f = t.kind === 'study' ? 'studyMin' : 'medMin';
