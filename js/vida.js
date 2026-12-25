@@ -2430,6 +2430,15 @@ function readingNow() {
   const l = books().filter((b) => b.status === 'lendo' && b.pages);
   return l.map((b) => `<div class="lf-reading"><p class="lf-small">📕 <b>${esc(b.title)}</b>: página <input class="input lf-in-num" id="lfBk-${esc(b.id)}" inputmode="numeric" data-lf-bk="${esc(b.id)}" value="${b.read || 0}" aria-label="Página atual"> de ${b.pages}${(() => { const p = avg(days().filter((x) => x.date > addDays(todayKey(), -7)).map((x) => x.readPages || null)); const left = b.pages - (b.read || 0); return p && left > 0 ? ` · cerca de ${Math.ceil(left / p)} dias de leitura` : ''; })()}</p>${bar(Math.min(1, (b.read || 0) / b.pages), 'is-green')}</div>`).join('');
 }
+function nextStep(s) {
+  const d = day(todayKey()), todo = [];
+  if (!weighs().some((x) => x.date > addDays(todayKey(), -7))) todo.push('registrar o peso');
+  if (((d.water || 0) * s.cup) < s.waterGoal) todo.push('água');
+  if (s.readGoal && (d.readPages || 0) < s.readGoal) todo.push('leitura');
+  if (s.exGoal && (d.exMin || 0) < s.exGoal) todo.push('movimento');
+  if (s.medGoal && (d.medMin || 0) < s.medGoal) todo.push('meditação');
+  return `<p class="lf-small lf-todo">${todo.length ? `Falta hoje: <b>${todo.join(', ')}</b>.` : '🎉 <b>Tudo em dia hoje.</b>'}</p>`;
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2457,6 +2466,7 @@ function nowVsGoal() {
   const sl = avg(days().filter((x) => x.date > addDays(todayKey(), -7)).map((x) => sleepHours(x.sleepStart, x.sleepEnd)));
   if (ws.length > 2) line += `<div class="lf-row lf-wrap">${[[30, '30 dias'], [90, '90 dias'], [0, 'Tudo']].map(([n, l]) => `<button type="button" class="btn btn-sm ${(V.wRange || 0) === n ? '' : 'btn-ghost'}" data-lf="wrange" data-v="${n}">${l}</button>`).join('')}</div>`;
   return `<section class="card lf-card lf-now"><h3>📍 Onde estou x onde quero chegar</h3>
+    ${nextStep(s)}
     <div class="lf-goals">
       <label class="lf-goal"><span>Peso atual</span><span class="lf-row"><input class="input lf-in-num" id="lfNowW" type="text" inputmode="decimal" data-lf-now="weight" value="${input(cur && cur.weight)}" placeholder="0,0"><small>kg</small></span></label>
       <label class="lf-goal"><span>Peso meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG" type="text" inputmode="decimal" data-lf-goal="weightGoal" value="${input(goal)}" placeholder="0,0"><small>kg</small></span></label>
