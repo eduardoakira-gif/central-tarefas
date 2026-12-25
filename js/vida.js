@@ -1039,6 +1039,7 @@ function renderDiary() {
     <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
     <div class="lf-prompt">💭 <span>${esc(promptOf(V.date))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button></div>
     <div class="mic-wrap is-area"><textarea class="input" id="lfJournal" data-lf-field="journal" rows="7" placeholder="Escreva livre: o que aconteceu, como se sentiu, o que passou pela cabeça…" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(d.journal || '')}</textarea>${micButton('lfJournal', 'Ditar o diário')}</div>
+    <p class="muted lf-small" id="lfWc">${wordsTxt(d.journal)}</p>
     <span class="lf-label">🙏 3 coisas pelas quais sou grato</span>
     ${[0, 1, 2].map((i) => `<input class="input" id="lfGrat${i}" data-lf-grat="${i}" value="${esc(g[i] || '')}" placeholder="${i + 1}." autocorrect="on" spellcheck="true" autocapitalize="sentences">`).join('')}
     <div class="lf-two">
@@ -1167,6 +1168,8 @@ function catMoves(ym, byCat) {
   const rows = [...new Set([...Object.keys(prev), ...Object.keys(byCat)])].map((c) => [c, (byCat[c] || 0) - (prev[c] || 0)]).filter(([, d]) => Math.abs(d) >= 1).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
   return rows.length ? `<section class="card lf-card"><h3>🔀 O que mudou</h3><p class="muted lf-small">Contra ${isNow ? 'o mesmo período do ' : ''}mês anterior.</p>${rows.map(([c, d]) => `<div class="lf-bigrow"><span>${esc(c)}</span><b class="${d > 0 ? 'lf-out' : 'lf-in'}">${d > 0 ? '▲' : '▼'} ${brl(Math.abs(d))}</b></div>`).join('')}</section>` : '';
 }
+function wordsTxt(t) { const n = String(t || '').trim().split(/\s+/).filter(Boolean).length; return n ? `${n} palavra${n > 1 ? 's' : ''}` : ''; }
+
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
 function finPace(ym, list, inc, out) {
   if (ym !== monthOf(todayKey()) || !inc) return '';
@@ -2815,6 +2818,7 @@ export function initLife(helpers) {
     if (el.matches && el.matches('[data-lf-txq]')) { V.txq = el.value; clearTimeout(V._tq); V._tq = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfTxq'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
     if (el.matches && el.matches('[data-lf-search]')) { V.q = el.value; clearTimeout(V._qt); V._qt = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
     if (el.id === 'lfQuick') { const pv = document.getElementById('lfQuickPv'); const r = el.value.trim() ? parseQuick(el.value) : null; if (pv) pv.textContent = r ? `Entendi: ${r.kind === 'in' ? 'entrada' : 'saída'} de ${brl(r.amount)} · ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.inst > 1 ? ` · ${r.inst}x` : ''} · ${r.date === todayKey() ? 'hoje' : C.fromDateKey(r.date).toLocaleDateString('pt-BR')}` : ''; }
+    if (el.id === 'lfJournal') { const w = document.getElementById('lfWc'); if (w) w.textContent = wordsTxt(el.value); }
     // diário salva enquanto escreve (a cada pausa)
     if (el.id === 'lfJournal') { clearTimeout(V._jt); const date = V.date; V._jt = setTimeout(() => patchDay(date, { journal: el.value }), 1200); }
   });

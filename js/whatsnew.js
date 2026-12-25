@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["19.0", "Contador de palavras", ["Diário: mostra quantas palavras você já escreveu no dia."]],
   ["18.9", "O que mudou nos gastos", ["Finanças: as categorias que mais subiram ou caíram em relação ao mesmo período do mês anterior."]],
   ["18.8", "Como você pagou", ["Finanças: divisão do mês por forma de pagamento (Pix, débito, crédito, dinheiro)."]],
   ["18.7", "Aviso de lançamento em dobro", ["Finanças: se o mesmo valor e descrição aparecem duas vezes no mesmo dia, um aviso pede para conferir."]],
