@@ -129,6 +129,10 @@ add('tasks', () => {
   const l = open().filter((t) => (t.priority === 'urgent' || t.priority === 'high') && !t.dueDate);
   return group(`🚩 Importantes sem data (${l.length})`, l.slice(0, 5).map((t) => link(t, areaName(t.area))).join(''));
 });
+add('tasks', () => {
+  const l = open().map((t) => ({ t, n: (t.checklist || []).length, d: (t.checklist || []).filter((c) => c.done).length })).filter((x) => x.n && x.d && x.n - x.d <= 2 && x.d < x.n).sort((a, b) => (a.n - a.d) - (b.n - b.d)).slice(0, 4);
+  return group('🏁 Quase prontas', l.map((x) => link(x.t, `falta${x.n - x.d > 1 ? 'm' : ''} ${x.n - x.d} de ${x.n}`)).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
