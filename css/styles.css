@@ -2500,3 +2500,4 @@ body.lr-open { overflow: hidden; }
 .lf-now .lf-goals { grid-template-columns: 1fr 1fr; gap: 10px; }
 .lf-wrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--line, #8883); font-size: 13px; } .lf-past { margin: 8px 0; } .lf-past .input { width: auto; max-width: 150px; margin-top: 6px; }
 .lf-sec { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .65; }
+.lf-today { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end; } .lf-today .input { width: 100%; margin-top: 4px; }

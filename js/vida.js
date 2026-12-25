@@ -2419,6 +2419,11 @@ function hitRow(s) {
   const near = list.filter((x) => x[1] < x[2] - 0.01).sort((a, b) => b[1] / b[2] - a[1] / a[2])[0];
   return `<p class="lf-small">🏅 <b>${ok.length} de ${list.length}</b> hábitos na meta pela média da semana${near ? ` · o mais perto de chegar: ${near[0]}` : ''}.</p>`;
 }
+function todayQuick(s) {
+  const d = day(todayKey());
+  const f = [['readPages', '📖 Páginas hoje'], ['exMin', '🏃 Minutos de movimento'], ['medMin', '🧘 Minutos de meditação']];
+  return `<div class="lf-today">${f.map(([k, l]) => `<label class="lf-small">${l}<input class="input lf-in-num" id="lfQ-${k}" inputmode="numeric" data-lf-quick="${k}" value="${d[k] || ''}" placeholder="0"></label>`).join('')}</div>`;
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2460,6 +2465,7 @@ function nowVsGoal() {
     ${exportRow()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     <h4 class="lf-sec">Hábitos</h4>
+    ${todayQuick(s)}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
     ${avgRow('🏃 Movimento', (x) => x.exMin, s.exGoal, (v) => `${num(v, 0)} min`)}
@@ -3267,6 +3273,7 @@ export function initLife(helpers) {
       return patchDay(V.date, (d) => { const g = (d.grat || ['', '', '']).slice(); g[Number(el.dataset.lfGrat)] = val; return { grat: g }; });
     }
     if (el.matches('[data-lf-deadline]')) return saveSettings({ weightDate: el.value || null });
+    if (el.matches('[data-lf-quick]')) { const v = el.value.trim() ? parseNum(el.value) : 0; if (v == null || v < 0 || v > 1500) return H.toast('Digite um número válido.'); await patchDay(todayKey(), { [el.dataset.lfQuick]: Math.round(v) || null }); return H.toast('✅ Registrado no dia de hoje.'); }
     if (el.matches('[data-lf-now]')) {
       const k = el.dataset.lfNow;
       const v = parseNum(el.value);
