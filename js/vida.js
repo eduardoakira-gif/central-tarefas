@@ -2372,6 +2372,13 @@ function weightNudge() {
   const d = ws.length ? gap(ws[ws.length - 1].date, todayKey()) : 0;
   return d > 7 ? `<p class="lf-small">⏰ Faz <b>${d} dias</b> sem registrar o peso.</p>` : '';
 }
+function monthly() {
+  const by = new Map();
+  weighs().forEach((x) => { const k = x.date.slice(0, 7); by.set(k, (by.get(k) || []).concat(x.weight)); });
+  if (by.size < 2) return '';
+  const rows = [...by.entries()].slice(-6).map(([k, l]) => `<div class="lf-wrow"><span>${k.slice(5)}/${k.slice(0, 4)}</span><b>${num(avg(l))} kg</b></div>`);
+  return `<details class="lf-past"><summary class="lf-small"><b>Média por mês</b></summary>${rows.join('')}</details>`;
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2407,6 +2414,7 @@ function nowVsGoal() {
     ${weightList()}
     ${weightStats()}
     ${weightNudge()}
+    ${monthly()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
