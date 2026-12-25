@@ -2332,7 +2332,7 @@ function nowVsGoal() {
       <label class="lf-goal"><span>Peso meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG" type="text" inputmode="decimal" data-lf-goal="weightGoal" value="${input(goal)}" placeholder="0,0"><small>kg</small></span></label>
     </div>
     ${line}
-    ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}</details>`}
+    ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
   </section>`;
 }
