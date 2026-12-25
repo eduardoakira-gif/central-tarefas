@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["33.9", "Não quebre a sequência", ["Jornada: aviso quando você fez ontem e ainda falta o de hoje."]],
   ["33.8", "Copiar o mês", ["Jornada: copie a lista do que fez no 1% deste mês."]],
   ["33.7", "Seus bônus", ["Jornada: as ações extras que você fez."]],
   ["33.6", "O que você evitou", ["Jornada: as vezes em que conseguiu evitar o que queria."]],

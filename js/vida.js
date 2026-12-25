@@ -886,6 +886,10 @@ function bonuses() {
 function copyMonthBtn() {
   return jDone().some((d) => monthOf(d.date) === monthOf(todayKey())) ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="copyone">📋 Copiar o 1% deste mês</button>' : '';
 }
+function atRisk() {
+  const y = day(addDays(todayKey(), -1)), t = day(todayKey());
+  return y.one && y.one.done && !(t.one && t.one.done) ? '<p class="lf-small lf-light">🔥 Ontem você fez o seu 1%. Falta o de hoje para continuar.</p>' : '';
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -899,6 +903,7 @@ function renderJourney() {
   const next = milestones.find(([k]) => k > st.doneDays);
   return `<section class="card lf-card lf-wide"><h3>📈 Jornada 1%</h3>
     <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
+    ${atRisk()}
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${last30()}
     ${weekdayOne()}
