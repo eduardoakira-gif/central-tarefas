@@ -2425,6 +2425,10 @@ function todayQuick(s) {
   const cups = d.water || 0;
   return `<div class="lf-row lf-wrap"><span class="lf-small">💧 Hoje: <b>${num((cups * s.cup) / 1000)} L</b></span><button type="button" class="btn btn-sm" data-lf="qwater" data-v="1">+ 1 copo</button>${cups ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="qwater" data-v="-1">− 1</button>' : ''}</div><div class="lf-today">${f.map(([k, l]) => `<label class="lf-small">${l}<input class="input lf-in-num" id="lfQ-${k}" inputmode="numeric" data-lf-quick="${k}" value="${d[k] || ''}" placeholder="0"></label>`).join('')}</div>`;
 }
+function readingNow() {
+  const l = books().filter((b) => b.status === 'lendo' && b.pages);
+  return l.map((b) => `<div class="lf-reading"><p class="lf-small">📕 <b>${esc(b.title)}</b>: página <input class="input lf-in-num" id="lfBk-${esc(b.id)}" inputmode="numeric" data-lf-bk="${esc(b.id)}" value="${b.read || 0}" aria-label="Página atual"> de ${b.pages}</p>${bar(Math.min(1, (b.read || 0) / b.pages), 'is-green')}</div>`).join('');
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2472,6 +2476,7 @@ function nowVsGoal() {
     ${avgRow('🏃 Movimento', (x) => x.exMin, s.exGoal, (v) => `${num(v, 0)} min`)}
     ${avgRow('🧘 Meditação', (x) => x.medMin, s.medGoal, (v) => `${num(v, 0)} min`)}
     ${booksRow(s)}
+    ${readingNow()}
     ${hitRow(s)}
     <h4 class="lf-sec">Dinheiro e constância</h4>
     ${savedRow(s)}
@@ -3276,6 +3281,7 @@ export function initLife(helpers) {
     }
     if (el.matches('[data-lf-deadline]')) return saveSettings({ weightDate: el.value || null });
     if (el.matches('[data-lf-quick]')) { const v = el.value.trim() ? parseNum(el.value) : 0; if (v == null || v < 0 || v > 1500) return H.toast('Digite um número válido.'); await patchDay(todayKey(), { [el.dataset.lfQuick]: Math.round(v) || null }); return H.toast('✅ Registrado no dia de hoje.'); }
+    if (el.matches('[data-lf-bk]')) { const bk = books().find((b) => b.id === el.dataset.lfBk), n = parseNum(el.value); if (!bk || n == null || n < 0 || n > bk.pages) return H.toast('Digite uma página válida.'); await save(Object.assign({}, bk, { read: Math.round(n) })); return H.toast('📕 Página atualizada.'); }
     if (el.matches('[data-lf-now]')) {
       const k = el.dataset.lfNow;
       const v = parseNum(el.value);
