@@ -1054,6 +1054,7 @@ function renderDiary() {
     <span class="lf-label">O que mais marcou o dia?</span>
     <div class="lf-chips">${TAGS.map((t) => `<button type="button" class="lf-chip" data-lf="tag" data-v="${esc(t)}" aria-pressed="${(d.tags || []).includes(t)}">${esc(t)}</button>`).join('')}</div>
   </section>
+  ${moodByTag()}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1188,6 +1189,13 @@ function snippet(text, q) {
   if (i < 0) return esc(text.slice(0, 180));
   const from = Math.max(0, i - 60);
   return `${from ? '…' : ''}${esc(text.slice(from, i))}<mark>${esc(text.slice(i, i + q.length))}</mark>${esc(text.slice(i + q.length, from + 180))}`;
+}
+
+function moodByTag() {
+  const ds = days().filter((x) => x.mood);
+  const rows = TAGS.map((t) => { const l = ds.filter((x) => (x.tags || []).includes(t)); return [t, l.length, avg(l.map((x) => x.mood))]; }).filter(([, n]) => n >= 4).sort((a, b) => b[2] - a[2]);
+  if (rows.length < 2) return '';
+  return `<section class="card lf-card"><h3>🙂 Humor por marcador</h3><p class="muted lf-small">Média dos dias com cada marcador (mínimo de 4 dias). É uma relação, não prova de causa.</p>${rows.map(([t, n, m]) => `<div class="lf-bigrow"><span>${esc(t)} <small class="muted">${n} dias</small></span><b>${MOODS[Math.round(m) - 1]} ${num(m)}</b></div>`).join('')}</section>`;
 }
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
