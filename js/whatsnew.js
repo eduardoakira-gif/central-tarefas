@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["26.0", "Peso de outro dia", ["Metas: registre um peso antigo com a data, para já ter um ponto de partida."]],
   ["25.9", "1% atual", ["Metas: em quantos dos últimos 7 dias você fez o 1%."]],
   ["25.8", "Dinheiro atual x meta", ["Metas: quanto das entradas do mês ainda não foi gasto (investimento não conta como gasto), contra a sua meta de guardar."]],
   ["25.7", "Meditação atual x meta", ["Metas: média de minutos nos dias em que meditou, contra a meta."]],

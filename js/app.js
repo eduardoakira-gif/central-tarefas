@@ -40,7 +40,7 @@ import { initExtras } from './extras.js';
 import { initSpaces, renderSpaces, afterRenderSpaces, spacesChanged, openLayout } from './espacos.js';
 import { initTriage, triageList, openTriage } from './triage.js';
 
-export const APP_VERSION = '25.9.0';
+export const APP_VERSION = '26.0.0';
 
 const C = window.Core;
 const $ = (sel, el = document) => el.querySelector(sel);
