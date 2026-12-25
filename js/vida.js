@@ -977,6 +977,15 @@ function weekMove() {
   return l.length ? `<p class="muted lf-small">Nesta semana: <b>${l.reduce((a, x) => a + x.exMin, 0)} min</b> em ${l.length} dia${l.length > 1 ? 's' : ''}.</p>` : '';
 }
 
+function bookEta(s) {
+  const cur = books().filter((b) => b.status === 'lendo');
+  const b = cur.find((x) => x.id === s.currentBook) || cur[0];
+  if (!b || !b.pages || (b.read || 0) >= b.pages) return '';
+  const rate = lastN(14).reduce((a, x) => a + (x.readPages || 0), 0) / 14;
+  if (rate < 1) return '';
+  return `<p class="muted lf-small">📅 No ritmo de 2 semanas, você termina “${esc(b.title)}” em cerca de <b>${Math.ceil((b.pages - (b.read || 0)) / rate)} dias</b>.</p>`;
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -1118,6 +1127,7 @@ function renderToday() {
       ${bar((d.readPages || 0) / s.readGoal, 'is-amber')}
       <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="5">+5</button><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="10">+10</button><button type="button" class="btn btn-sm" data-lf="add" data-f="readPages" data-v="-5" aria-label="Tirar 5 páginas">−5</button></div>
       ${(() => { const cur = books().filter((b) => b.status === 'lendo'); return cur.length ? `<select class="input" data-lf-current>${cur.map((b) => `<option value="${esc(b.id)}"${b.id === s.currentBook ? ' selected' : ''}>${esc(b.title)}${b.pages ? ` · ${b.read || 0}/${b.pages}` : ''}</option>`).join('')}</select><p class="muted lf-small">As páginas somam no livro selecionado.</p>` : '<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="livros">+ Cadastrar o livro que está lendo</button>'; })()}
+      ${bookEta(s)}
     </section>
   </div>
   <button type="button" class="btn btn-sm btn-ghost lf-customize" data-lf="shareday">📤 Compartilhar meu dia</button>
