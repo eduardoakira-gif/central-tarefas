@@ -1903,6 +1903,12 @@ function renderBooks() {
   ${all.length ? '' : '<p class="muted">Cadastre o livro que está lendo: as páginas que você marcar em Hoje vão somando no progresso dele.</p>'}`;
 }
 
+function goalsSummary(open) {
+  if (open.length < 2) return '';
+  const next = open.find((g) => g.deadline && g.deadline >= todayKey());
+  return `<div class="card lf-insight">🏔️ <b>${open.length}</b> objetivos em andamento${next ? `. Próximo prazo: <b>${esc(next.title)}</b>, ${C.fromDateKey(next.deadline).toLocaleDateString('pt-BR')}` : ''}.</div>`;
+}
+
 function renderGoalsLong() {
   const all = goals();
   const open = all.filter((g) => !g.done).sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
@@ -1928,6 +1934,7 @@ function renderGoalsLong() {
     </div>`;
   };
   return `${renderWheel()}<p class="muted">Objetivos maiores que um dia: juntar dinheiro, correr uma prova, aprender algo, viajar. Registre o avanço e veja o ritmo necessário até o prazo.</p>
+  ${goalsSummary(open)}
   ${open.length ? `<div class="lf-goalsgrid">${open.map(card).join('')}</div>` : ''}
   <form class="card lf-card" data-lf-form="goal">
     <h3>Novo objetivo</h3>
