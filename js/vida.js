@@ -907,6 +907,42 @@ const PROC_WHY = {
 };
 const procs = () => items().filter((x) => x.type === 'proc');
 
+const PROC_PULL = { cel: '📱 Celular e redes', tired: '😴 Cansaço', anx: '😬 Ansiedade', perf: '🎯 Querer perfeito', other: '🔀 Outra tarefa' };
+const PROC_BELIEF = [['Eu sou preguiçoso', 'Estou evitando uma tarefa específica. Isso é um comportamento, não quem eu sou.'], ['Não tenho disciplina', 'Disciplina se monta com passo pequeno e ambiente preparado.'], ['Preciso estar com vontade', 'Posso começar sem vontade. Só preciso de um motivo e de um primeiro passo.'], ['Tem que sair perfeito', 'A primeira versão só precisa existir.']];
+const PROC_ENV = ['📵 Celular em outro cômodo ou no modo foco', '🧹 Na tela e na mesa só o que a tarefa pede', '💧 Água e material à mão'];
+
+/** O que ajuda a começar agora: sono da noite e o que mais costuma puxar você. */
+function procNow(all) {
+  const d = day(todayKey()), h = sleepHours(d.sleepStart, d.sleepEnd);
+  const c = {};
+  all.forEach((x) => (x.stuck || []).forEach((k) => (c[k] = (c[k] || 0) + 1)));
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+  const lines = [];
+  if (h != null && h < 6.5) lines.push(`😴 Você dormiu <b>${hm(h)}</b>. Hoje é normal pesar mais: use o passo de 2 minutos.`);
+  if (top) lines.push(`Quando trava, o que mais aparece é <b>${PROC_PULL[top[0]]}</b>. Prepare um plano para isso antes de começar.`);
+  return lines.map((l) => `<p class="lf-small lf-light">${l}</p>`).join('');
+}
+
+function procPrep(x) {
+  const f = (k, label, ph) => `<label class="lf-small">${label}<input class="input" id="lfPr-${k}-${x.id}" data-lf-pr="${k}" data-v="${x.id}" value="${esc(x[k] || '')}" placeholder="${ph}" maxlength="120"></label>`;
+  return `<details class="lf-prep" data-prep="${x.id}"${V.prep === x.id ? ' open' : ''}><summary class="lf-small"><b>🧠 Preparar (1 minuto)</b></summary>
+    ${f('motive', 'Por que isso importa para você?', 'Ex.: tirar um peso da cabeça')}
+    ${f('plan', 'Se algo me puxar, então eu…', 'Ex.: viro o celular e volto ao passo')}
+    ${f('reward', 'Depois de começar, eu ganho…', 'Ex.: um café, uma música')}
+    <p class="lf-small">Antes do play:</p>
+    ${PROC_ENV.map((e) => `<label class="lf-small lf-envck"><input type="checkbox"> ${e}</label>`).join('')}
+  </details>`;
+}
+
+function procStudy() {
+  const pillars = [['Entender o adiamento', 'Adiar alivia o desconforto na hora. A aba pede o motivo do travamento e um passo pequeno.'], ['Sono', 'Noite ruim tira foco. Se você registrou pouco sono, o app sugere encurtar o começo.'], ['O que você diz de si', '“Sou preguiçoso” sustenta o ciclo. Troque pela frase abaixo.'], ['Motivo', 'Escreva por que aquilo importa; ele aparece no cronômetro.'], ['Ambiente e gatilho', 'Prepare o entorno e um plano “se…, então…”.'], ['Sem culpa', 'Travou? Registre o que puxou e diminua o passo.']];
+  return `<details class="card lf-card lf-fold" data-fold="prstudy"><summary><b>📖 Estudo de caso: a base desta aba</b></summary>
+    <p class="muted lf-small">Inspirada nos pilares que Eslen Delanogare divulga publicamente (Reservatório de Dopamina). Não é o curso dele nem tem vínculo com ele.</p>
+    ${pillars.map(([t, b], i) => `<p class="lf-small"><b>${i + 1}. ${t}.</b> ${b}</p>`).join('')}
+    <p class="lf-small"><b>Sobre a dopamina:</b> ela está mais ligada a querer e ir atrás do que ao prazer. Não é um tanque que você esvazia ou enche, e “detox de dopamina” não tem comprovação.</p>
+    ${PROC_BELIEF.map(([a, b]) => `<p class="lf-small"><s>${a}</s><br>➜ ${b}</p>`).join('')}
+  </details>`;
+}
 function renderProc() {
   const all = procs();
   const open = all.filter((x) => !x.doneAt).sort((a, b) => (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
@@ -925,14 +961,19 @@ function renderProc() {
     </form>
     ${week || mins ? `<p class="lf-small">✅ <b>${week}</b> destravada${week === 1 ? '' : 's'} nos últimos 7 dias · ⏱️ <b>${mins} min</b> de foco no total.</p>` : ''}
   </section>
+  ${procNow(all)}
   ${open.length > 1 ? '<button type="button" class="btn lf-prpick" data-lf="prpick">🎲 Não sei qual: escolhe por mim</button>' : ''}
   ${open.map((x, i) => `<section class="card lf-card lf-pr${x.pick && i === 0 ? ' is-pick' : ''}">
     <div class="lf-hrow"><b>${esc(x.title)}</b><button type="button" class="btn btn-sm btn-ghost" data-lf="prdel" data-v="${x.id}" aria-label="Apagar">✕</button></div>
     <p class="muted lf-small">${age(x)} · ${(PROC_WHY[x.why] || PROC_WHY.big)[0]}${x.mins ? ` · ${x.mins} min de foco` : ''}</p>
     <p class="lf-small">👣 Primeiro passo: <b>${esc(x.step || 'abrir o que você precisa')}</b> <button type="button" class="btn btn-sm btn-ghost" data-lf="prstep" data-v="${x.id}">✏️ trocar</button></p>
     <p class="lf-small">💡 ${(PROC_WHY[x.why] || PROC_WHY.big)[1]}</p>
-    <div class="lf-row lf-wrap">${[2, 10, 25].map((m) => `<button type="button" class="btn btn-sm${m === 2 ? ' btn-primary' : ''}" data-lf="prgo" data-v="${x.id}" data-m="${m}">▶ ${m} min</button>`).join('')}<button type="button" class="btn btn-sm" data-lf="prdone" data-v="${x.id}">✅ Feito</button></div>
+    ${x.motive ? `<p class="lf-small">❤️ ${esc(x.motive)}</p>` : ''}
+    ${procPrep(x)}
+    <div class="lf-row lf-wrap">${[2, 10, 25].map((m) => `<button type="button" class="btn btn-sm${m === 2 ? ' btn-primary' : ''}" data-lf="prgo" data-v="${x.id}" data-m="${m}">▶ ${m} min</button>`).join('')}<button type="button" class="btn btn-sm" data-lf="prdone" data-v="${x.id}">✅ Feito</button><button type="button" class="btn btn-sm btn-ghost" data-lf="prstuck" data-v="${x.id}">😵 Travei</button></div>
+    ${V.stuck === x.id ? `<div class="lf-light"><span>Sem culpa. O que puxou você?</span><div class="lf-chips">${Object.entries(PROC_PULL).map(([k, n]) => `<button type="button" class="lf-chip" data-lf="prpull" data-v="${x.id}" data-k="${k}">${n}</button>`).join('')}</div></div>` : ''}
   </section>`).join('')}
+  ${procStudy()}
   ${!open.length ? '<p class="muted lf-small">Nada travado agora. Quando algo começar a ficar para depois, anote aqui.</p>' : ''}
   ${done.length ? `<details class="card lf-card lf-fold" data-fold="prdone"><summary><b>🏅 O que você já destravou (${done.length})</b></summary>${done.slice(0, 15).map((x) => `<div class="lf-bigrow"><span>${esc(x.title)}</span><small class="muted">${C.fromDateKey(x.doneAt).toLocaleDateString('pt-BR')}</small></div>`).join('')}</details>` : ''}`;
 }
@@ -3009,7 +3050,7 @@ function finishTimer(save_) {
   if (mins && t.kind === 'proc') {
     const p = procs().find((x) => x.id === t.pid);
     if (p) save(Object.assign({}, p, { mins: (p.mins || 0) + mins })).then(rerender);
-    H.toast(`🚀 ${mins} min de foco. Você começou, que é a parte difícil.`);
+    H.toast(`🚀 ${mins} min de foco. ${p && p.reward ? `Agora: ${p.reward}.` : 'Você começou, que é a parte difícil.'}`);
   } else if (mins) {
     const f = t.kind === 'study' ? 'studyMin' : 'medMin';
     patchDay(t.date, (cur) => ({ [f]: (cur[f] || 0) + mins }));
@@ -3124,6 +3165,7 @@ export function initLife(helpers) {
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-whist')) V.histOpen = e.target.open; }, true);
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-dl')) V['dl' + e.target.dataset.k] = e.target.open; }, true);
   document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.fold; if (k) { try { localStorage.setItem('ct-fold-' + k, e.target.open ? '1' : '0'); } catch {} } }, true);
+  document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.prep; if (k) { if (e.target.open) V.prep = k; else if (V.prep === k) V.prep = null; } }, true);
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
@@ -3304,11 +3346,13 @@ export function initLife(helpers) {
     if (a === 'qword') { V.q = V.q === v ? '' : v; return rerender(); }
     if (a === 'copyweek') { const l = days().filter((x) => x.date > addDays(todayKey(), -7) && (x.win || x.lesson)).sort((p, q) => p.date.localeCompare(q.date)); return shareText(l.map((x) => `${dbr(x.date)}${x.win ? ` · vitória: ${x.win}` : ''}${x.lesson ? ` · aprendi: ${x.lesson}` : ''}`).join('\n'), H.toast, 'Minha semana'); }
     if (a === 'copyone') { const l = jDone().filter((d) => monthOf(d.date) === monthOf(todayKey())); return shareText(l.map((d) => `${jdate(d.date)} · ${d.one.custom || trackName(d.one.t)}`).join('\n'), H.toast, 'Meu 1% do mês'); }
-    if (a === 'prgo') { const p = procs().find((x) => x.id === v); if (!p) return; V.procId = p.id; V.procTip = `Só isto: ${p.step || p.title}. Celular longe, uma coisa só.`; return openTimer(Number(b.dataset.m), 'proc'); }
+    if (a === 'prgo') { const p = procs().find((x) => x.id === v); if (!p) return; V.procId = p.id; V.procTip = `Só isto: ${p.step || p.title}.${p.motive ? ` Por quê: ${p.motive}.` : ''}${p.plan ? ` Se puxar: ${p.plan}.` : ' Celular longe, uma coisa só.'}`; return openTimer(Number(b.dataset.m), 'proc'); }
     if (a === 'prdone') { const p = procs().find((x) => x.id === v); if (!p) return; await save(Object.assign({}, p, { doneAt: todayKey() })); H.toast('🎉 Destravado. Uma coisa a menos na cabeça.'); return rerender(); }
     if (a === 'prdel') { if (await H.confirmDialog({ title: 'Apagar esta anotação?', message: 'Ela sai da lista.', confirmLabel: 'Apagar' })) { await removeItem(v); rerender(); } return; }
     if (a === 'prpick') { const l = procs().filter((x) => !x.doneAt); const p = l[Math.floor(Math.random() * l.length)]; if (!p) return; await save(Object.assign({}, p, { pick: new Date().toISOString() })); H.toast(`🎲 Comece por: ${p.title}`); return rerender(); }
     if (a === 'prstep') { const p = procs().find((x) => x.id === v); if (!p) return; const t = window.prompt('Qual passo ainda menor dá para fazer agora?', p.step || ''); if (t == null) return; await save(Object.assign({}, p, { step: t.trim().slice(0, 120) })); return rerender(); }
+    if (a === 'prstuck') { V.stuck = V.stuck === v ? null : v; return rerender(); }
+    if (a === 'prpull') { const p = procs().find((x) => x.id === v); if (!p) return; V.stuck = null; await save(Object.assign({}, p, { stuck: (p.stuck || []).concat(b.dataset.k).slice(-30) })); H.toast('Anotado. Agora corte o passo pela metade e tente 2 minutos.'); return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
@@ -3517,6 +3561,7 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-deadline]')) return saveSettings({ weightDate: el.value || null });
     if (el.matches('[data-lf-quick]')) { const v = el.value.trim() ? parseNum(el.value) : 0; if (v == null || v < 0 || v > 1500) return H.toast('Digite um número válido.'); await patchDay(todayKey(), { [el.dataset.lfQuick]: Math.round(v) || null }); return H.toast('✅ Registrado no dia de hoje.'); }
     if (el.matches('[data-lf-bk]')) { const bk = books().find((b) => b.id === el.dataset.lfBk), n = parseNum(el.value); if (!bk || n == null || n < 0 || n > bk.pages) return H.toast('Digite uma página válida.'); await save(Object.assign({}, bk, { read: Math.round(n) })); return H.toast('📕 Página atualizada.'); }
+    if (el.matches('[data-lf-pr]')) { const p = procs().find((x) => x.id === el.dataset.v); if (p) { V.prep = p.id; await save(Object.assign({}, p, { [el.dataset.lfPr]: el.value.trim().slice(0, 120) })); } return; }
     if (el.matches('[data-lf-now]')) {
       const k = el.dataset.lfNow;
       const v = parseNum(el.value);
