@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["23.9", "Rotina recolhível", ["Novidades e guia: toque no título “Rotina recomendada” para recolher e ir direto às novidades."]],
   ["23.8", "Busca nas novidades", ["Novidades e guia: campo de busca mostra só as versões que falam da palavra."]],
   ["23.7", "Cores das áreas maiores", ["Configurações: a bolinha de cor de cada área ficou mais fácil de tocar."]],
   ["23.6", "Botões mais fáceis de tocar", ["No toque, links de ação e os botões do Status semanal ficaram maiores."]],
@@ -303,8 +304,8 @@ const ROUTINE = [
 ];
 
 export function renderGuide() {
-  return `<section class="card guide-card"><h2>Rotina recomendada</h2>
-      <ol class="guide-list">${ROUTINE.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ol></section>
+  return `<details class="card guide-card x-routine" open><summary><h2>Rotina recomendada</h2></summary>
+      <ol class="guide-list">${ROUTINE.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ol></details>
     <section class="card guide-card"><h2>Novidades</h2>
       <div class="changelog">${CHANGELOG.map(([v, t, items], n) => `${n === 10 ? `<details class="x-fold"><summary>Versões anteriores (${CHANGELOG.length - 10})</summary>` : ''}<div class="cl-item"><span class="cl-v">v${v}</span><div><strong>${esc(t)}</strong>${items.map((i) => `<p>${esc(i)}</p>`).join('')}</div></div>`).join('')}${CHANGELOG.length > 10 ? '</details>' : ''}</div></section>`;
 }

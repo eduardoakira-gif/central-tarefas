@@ -2492,3 +2492,4 @@ body.lr-open { overflow: hidden; }
 @media (pointer: coarse) { .link-btn { min-height: 32px; } .view[data-view="status"] .btn-sm { min-height: 34px; } }
 @media (pointer: coarse) { .area-swatch { min-width: 32px; min-height: 32px; } }
 .cl-item[hidden] { display: none !important; }
+.x-routine > summary { cursor: pointer; } .x-routine > summary h2 { display: inline; }
