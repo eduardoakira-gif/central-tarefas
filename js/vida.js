@@ -1201,6 +1201,7 @@ function renderDiary() {
   ${monthWriting()}
   ${moodVs()}
   ${moodWeekday()}
+  ${topWords()}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1442,6 +1443,13 @@ function moodWeekday() {
   const names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   const rows = names.map((n, i) => [n, avg(l.filter((x) => C.fromDateKey(x.date).getDay() === i).map((x) => x.mood))]).filter((r) => r[1] != null);
   return `<section class="card lf-card"><h3>📆 Humor por dia da semana</h3>${rows.map(([n, v]) => `<div class="lf-catrow"><span>${n}</span><div class="lf-bar is-green"><i style="width:${Math.round((v / 5) * 100)}%"></i></div><b>${num(v)}</b></div>`).join('')}</section>`;
+}
+const STOP = new Set('a o e é de do da dos das em no na um uma para pra com que eu me meu minha foi hoje muito mais não sim se por os as ao à mas como isso esse essa este esta dia ter tive estou está estava fiz fazer depois antes também só já vai vou ser era'.split(' '));
+function topWords() {
+  const c = {};
+  thisMonth().forEach((x) => String(x.journal || '').toLowerCase().split(/[^a-zà-ú]+/).filter((w) => w.length > 3 && !STOP.has(w)).forEach((w) => (c[w] = (c[w] || 0) + 1)));
+  const top = Object.entries(c).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  return top.length >= 3 ? `<div class="lf-chips">${top.map(([w, n]) => `<button type="button" class="lf-chip" data-lf="qword" data-v="${esc(w)}">${esc(w)} · ${n}</button>`).join('')}</div>` : '';
 }
 function monthTags() {
   const m = monthOf(todayKey());
@@ -3188,6 +3196,7 @@ export function initLife(helpers) {
     if (a === 'jump') { const t = V.el.querySelector('#' + v); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (a === 'copyfin') { const l = txs().filter((t) => monthOf(t.date) === V.month); const i = total(l.filter((t) => t.kind === 'in')), o = total(outs(l)); return shareText(`${monthLabel(V.month)}: entradas ${brl(i)}, saídas ${brl(o)}, saldo ${brl(i - o)}`, H.toast, 'Resumo do mês'); }
     if (a === 'pickcat') { V.txcat = V.txcat === v ? '' : v; rerender(); const t = V.el.querySelector('#lfTxq'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a === 'qword') { V.q = V.q === v ? '' : v; return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
