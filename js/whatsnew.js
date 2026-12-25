@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["27.5", "Baixar peso e medidas", ["Metas: baixe o histórico em CSV para abrir no Excel ou Sheets."]],
   ["27.4", "Prazo da meta", ["Metas: defina uma data para a meta de peso e veja quantos dias faltam."]],
   ["27.3", "Peso por mês", ["Metas: média de cada um dos últimos 6 meses."]],
   ["27.2", "Período do gráfico", ["Metas: veja o gráfico de peso em 30 dias, 90 dias ou tudo."]],

@@ -2389,6 +2389,9 @@ function deadline() {
   }
   return `<div class="lf-past"><label class="lf-small">Prazo da meta (opcional) <input class="input" type="date" data-lf-deadline value="${esc(s.weightDate || '')}"></label>${t ? `<p class="muted lf-small">${t}</p>` : ''}</div>`;
 }
+function exportRow() {
+  return days().some((x) => x.weight || x.waist || x.hip || x.arm || x.fat) ? `<div class="lf-row lf-wrap lf-past"><button type="button" class="btn btn-sm btn-ghost" data-lf="csvbody">⬇️ Baixar planilha (CSV)</button></div>` : '';
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2426,6 +2429,7 @@ function nowVsGoal() {
     ${weightNudge()}
     ${monthly()}
     ${deadline()}
+    ${exportRow()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
@@ -3011,6 +3015,17 @@ export function initLife(helpers) {
     if (a === 'delw') { if (await H.confirmDialog({ title: `Apagar o peso de ${br(v)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(v, { weight: null }); rerender(); } return; }
     if (a === 'allw') { V.allW = !V.allW; return rerender(); }
     if (a === 'wrange') { V.wRange = Number(v); return rerender(); }
+    if (a === 'csvbody') {
+      const l = days().filter((x) => x.weight || x.waist || x.hip || x.arm || x.fat).sort((p, q) => p.date.localeCompare(q.date));
+      const c = (n) => (n ? String(n).replace('.', ',') : '');
+      const txt = 'Data;Peso (kg);Cintura (cm);Quadril (cm);Braço (cm);Gordura (%)\n' + l.map((x) => [br(x.date), c(x.weight), c(x.waist), c(x.hip), c(x.arm), c(x.fat)].join(';')).join('\n');
+      const el = document.createElement('a');
+      el.href = URL.createObjectURL(new Blob(['\ufeff' + txt], { type: 'text/csv' }));
+      el.download = `medidas-${todayKey()}.csv`;
+      el.click();
+      setTimeout(() => URL.revokeObjectURL(el.href), 2000);
+      return;
+    }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
