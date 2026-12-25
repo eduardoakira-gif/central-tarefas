@@ -513,7 +513,9 @@ function onePct() {
     }
   }
   const lastWeek = (() => { const mon = addDays(mondayOf(todayKey()), -7); const set = new Set(ds.map((d) => d.date)); return Array.from({ length: 7 }, (_, j) => addDays(mon, j)).filter((k) => set.has(k)).length; })();
-  return { lv, count, doneDays, streakN, freezes, lastWeek, mult: Math.pow(1.01, doneDays), first: ds[0] };
+  let best = 0; { let cur = 0, prev = null; ds.forEach((d) => { cur = prev && addDays(prev, 1) === d.date ? cur + 1 : 1; best = Math.max(best, cur); prev = d.date; }); }
+  best = Math.max(best, streakN);
+  return { lv, count, doneDays, streakN, freezes, lastWeek, best, mult: Math.pow(1.01, doneDays), first: ds[0] };
 }
 function todayOne(s, date) {
   syncTracks(s);
@@ -590,11 +592,20 @@ function celebrate() {
 }
 const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 
-async function doOne(date) {
+const MILESTONES = { 10: '🔟 10 dias de 1%! Você já está 10% melhor.', 25: '🥉 25 dias de 1%! Isso já é um hábito começando.', 50: '🥈 50 dias de 1%! Você está 64% melhor que no dia 1.', 100: '🥇 100 dias de 1%! 2,7 vezes melhor. Lenda.', 200: '💎 200 dias de 1%!', 365: '👑 Um ano de 1%: 37 vezes melhor.' };
+async function doOne(date, extra = {}) {
   const s = settings(); const st = onePct(); const cur = todayOne(s, date); const lvl = st.lv[cur.t];
-  await patchDay(date, { one: { t: cur.t, done: true, lv: lvl, custom: cur.custom || null } });
+  await patchDay(date, { one: Object.assign({ t: cur.t, done: true, lv: lvl, custom: cur.custom || null }, extra) });
   const after = onePct();
-  H.toast(after.lv[cur.t] > lvl ? `🆙 Subiu de nível em ${TRACKS[cur.t][0]}!` : `🌱 +1% feito! ${praise()}`);
+  const [tn, steps] = TRACKS[cur.t];
+  const gotR = rewardsOf(s).find((r) => r.at === after.doneDays);
+  const gotP = PLANT.find(([k]) => k === after.doneDays && k > 0);
+  if (MILESTONES[after.doneDays]) H.toast(MILESTONES[after.doneDays]);
+  else if (gotR) H.toast(`🎁 ${after.doneDays} dias de 1%! Você ganhou: ${gotR.txt}. Aproveite, você mereceu.`);
+  else if (after.streakN > st.best && after.streakN >= 3) H.toast(`🏆 Novo recorde: ${after.streakN} dias seguidos!`);
+  else if (gotP) H.toast(`${gotP[1]} ${gotP[3] === 'seu' ? 'Seu' : 'Sua'} ${gotP[2]} cresceu! ${after.doneDays} dias de 1%.`);
+  else if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
+  else H.toast(`🌱 +1%! ${praise()} ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%.`);
   celebrate();
 }
 let helloShown = false;
@@ -643,7 +654,7 @@ function onePctCard(s, d) {
     ${one.done ? '' : `<div class="lf-row lf-one-adj"><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="-1" ${lvl === 0 ? 'disabled' : ''}>😅 Mais fácil</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="1">😎 Fácil demais</button><button type="button" class="btn btn-sm btn-ghost" data-lf="onecustom">✏️ Meu próprio 1%</button></div>`}
     <div class="lf-one-prog"><span>${'●'.repeat(inLevel)}${'○'.repeat(REPS - inLevel)}</span><small class="muted">${REPS - inLevel === REPS && (st.count[one.t] || 0) > 0 && !one.done ? 'nível novo!' : `faltam ${REPS - inLevel} para o próximo nível`}</small></div>
     <div class="lf-one-week">${Array.from({ length: 7 }, (_, i) => { const k = addDays(todayKey(), i - 6); const x = day(k); const ok = x.one && x.one.done; return `<span class="${ok ? 'on' : ''}${k === todayKey() ? ' is-today' : ''}"><i>${ok ? '✓' : ''}</i><small>${C.fromDateKey(k).toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small></span>`; }).join('')}</div>
-    <div class="lf-one-stats"><div><b>${st.doneDays}</b><small>dias de 1%</small></div><div><b>${st.streakN}🔥</b><small>em sequência${st.freezes ? ` · ${st.freezes} folga${st.freezes > 1 ? 's' : ''} 🧊` : ''}</small></div><div><b>+${pct}%</b><small>melhor que no dia 1</small></div></div>
+    <div class="lf-one-stats"><div><b>${st.doneDays}</b><small>dias de 1%</small></div><div><b>${st.streakN}🔥</b><small>${st.best > st.streakN ? `recorde ${st.best} · ` : st.streakN >= 3 ? 'recorde! · ' : ''}em sequência${st.freezes ? ` · ${st.freezes} folga${st.freezes > 1 ? 's' : ''} 🧊` : ''}</small></div><div><b>+${pct}%</b><small>melhor que no dia 1</small></div></div>
     ${rw ? `<p class="lf-small">🎁 ${rw.at - st.doneDays > 1 ? 'Faltam' : 'Falta'} <b>${rw.at - st.doneDays}</b> dia${rw.at - st.doneDays > 1 ? 's' : ''} de 1% para o seu prêmio: <b>${esc(rw.txt)}</b></p>` : `<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="jornada">🎁 Defina um prêmio para quando chegar a 7 dias</button>`}
     ${one.done ? (() => { const bi = Math.floor(C.fromDateKey(V.date) / 86400000 + (V.bonusN || 0)) % BONUS.length; return d.bonus ? `<p class="lf-small lf-in">⭐ Bônus feito: ${esc(d.bonus)}</p>` : `<div class="lf-bonus"><span>⭐ Bônus opcional: <b>${esc(BONUS[bi])}</b></span><span class="lf-row"><button type="button" class="btn btn-sm" data-lf="bonus" data-v="${esc(BONUS[bi])}">Feito</button><button type="button" class="btn btn-sm btn-ghost" data-lf="bonusnext" aria-label="Outro bônus">↻</button></span></div>`; })() : ''}
     ${(() => { const av = d.avoid; if (!av) return `<details class="lf-avoid"><summary class="lf-small">🚫 E uma coisa a menos hoje?</summary><div class="lf-chips">${AVOID.map((x) => `<button type="button" class="lf-chip" data-lf="avoid" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></details>`; return `<div class="lf-bonus"><span>🚫 Hoje sem: <b>${esc(av.t)}</b>${av.ok === true ? ' <span class="lf-in">✓ consegui</span>' : av.ok === false ? ' <span class="muted">· amanhã tem outra chance</span>' : ''}</span>${av.ok == null ? `<span class="lf-row"><button type="button" class="btn btn-sm" data-lf="avoidok" data-v="1">Consegui</button><button type="button" class="btn btn-sm btn-ghost" data-lf="avoidok" data-v="0">Não deu</button></span>` : ''}</div>`; })()}
@@ -2344,20 +2355,9 @@ export function initLife(helpers) {
       const cur = todayOne(s, V.date);
       if (a === 'oneswap') { const i = TRACK_KEYS.indexOf(cur.t); return patchDay(V.date, { one: { t: TRACK_KEYS[(i + 1) % TRACK_KEYS.length], done: false } }); }
       if (a === 'oneundo') return patchDay(V.date, { one: { t: cur.t, done: false, custom: cur.custom || null } });
-      const lvl = st.lv[cur.t];
-      await patchDay(V.date, { one: { t: cur.t, done: true, lv: lvl, custom: cur.custom || null } });
-      const after = onePct();
-      const [tn, steps] = TRACKS[cur.t];
-      const gotR = rewardsOf(s).find((r) => r.at === after.doneDays);
-      const gotP = PLANT.find(([k]) => k === after.doneDays && k > 0);
-      if (gotR) H.toast(`🎁 ${after.doneDays} dias de 1%! Você ganhou: ${gotR.txt}. Aproveite, você mereceu.`);
-      else if (gotP) H.toast(`${gotP[1]} Sua planta virou ${gotP[2]}! ${after.doneDays} dias de 1%.`);
-      else if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
-      else H.toast(`🌱 +1%! ${praise()} ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%.`);
-      celebrate();
-      return;
+      return doOne(V.date);
     }
-    if (a === 'onemini') { const s = settings(); const cur = todayOne(s, V.date); await patchDay(V.date, { one: { t: cur.t, done: true, mini: true, lv: onePct().lv[cur.t] } }); H.toast('🌙 Versão mini feita. A sequência continua: o importante é não quebrar a corrente.'); celebrate(); return; }
+    if (a === 'onemini') return doOne(V.date, { mini: true });
     if (a === 'oneadj') { const s = settings(); const cur = todayOne(s, V.date); const adj = Object.assign({}, s.pctAdj || {}); adj[cur.t] = (adj[cur.t] || 0) + Number(v); await saveSettings({ pctAdj: adj }); return H.toast(Number(v) < 0 ? 'Desceu um degrau. Pequeno e feito vale mais que grande e adiado.' : 'Subiu um degrau. Bora!'); }
     if (a === 'onecustom') { const s = settings(); const cur = todayOne(s, V.date); const txt = prompt('Qual é o seu 1% de hoje? (uma ação bem pequena)'); if (!txt || !txt.trim()) return; return patchDay(V.date, { one: { t: cur.t, done: false, custom: txt.trim().slice(0, 80) } }); }
     if (a === 'oneweek') { await saveSettings({ pctFocus: v, pctFocusUntil: addDays(todayKey(), 6) }); return H.toast(`🎯 Semana de ${TRACKS[v][0]}: 7 dias de 1% nessa área.`); }
