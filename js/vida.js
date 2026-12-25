@@ -875,6 +875,10 @@ function myActions() {
   const top = [...m.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   return top.length ? jBox('✏️ Ações que você mesmo escreveu', top.map((x) => jRow(esc(x.t), `${x.n}x`)).join('')) : '';
 }
+function avoided() {
+  const l = days().filter((d) => d.avoid && d.avoid.ok && d.avoid.t).sort((a, b) => b.date.localeCompare(a.date));
+  return l.length ? jBox(`🛡️ O que você evitou (${l.length})`, l.slice(0, 5).map((d) => jRow(esc(d.avoid.t), jdate(d.date))).join('')) : '';
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -903,6 +907,7 @@ function renderJourney() {
     ${marksHit()}
     ${perWeek()}
     ${myActions()}
+    ${avoided()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
