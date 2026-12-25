@@ -106,6 +106,20 @@ up.type = 'button'; up.className = 'x-up'; up.hidden = true; up.textContent = 'â
 up.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 document.body.append(up);
 window.addEventListener('scroll', () => { up.hidden = window.scrollY < 1200; }, { passive: true });
+function guideSearch() {
+  const body = document.getElementById('guideBody');
+  if (!body || !body.childElementCount || document.getElementById('xGuideQ')) return;
+  const i = document.createElement('input');
+  i.id = 'xGuideQ'; i.type = 'search'; i.className = 'input'; i.placeholder = 'Buscar nas novidades'; i.setAttribute('aria-label', 'Buscar nas novidades');
+  i.addEventListener('input', () => {
+    const q = i.value.trim().toLowerCase();
+    body.querySelectorAll('.cl-item').forEach((d) => (d.hidden = !!q && !d.textContent.toLowerCase().includes(q)));
+    const old = body.querySelector('details.x-fold');
+    if (old) old.open = !!q;
+  });
+  body.before(i);
+}
+add('guide', () => { guideSearch(); return ''; });
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
