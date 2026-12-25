@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["18.8", "Como você pagou", ["Finanças: divisão do mês por forma de pagamento (Pix, débito, crédito, dinheiro)."]],
   ["18.7", "Aviso de lançamento em dobro", ["Finanças: se o mesmo valor e descrição aparecem duas vezes no mesmo dia, um aviso pede para conferir."]],
   ["18.6", "Repetir lançamento hoje", ["Finanças: ao abrir um lançamento, o botão “Repetir hoje” cria uma cópia com a data de hoje."]],
   ["18.5", "Desfazer lançamento", ["Finanças: lançou errado? O aviso do lançamento rápido agora tem “Desfazer” (inclusive para compras parceladas)."]],

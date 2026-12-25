@@ -1113,6 +1113,7 @@ function renderFin() {
     return `<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
   })()}
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
+  ${payMix(list)}
   ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
   ${renderFixed(ym, list)}
@@ -1149,6 +1150,13 @@ function dupWarn(list) {
   return d ? `<button type="button" class="card lf-insight" data-lf="edittx" data-v="${esc(d.id)}">👀 Lançado duas vezes em ${C.fromDateKey(d.date).toLocaleDateString('pt-BR')}? <b>${esc(d.desc || d.cat)} · ${brl(d.amount)}</b>. Toque para conferir.</button>` : '';
 }
 
+function payMix(list) {
+  const out = list.filter((t) => t.kind !== 'in');
+  const tot = out.reduce((a, t) => a + t.amount, 0);
+  const rows = PAYS.map(([k, n]) => [n, out.filter((t) => t.pay === k).reduce((a, t) => a + t.amount, 0)]).filter(([, v]) => v > 0);
+  if (rows.length < 2) return '';
+  return `<section class="card lf-card"><h3>💳 Como você pagou</h3>${rows.sort((a, b) => b[1] - a[1]).map(([n, v]) => `<div class="lf-catrow"><span>${n}</span><div class="lf-bar is-blue"><i style="width:${Math.round((v / tot) * 100)}%"></i></div><b>${brl(v)}</b></div>`).join('')}</section>`;
+}
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
 function finPace(ym, list, inc, out) {
   if (ym !== monthOf(todayKey()) || !inc) return '';
