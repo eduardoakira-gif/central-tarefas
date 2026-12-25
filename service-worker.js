@@ -10,13 +10,14 @@
  */
 importScripts('./js/core.js');
 
-const CACHE_VERSION = 'v21.9.0';
+const CACHE_VERSION = 'v22.0.0';
 const CACHE = 'central-tarefas-' + CACHE_VERSION;
 const APP_SHELL = [
   './',
   './index.html',
   './css/styles.css',
   './js/core.js',
+  './js/extras.js',
   './js/config.js',
   './js/api.js',
   './js/storage.js',

@@ -2472,3 +2472,11 @@ body.lr-open { overflow: hidden; }
 .lf-strip-mood { flex: 1 1 100%; display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-2); }
 .lf-strip-mood button { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; width: 32px; height: 30px; font-size: 16px; cursor: pointer; padding: 0; }
 .lf-chipmini { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--amber-soft); color: var(--text-2); vertical-align: middle; }
+.x-box { margin-top: 16px; padding: 12px 14px; }
+.x-box > summary { cursor: pointer; font-weight: 600; }
+.x-group { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; }
+.x-group h3 { font-size: 13px; color: var(--text-2); margin: 0; }
+.x-group p { margin: 0; font-size: 13px; }
+.x-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: 14px; }
+.x-row span { min-width: 0; overflow-wrap: anywhere; }
+.x-row small { color: var(--text-2); white-space: nowrap; }

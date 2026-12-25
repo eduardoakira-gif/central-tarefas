@@ -36,10 +36,11 @@ import { initNfe, importFiles as importXml } from './nfe.js';
 import { renderGuide, maybeShowWhatsNew } from './whatsnew.js';
 import { initDetail, openDetail, refreshDetail } from './detail.js';
 import { initLife, renderLifeInto, lifeStrip } from './vida.js';
+import { initExtras } from './extras.js';
 import { initSpaces, renderSpaces, afterRenderSpaces, spacesChanged, openLayout } from './espacos.js';
 import { initTriage, triageList, openTriage } from './triage.js';
 
-export const APP_VERSION = '21.9.0';
+export const APP_VERSION = '22.0.0';
 
 const C = window.Core;
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -2190,6 +2191,7 @@ async function openCentral(id) {
   initTriage(Object.assign({}, helpers, { openDetail }));
   initSpaces(Object.assign({}, helpers, { render: () => renderSpacesView(true), openDetail }));
   initLife(helpers);
+  initExtras();
   initPlaybooks(Object.assign({ ask: askAssistant }, helpers));
   initStatus(Object.assign({ ask: askAssistant }, helpers));
   initSearch(Object.assign({}, helpers, { openDetail }));
