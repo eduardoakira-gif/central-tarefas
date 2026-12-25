@@ -1038,6 +1038,7 @@ function renderDiary() {
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
   return `${dateNav()}
   ${writeStats()}
+  ${intentCheck(d)}
   <section class="card lf-card lf-diary">
     <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
     <div class="lf-prompt">💭 <span>${esc(promptOf(addDays(V.date, V.promptN || 0)))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button><button type="button" class="btn btn-sm btn-ghost" data-lf="nextprompt" aria-label="Outra pergunta">↻</button></div>
@@ -1196,6 +1197,12 @@ function moodByTag() {
   const rows = TAGS.map((t) => { const l = ds.filter((x) => (x.tags || []).includes(t)); return [t, l.length, avg(l.map((x) => x.mood))]; }).filter(([, n]) => n >= 4).sort((a, b) => b[2] - a[2]);
   if (rows.length < 2) return '';
   return `<section class="card lf-card"><h3>🙂 Humor por marcador</h3><p class="muted lf-small">Média dos dias com cada marcador (mínimo de 4 dias). É uma relação, não prova de causa.</p>${rows.map(([t, n, m]) => `<div class="lf-bigrow"><span>${esc(t)} <small class="muted">${n} dias</small></span><b>${MOODS[Math.round(m) - 1]} ${num(m)}</b></div>`).join('')}</section>`;
+}
+
+function intentCheck(d) {
+  const y = day(addDays(V.date, -1)).intent;
+  if (!y) return '';
+  return `<div class="card lf-insight">🎯 A intenção era <b>${esc(y)}</b>. Cumpriu?<div class="lf-row">${[['s', '✅ Sim'], ['p', '🟡 Em parte'], ['n', '↩️ Não']].map(([k, n]) => `<button type="button" class="btn btn-sm${d.intentOk === k ? ' btn-primary' : ''}" data-lf="intentok" data-v="${k}" aria-pressed="${d.intentOk === k}">${n}</button>`).join('')}</div></div>`;
 }
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
@@ -2635,6 +2642,7 @@ export function initLife(helpers) {
       const l = document.createElement('a'); l.href = u; l.download = `diario-${todayKey()}.txt`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
       return;
     }
+    if (a === 'intentok') return patchDay(V.date, (cur) => ({ intentOk: cur.intentOk === v ? null : v }));
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
