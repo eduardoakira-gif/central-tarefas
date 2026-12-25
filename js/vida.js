@@ -2393,9 +2393,10 @@ function nowVsGoal() {
       target = left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam <b>${kg(left)}</b> para a meta.`;
       if (ws.length > 1 && total) meter = `${bar(p, 'is-green')}<p class="muted lf-small">${Math.round(p * 100)}% do caminho.</p>`;
     }
-    line = `<p class="lf-small">${since}${target}</p>${meter}${ws.length > 2 ? svgLine(ws.slice(-30).map((x) => ({ v: x.weight })), { goal }) : ''}<p class="muted lf-small">Último registro: ${esc(dayLabel(cur.date).toLowerCase())}.</p>`;
+    line = `<p class="lf-small">${since}${target}</p>${meter}${ws.length > 2 ? svgLine(ws.filter((x) => !V.wRange || gap(x.date, todayKey()) <= V.wRange).map((x) => ({ v: x.weight })), { goal }) : ''}<p class="muted lf-small">Último registro: ${esc(dayLabel(cur.date).toLowerCase())}.</p>`;
   }
   const sl = avg(days().filter((x) => x.date > addDays(todayKey(), -7)).map((x) => sleepHours(x.sleepStart, x.sleepEnd)));
+  if (ws.length > 2) line += `<div class="lf-row lf-wrap">${[[30, '30 dias'], [90, '90 dias'], [0, 'Tudo']].map(([n, l]) => `<button type="button" class="btn btn-sm ${(V.wRange || 0) === n ? '' : 'btn-ghost'}" data-lf="wrange" data-v="${n}">${l}</button>`).join('')}</div>`;
   return `<section class="card lf-card lf-now"><h3>📍 Onde estou x onde quero chegar</h3>
     <div class="lf-goals">
       <label class="lf-goal"><span>Peso atual</span><span class="lf-row"><input class="input lf-in-num" id="lfNowW" type="text" inputmode="decimal" data-lf-now="weight" value="${input(cur && cur.weight)}" placeholder="0,0"><small>kg</small></span></label>
@@ -2990,6 +2991,7 @@ export function initLife(helpers) {
     if (a === 'pastw') { const d = V.el.querySelector('#lfPastD').value, w = parseNum(V.el.querySelector('#lfPastW').value); if (!d || d > todayKey()) return H.toast('Escolha uma data até hoje.'); if (!w || w < 20 || w > 400) return H.toast('Digite um peso em kg, como 82,5.'); V.pastOpen = true; await patchDay(d, { weight: Math.round(w * 10) / 10 }); H.toast('⚖️ Peso registrado em ' + br(d) + '.'); return rerender(); }
     if (a === 'delw') { if (await H.confirmDialog({ title: `Apagar o peso de ${br(v)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(v, { weight: null }); rerender(); } return; }
     if (a === 'allw') { V.allW = !V.allW; return rerender(); }
+    if (a === 'wrange') { V.wRange = Number(v); return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
