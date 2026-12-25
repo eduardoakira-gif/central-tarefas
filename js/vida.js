@@ -943,6 +943,16 @@ function procStudy() {
     ${PROC_BELIEF.map(([a, b]) => `<p class="lf-small"><s>${a}</s><br>➜ ${b}</p>`).join('')}
   </details>`;
 }
+/** Tarefas do trabalho que estão paradas: atrasadas primeiro, depois as mais antigas. */
+function procFromWork() {
+  const have = new Set(procs().filter((x) => !x.doneAt).map((x) => x.taskId));
+  const l = (Sync.tasks || []).filter((t) => !t.deletedAt && t.status !== 'done' && t.status !== 'waiting' && !have.has(t.id))
+    .map((t) => ({ t, late: t.dueDate && t.dueDate < todayKey() }))
+    .filter((x) => x.late || (Date.now() - new Date(x.t.createdAt)) / 864e5 >= 7)
+    .sort((a, b) => Number(b.late) - Number(a.late) || String(a.t.createdAt).localeCompare(String(b.t.createdAt))).slice(0, 5);
+  if (!l.length) return '';
+  return `<details class="card lf-card lf-fold" data-fold="prwork"><summary><b>💼 Paradas no trabalho (${l.length})</b></summary>${l.map(({ t, late }) => `<div class="lf-bigrow"><span>${esc(t.title)}<small class="muted">${late ? 'atrasada' : 'aberta há mais de uma semana'}</small></span><button type="button" class="btn btn-sm" data-lf="prwork" data-v="${esc(t.id)}">+ Destravar</button></div>`).join('')}</details>`;
+}
 function renderProc() {
   const all = procs();
   const open = all.filter((x) => !x.doneAt).sort((a, b) => (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
@@ -973,6 +983,7 @@ function renderProc() {
     <div class="lf-row lf-wrap">${[2, 10, 25].map((m) => `<button type="button" class="btn btn-sm${m === 2 ? ' btn-primary' : ''}" data-lf="prgo" data-v="${x.id}" data-m="${m}">▶ ${m} min</button>`).join('')}<button type="button" class="btn btn-sm" data-lf="prdone" data-v="${x.id}">✅ Feito</button><button type="button" class="btn btn-sm btn-ghost" data-lf="prstuck" data-v="${x.id}">😵 Travei</button></div>
     ${V.stuck === x.id ? `<div class="lf-light lf-stuck"><span>Sem culpa. O que puxou você?</span><div class="lf-chips">${Object.entries(PROC_PULL).map(([k, n]) => `<button type="button" class="lf-chip" data-lf="prpull" data-v="${x.id}" data-k="${k}">${n}</button>`).join('')}</div></div>` : ''}
   </section>`).join('')}
+  ${procFromWork()}
   ${procStudy()}
   ${!open.length ? '<p class="muted lf-small">Nada travado agora. Quando algo começar a ficar para depois, anote aqui.</p>' : ''}
   ${done.length ? `<details class="card lf-card lf-fold" data-fold="prdone"><summary><b>🏅 O que você já destravou (${done.length})</b></summary>${done.slice(0, 15).map((x) => `<div class="lf-bigrow"><span>${esc(x.title)}</span><small class="muted">${C.fromDateKey(x.doneAt).toLocaleDateString('pt-BR')}</small></div>`).join('')}</details>` : ''}`;
@@ -3353,6 +3364,7 @@ export function initLife(helpers) {
     if (a === 'prstep') { const p = procs().find((x) => x.id === v); if (!p) return; const t = window.prompt('Qual passo ainda menor dá para fazer agora?', p.step || ''); if (t == null) return; await save(Object.assign({}, p, { step: t.trim().slice(0, 120) })); return rerender(); }
     if (a === 'prstuck') { V.stuck = V.stuck === v ? null : v; return rerender(); }
     if (a === 'prpull') { const p = procs().find((x) => x.id === v); if (!p) return; V.stuck = null; await save(Object.assign({}, p, { stuck: (p.stuck || []).concat(b.dataset.k).slice(-30) })); H.toast('Anotado. Agora corte o passo pela metade e tente 2 minutos.'); return rerender(); }
+    if (a === 'prwork') { const t = (Sync.tasks || []).find((x) => x.id === v); if (!t) return; await save({ id: 'pr-' + uid(), type: 'proc', title: String(t.title).slice(0, 120), why: 'big', step: '', taskId: t.id }); H.toast('Entrou na lista. Toque em ✏️ para definir o primeiro passo.'); return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
