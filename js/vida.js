@@ -2346,6 +2346,8 @@ function weightStats() {
   const between = (from, to) => avg(ws.filter((x) => x.date > addDays(todayKey(), -from) && x.date <= addDays(todayKey(), -to)).map((x) => x.weight));
   const w1 = between(7, 0), w0 = between(14, 7);
   if (w1 != null) out.push(`Média dos últimos 7 dias: <b>${num(w1)} kg</b>${w0 != null ? ` (${sign(Math.round((w1 - w0) * 10) / 10)} kg contra os 7 anteriores)` : ''}.`);
+  const all = ws.map((x) => x.weight);
+  out.push(`Menor: <b>${num(Math.min(...all))} kg</b> · maior: <b>${num(Math.max(...all))} kg</b>.`);
   return out.map((t) => `<p class="lf-small">${t}</p>`).join('');
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
