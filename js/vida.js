@@ -733,6 +733,17 @@ function oneHistory() {
   return `<details class="lf-hist"><summary class="lf-label">📜 Seus últimos 1% (${ds.length})</summary>${ds.map((d) => { const tr = TRACKS[d.one.t]; const act = d.one.custom || (tr ? tr[1][Math.min(d.one.lv || 0, tr[1].length - 1)] : ''); return `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${tr ? tr[0].split(' ')[0] : '⭐'} ${esc(act)}${d.one.mini ? ' <small class="muted">(mini)</small>' : ''}${d.one.feel === 'facil' ? ' 😌' : d.one.feel === 'dificil' ? ' 😓' : ''}</span></div>`; }).join('')}</details>`;
 }
 
+const oneDays = () => days().filter((d) => d.one && d.one.done).sort((a, b) => a.date.localeCompare(b.date));
+
+function last30() {
+  const ds = oneDays();
+  if (!ds.length) return '';
+  const t = todayKey();
+  const span = Math.min(30, Math.round((C.fromDateKey(t) - C.fromDateKey(ds[0].date)) / 86400000) + 1);
+  const n = ds.filter((d) => d.date > addDays(t, -30)).length;
+  return `<p class="lf-small">📊 Nos últimos ${span} dia${span > 1 ? 's' : ''}: <b>${n}</b> com 1% feito (<b>${Math.round((n / span) * 100)}%</b>).</p>`;
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -774,6 +785,7 @@ function renderJourney() {
   return `<section class="card lf-card lf-wide"><h3>📈 Jornada 1%</h3>
     <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+    ${last30()}
     ${oneCalendar()}
     ${reflectCard()}
     ${oneHistory()}

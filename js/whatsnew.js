@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["20.0", "Constância em 30 dias", ["Jornada: em quantos dos últimos 30 dias você fez o 1% (ou desde que começou), em número e porcentagem."]],
   ["19.9", "Marcadores do mês", ["Diário: resumo dos marcadores que mais apareceram no mês."]],
   ["19.8", "Cumpriu a intenção?", ["Diário: se você definiu uma intenção na véspera, marque se cumpriu: sim, em parte ou não."]],
   ["19.7", "Diário em texto", ["Diário: baixe todas as entradas em um arquivo de texto, fácil de ler. O arquivo sai sem senha: guarde em lugar seguro."]],
