@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["19.5", "Outra pergunta", ["Diário: não curtiu a pergunta do dia? Toque em ↻ para ver outra."]],
   ["19.4", "Busca com destaque", ["Diário: na busca, o trecho mostrado é onde a palavra aparece, já destacada."]],
   ["19.3", "Filtrar por marcador", ["Diário: filtre as entradas por marcador (Trabalho, Família, Treino…)."]],
   ["19.2", "Filtrar por humor", ["Diário: toque num emoji acima das entradas para ver só os dias com aquele humor. Toque de novo para limpar."]],

@@ -1040,7 +1040,7 @@ function renderDiary() {
   ${writeStats()}
   <section class="card lf-card lf-diary">
     <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
-    <div class="lf-prompt">💭 <span>${esc(promptOf(V.date))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button></div>
+    <div class="lf-prompt">💭 <span>${esc(promptOf(addDays(V.date, V.promptN || 0)))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button><button type="button" class="btn btn-sm btn-ghost" data-lf="nextprompt" aria-label="Outra pergunta">↻</button></div>
     <div class="mic-wrap is-area"><textarea class="input" id="lfJournal" data-lf-field="journal" rows="7" placeholder="Escreva livre: o que aconteceu, como se sentiu, o que passou pela cabeça…" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(d.journal || '')}</textarea>${micButton('lfJournal', 'Ditar o diário')}</div>
     <p class="muted lf-small" id="lfWc">${wordsTxt(d.journal)}</p>
     <span class="lf-label">🙏 3 coisas pelas quais sou grato</span>
@@ -2619,6 +2619,7 @@ export function initLife(helpers) {
     if (a === 'duptx') { const t = txs().find((x) => x.id === v); if (!t) return; V.editTx = null; V.month = monthOf(todayKey()); await addTx({ date: todayKey(), amount: t.amount, kind: t.kind, cat: t.cat, desc: (t.desc || '').replace(/ \(\d+\/\d+\)$/, ''), pay: t.pay || null }); rerender(); return H.toast(`Lançado de novo hoje: ${brl(t.amount)}.`); }
     if (a === 'fmood') { V.fm = V.fm === Number(v) ? null : Number(v); return rerender(); }
     if (a === 'ftag') { V.ft = V.ft === v ? null : v; return rerender(); }
+    if (a === 'nextprompt') { V.promptN = (V.promptN || 0) + 1; return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
@@ -2658,7 +2659,7 @@ export function initLife(helpers) {
     if (a === 'checkin') return openCheckin(v, V.date);
     if (a === 'medmode') return saveSettings({ medMode: v });
     if (a === 'tag') return patchDay(V.date, (cur) => { const tg = (cur.tags || []).slice(); const i = tg.indexOf(v); if (i >= 0) tg.splice(i, 1); else tg.push(v); return { tags: tg }; });
-    if (a === 'useprompt') { const ta = document.getElementById('lfJournal'); if (!ta) return; const q = promptOf(V.date); if (!ta.value.includes(q)) ta.value = (ta.value ? ta.value.trim() + '\n\n' : '') + q + '\n'; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
+    if (a === 'useprompt') { const ta = document.getElementById('lfJournal'); if (!ta) return; const q = promptOf(addDays(V.date, V.promptN || 0)); if (!ta.value.includes(q)) ta.value = (ta.value ? ta.value.trim() + '\n\n' : '') + q + '\n'; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
     if (a === 'habit') { let hb = {}; await patchDay(V.date, (cur) => { hb = Object.assign({}, cur.habits || {}); if (hb[v]) delete hb[v]; else hb[v] = true; return { habits: hb }; }); if (hb[v]) { const s = settings(); const h = habitsOf(s).find((x) => x.id === v); const n = streak((x) => !!(x.habits || {})[v]); const yd = day(addDays(V.date, -1)); if (h && !(yd.habits || {})[v] && (h.since || V.date) < addDays(V.date, -1)) H.toast(`💪 Voltou! Uma falha é acidente, e você não deixou virar duas.${h.identity ? ` Mais um voto para ser alguém que ${h.identity}.` : ''}`); else if (n >= 3 && h) H.toast(`🔥 ${n} dias seguidos de ${h.name}!`); else if (h && h.identity) H.toast(`🗳️ +1 voto para ser alguém que ${h.identity}.`); } return; }
     if (a === 'habitidea') { const s = settings(); return saveSettings({ habits: (s.habits || []).concat({ id: 'h' + uid().slice(0, 8), name: v, emoji: b.dataset.e, since: todayKey(), kind: /^Sem /.test(v) ? 'break' : 'build' }) }); }
     if (a === 'delhabit') { if (!(await H.confirmDialog({ title: 'Remover este hábito?', message: 'O histórico dos dias marcados fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ habits: (s.habits || []).map((h) => (h.id === v ? Object.assign({}, h, { archived: true }) : h)) }); }
