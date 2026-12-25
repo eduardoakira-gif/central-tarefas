@@ -1082,6 +1082,7 @@ function renderFin() {
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
     ${requick()}
     <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 pix · tv 3000 10x · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
+    <p class="muted lf-small" id="lfQuickPv" aria-live="polite"></p>
   </form>
   <form class="card lf-card lf-txform" data-lf-form="tx">
     <div class="lf-seg"><button type="button" data-lf="kind" data-v="out" aria-pressed="${V.kind === 'out'}">Saída</button><button type="button" data-lf="kind" data-v="in" aria-pressed="${V.kind === 'in'}">Entrada</button></div>
@@ -2778,6 +2779,7 @@ export function initLife(helpers) {
     const el = e.target;
     if (el.matches && el.matches('[data-lf-txq]')) { V.txq = el.value; clearTimeout(V._tq); V._tq = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfTxq'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
     if (el.matches && el.matches('[data-lf-search]')) { V.q = el.value; clearTimeout(V._qt); V._qt = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
+    if (el.id === 'lfQuick') { const pv = document.getElementById('lfQuickPv'); const r = el.value.trim() ? parseQuick(el.value) : null; if (pv) pv.textContent = r ? `Entendi: ${r.kind === 'in' ? 'entrada' : 'saída'} de ${brl(r.amount)} · ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.inst > 1 ? ` · ${r.inst}x` : ''} · ${r.date === todayKey() ? 'hoje' : C.fromDateKey(r.date).toLocaleDateString('pt-BR')}` : ''; }
     // diário salva enquanto escreve (a cada pausa)
     if (el.id === 'lfJournal') { clearTimeout(V._jt); const date = V.date; V._jt = setTimeout(() => patchDay(date, { journal: el.value }), 1200); }
   });

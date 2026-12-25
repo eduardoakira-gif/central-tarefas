@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["18.3", "Prévia do lançamento", ["Finanças: enquanto você escreve ou fala, aparece o que foi entendido (valor, categoria, pagamento e data) antes de adicionar."]],
   ["18.2", "Repetir gastos frequentes", ["Finanças: os gastos que você mais repete viram botões no lançamento rápido. Toque, confira e adicione."]],
   ["18.1", "Dias sem gasto", ["Finanças: contador de dias do mês sem nenhuma saída lançada (aparece a partir de 3 dias com gasto)."]],
   ["18.0", "Quanto dá para gastar por dia", ["Finanças: no mês atual, mostra quanto sobrou das entradas e quanto isso dá por dia até o fim do mês."]],
