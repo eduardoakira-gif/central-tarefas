@@ -633,6 +633,25 @@ function onePctCard(s, d) {
     ${isMon && st.lastWeek ? `<p class="muted lf-small">Semana passada: ${st.lastWeek} de 7 dias de 1%. ${st.lastWeek >= 5 ? 'Semana forte!' : 'Esta semana dá para subir.'}</p>` : ''}
   </section>`;
 }
+function oneCalendar() {
+  const t = todayKey();
+  const weeks = 18;
+  const start = addDays(mondayOf(t), -7 * (weeks - 1));
+  const map = new Map(days().map((d) => [d.date, d]));
+  let cols = '';
+  for (let w = 0; w < weeks; w++) {
+    let cells = '';
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(start, w * 7 + i);
+      const d = map.get(k) || {};
+      const lv = k > t ? 'f' : d.one && d.one.done ? (d.bonus || (d.avoid && d.avoid.ok) ? '3' : '2') : '0';
+      cells += `<i class="c${lv}${k === t ? ' t' : ''}" title="${C.fromDateKey(k).toLocaleDateString('pt-BR')}${d.one && d.one.done ? ' · 1% feito' : ''}${d.bonus ? ' + bônus' : ''}"></i>`;
+    }
+    cols += `<div>${cells}</div>`;
+  }
+  return `<div class="lf-heat-wrap"><span class="lf-label">Últimas 18 semanas</span><div class="lf-heat">${cols}</div><div class="lf-legend"><span><i class="lf-hl c0"></i>sem 1%</span><span><i class="lf-hl c2"></i>1% feito</span><span><i class="lf-hl c3"></i>1% + bônus</span></div></div>`;
+}
+
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -647,6 +666,7 @@ function renderJourney() {
   return `<section class="card lf-card lf-wide"><h3>📈 Jornada 1%</h3>
     <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+    ${oneCalendar()}
     <div class="lf-chart-foot"><span>dia 1</span><span>${next ? `próximo marco: ${next[1]} (faltam ${next[0] - st.doneDays})` : 'lenda 🏆'}</span><b>+${Math.round((st.mult - 1) * 100)}%</b></div>
     ${(() => {
       const weak = TRACK_KEYS.map((k) => [k, st.count[k] || 0]).sort((a, b) => a[1] - b[1])[0][0];
