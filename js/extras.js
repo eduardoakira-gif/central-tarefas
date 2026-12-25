@@ -24,6 +24,10 @@ add('tasks', () => {
   const l = open().filter((t) => t.status === 'waiting' && t.waitingSince && daysAgo(t.waitingSince) >= 3).sort((a, b) => a.waitingSince.localeCompare(b.waitingSince)).slice(0, 3);
   return group('⏳ Esperando há mais tempo', l.map((t) => link(t, `${t.waitingFor ? t.waitingFor + ' · ' : ''}${daysAgo(t.waitingSince)} dias`)).join(''));
 });
+add('tasks', () => {
+  const l = open().filter((t) => !t.dueDate);
+  return group(`🗓️ Sem prazo (${l.length})`, l.slice(0, 3).map((t) => link(t, areaName(t.area))).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
