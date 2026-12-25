@@ -971,6 +971,12 @@ function weightAvg() {
   return l.length >= 3 ? `<p class="muted lf-small">Média dos últimos 7 dias: <b>${num(avg(l.map((x) => x.weight)))} kg</b> (${l.length} pesagens).</p>` : '';
 }
 
+function weekMove() {
+  const mon = mondayOf(V.date);
+  const l = days().filter((x) => x.date >= mon && x.date <= V.date && x.exMin > 0);
+  return l.length ? `<p class="muted lf-small">Nesta semana: <b>${l.reduce((a, x) => a + x.exMin, 0)} min</b> em ${l.length} dia${l.length > 1 ? 's' : ''}.</p>` : '';
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -1090,6 +1096,7 @@ function renderToday() {
       <select class="input" data-lf-field="exType"><option value="">Tipo</option>${EX.map((x) => `<option${d.exType === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
       ${bar((d.exMin || 0) / s.exGoal, 'is-green')}
       <p class="muted lf-small">Meta: ${s.exGoal} min</p>
+      ${weekMove()}
     </section>
     <section class="card lf-card" data-card="meditacao">
       <h3>🧘 Meditação</h3>

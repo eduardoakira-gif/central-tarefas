@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["21.4", "Movimento da semana", ["Movimento: total de minutos e de dias ativos na semana."]],
   ["21.3", "Média de peso", ["Peso: a média dos últimos 7 dias, que oscila menos que a pesagem de um dia só."]],
   ["21.2", "Sono em um toque", ["Sono: se você dormiu no mesmo horário da noite anterior, um toque preenche os dois campos."]],
   ["21.1", "Hora do último copo", ["Água: mostra há quanto tempo você tomou o último copo."]],
