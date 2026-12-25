@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["17.7", "Marcar todos os hábitos", ["Cartão de hábitos com botão “Marcar todos”, para quando você fez tudo e quer registrar de uma vez."]],
   ["17.6", "Conquistas do 1%", ["Novas conquistas no Progresso: Primeiro passo, Semana 1% (7 dias seguidos), Raízes (30 dias de 1%) e Dias completos (10)."]],
   ["17.5", "Baixar a Jornada", ["Em Ajustes → Seus dados: baixe toda a sua Jornada 1% em planilha (data, área, ação, nível, versão mini, como foi, bônus e o que evitou)."]],
   ["17.4", "Sequência da água", ["O cartão de água mostra quantos dias seguidos você bateu a meta (o dia leve conta pela metade da meta)."]],

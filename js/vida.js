@@ -912,7 +912,7 @@ function renderToday() {
     ${onePctCard(s, d)}
     ${V.date === todayKey() ? vsMeCard(s) : ''}
     ${habitsOf(s).length ? `<section class="card lf-card" data-card="habitos">
-      <h3>✅ Hábitos</h3>
+      <div class="lf-hrow"><h3>✅ Hábitos</h3>${habitsOf(s).some((h) => !(d.habits || {})[h.id]) && habitsOf(s).length > 1 ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="allhabits">Marcar todos</button>' : ''}</div>
       <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit${V.date === todayKey() && habitStats(h).risk ? ' is-risk' : ''}" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" title="${V.date === todayKey() && habitStats(h).risk ? 'Ontem passou: não falhe duas vezes' : ''}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}${V.date === todayKey() && habitStats(h).risk ? ' ⚠️' : ''}</button>`).join('')}</div>
     </section>` : ''}
     ${ritualCard()}
@@ -2465,6 +2465,7 @@ export function initLife(helpers) {
     if (a === 'mintent') { const id = 'mi-' + monthOf(todayKey()); const cur = items().find((x) => x.id === id) || { id, type: 'mintent', date: monthOf(todayKey()) + '-01' }; const txt = prompt('Sua intenção para este mês, em uma frase:', cur.text || ''); if (txt == null) return; await save(Object.assign({}, cur, { text: txt.trim().slice(0, 120) })); return H.toast('🗓️ Intenção do mês definida. Ela fica no topo do Hoje.'); }
     if (a === 'guideoff') return saveSettings({ guideOff: true });
     if (a === 'cup') { const n = Number(v); const s = settings(); let before = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; return { water: before === n ? n - 1 : n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal && before !== n) { H.toast('💧 Meta de água batida!'); celebrate(); } return; }
+    if (a === 'allhabits') { const s = settings(); await patchDay(V.date, (cur) => { const hb = Object.assign({}, cur.habits || {}); habitsOf(s).forEach((h) => (hb[h.id] = true)); return { habits: hb }; }); H.toast('✅ Todos os hábitos do dia marcados!'); celebrate(); return; }
     if (a === 'csvone') { const rows = [['Data', 'Área', 'Ação', 'Nível', 'Mini', 'Como foi', 'Bônus', 'Evitou']]; days().filter((d) => d.one && d.one.done).sort((x, y) => x.date.localeCompare(y.date)).forEach((d) => { const tr = TRACKS[d.one.t]; rows.push([d.date, tr ? tr[0] : d.one.t, d.one.custom || (tr ? tr[1][Math.min(d.one.lv || 0, tr[1].length - 1)] : ''), (d.one.lv || 0) + 1, d.one.mini ? 'sim' : '', d.one.feel || '', d.bonus || '', d.avoid && d.avoid.ok ? d.avoid.t : '']); }); return downloadCsv(`jornada-1-porcento-${todayKey()}.csv`, rows); }
     if (a === 'tipnext') { V.tipN = (V.tipN || 0) + 1; return rerender(); }
     if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
