@@ -744,6 +744,20 @@ function last30() {
   return `<p class="lf-small">📊 Nos últimos ${span} dia${span > 1 ? 's' : ''}: <b>${n}</b> com 1% feito (<b>${Math.round((n / span) * 100)}%</b>).</p>`;
 }
 
+const WD = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+function weekdayOne() {
+  const ds = oneDays();
+  if (ds.length < 14) return '';
+  const first = ds[0].date;
+  const tot = [0, 0, 0, 0, 0, 0, 0], ok = tot.slice();
+  const done = new Set(ds.map((d) => d.date));
+  for (let k = first; k < todayKey(); k = addDays(k, 1)) { const w = C.fromDateKey(k).getDay(); tot[w]++; if (done.has(k)) ok[w]++; }
+  const r = tot.map((n, i) => [i, n ? ok[i] / n : null]).filter(([, v]) => v != null).sort((a, b) => b[1] - a[1]);
+  const best = r[0], worst = r[r.length - 1];
+  if (!worst || best[1] === worst[1]) return '';
+  return `<p class="lf-small">📅 Dia mais forte: <b>${WD[best[0]]}</b> (${Math.round(best[1] * 100)}%). Pede mais atenção: <b>${WD[worst[0]]}</b> (${Math.round(worst[1] * 100)}%).</p>`;
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -786,6 +800,7 @@ function renderJourney() {
     <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${last30()}
+    ${weekdayOne()}
     ${oneCalendar()}
     ${reflectCard()}
     ${oneHistory()}
