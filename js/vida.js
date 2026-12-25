@@ -2411,6 +2411,14 @@ function measureHist(k, u, l) {
   if (!l.length) return '';
   return `<details class="lf-past"><summary class="lf-small">Ver registros (${l.length})</summary>${l.slice(-10).reverse().map((x) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x[k])} ${u}</b><button type="button" class="btn btn-sm btn-ghost" data-lf="delm" data-v="${k}|${x.date}" aria-label="Apagar registro de ${br(x.date)}">✕</button></div>`).join('')}</details>`;
 }
+function hitRow(s) {
+  const mean = (pick) => avg(days().filter((x) => x.date > addDays(todayKey(), -7) && x.date <= todayKey()).map((x) => pick(x) || null));
+  const list = [['água', mean((x) => ((x.water || 0) * s.cup) / 1000), s.waterGoal / 1000], ['leitura', mean((x) => x.readPages), s.readGoal], ['movimento', mean((x) => x.exMin), s.exGoal], ['meditação', mean((x) => x.medMin), s.medGoal], ['sono', mean((x) => sleepHours(x.sleepStart, x.sleepEnd)), s.sleepGoal]].filter((x) => x[1] != null && x[2]);
+  if (!list.length) return '';
+  const ok = list.filter((x) => x[1] >= x[2] - 0.01);
+  const near = list.filter((x) => x[1] < x[2] - 0.01).sort((a, b) => b[1] / b[2] - a[1] / a[2])[0];
+  return `<p class="lf-small">🏅 <b>${ok.length} de ${list.length}</b> hábitos na meta pela média da semana${near ? ` · o mais perto de chegar: ${near[0]}` : ''}.</p>`;
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2456,6 +2464,7 @@ function nowVsGoal() {
     ${avgRow('🏃 Movimento', (x) => x.exMin, s.exGoal, (v) => `${num(v, 0)} min`)}
     ${avgRow('🧘 Meditação', (x) => x.medMin, s.medGoal, (v) => `${num(v, 0)} min`)}
     ${booksRow(s)}
+    ${hitRow(s)}
     ${savedRow(s)}
     ${oneRow()}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h${sl != null && prevSl != null && Math.abs(sl - prevSl) >= 0.25 ? ` <span class="${sl > prevSl ? 'lf-in' : 'lf-out'}">${sl > prevSl ? '▲' : '▼'}</span>` : ''}.</p>
