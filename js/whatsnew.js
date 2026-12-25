@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["22.3", "De quem você depende", ["Equipe: o que está aguardando retorno, agrupado por pessoa, mesmo quem não está cadastrado."]],
   ["22.2", "Tarefas esquecidas", ["Tarefas: lista o que está sem nenhuma alteração há 14 dias ou mais."]],
   ["22.1", "Tarefas sem prazo", ["Tarefas: quantas estão sem prazo, com atalho para as primeiras."]],
   ["22.0", "Esperas mais antigas", ["Tarefas: no fim da lista, “O que merece atenção” mostra o que aguarda retorno há mais tempo."]],

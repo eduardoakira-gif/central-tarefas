@@ -32,6 +32,11 @@ add('tasks', () => {
   const l = open().filter((t) => t.status !== 'waiting' && daysAgo(t.updatedAt) >= 14).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).slice(0, 3);
   return group('🕸️ Sem mexer há 2 semanas ou mais', l.map((t) => link(t, `${daysAgo(t.updatedAt)} dias`)).join(''));
 });
+add('team', () => {
+  const m = {};
+  open().filter((t) => t.status === 'waiting' && t.waitingFor).forEach((t) => (m[t.waitingFor] = m[t.waitingFor] || []).push(t));
+  return Object.entries(m).sort((a, b) => b[1].length - a[1].length).map(([who, l]) => group(`${esc(who)} (${l.length})`, l.map((t) => link(t, t.waitingSince ? `${daysAgo(t.waitingSince)} dias` : 'aguardando')).join(''))).join('');
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
