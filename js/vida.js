@@ -451,6 +451,7 @@ function achievements() {
     ['💰', 'No controle', '50 lançamentos nas finanças', txn >= 50, `${Math.min(txn, 50)}/50`],
     ['🎯', 'Conquistador', 'Primeiro objetivo conquistado', gdone >= 1, `${Math.min(gdone, 1)}/1`],
     ['⛓️', 'Inquebrável', '21 dias seguidos num hábito', hbest >= 21, `${Math.min(hbest, 21)}/21`],
+    ...(() => { const o = onePct(); const comp = ds.filter((d) => dayComplete(d, s)).length; return [['🌱', 'Primeiro passo', 'Primeiro dia de 1%', o.doneDays >= 1, `${Math.min(o.doneDays, 1)}/1`], ['📅', 'Semana 1%', '7 dias seguidos de 1%', o.best >= 7, `${Math.min(o.best, 7)}/7`], ['🌳', 'Raízes', '30 dias de 1%', o.doneDays >= 30, `${Math.min(o.doneDays, 30)}/30`], ['🌟', 'Dias completos', '10 dias completos', comp >= 10, `${Math.min(comp, 10)}/10`]]; })(),
   ];
 }
 
