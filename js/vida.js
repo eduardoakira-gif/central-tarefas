@@ -899,7 +899,8 @@ function renderToday() {
     <section class="card lf-card" data-card="agua">
       <h3>💧 Água</h3>
       <div class="lf-num">${num(waterMl / 1000, 2)} L <small>/ ${num(s.waterGoal / 1000, 1)} L</small></div>
-      ${bar(waterMl / s.waterGoal, 'is-blue')}
+      <div class="lf-wbar">${bar(waterMl / s.waterGoal, 'is-blue')}${V.date === todayKey() ? (() => { const h = new Date().getHours() + new Date().getMinutes() / 60; const exp = Math.max(0, Math.min(1, (h - 7) / 14)); return exp > 0 && exp < 1 ? `<i class="lf-wmark" style="left:${Math.round(exp * 100)}%" title="ritmo ideal até agora"></i>` : ''; })() : ''}</div>
+      ${V.date === todayKey() ? (() => { const h = new Date().getHours() + new Date().getMinutes() / 60; const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const ideal = s.waterGoal * exp; if (exp <= 0 || waterMl >= s.waterGoal) return ''; const diff = ideal - waterMl; return `<small class="${diff > s.cup ? 'lf-out' : 'lf-in'}">${diff > s.cup ? `Até agora o ideal seria ${num(ideal / 1000, 1)} L: faltam ${Math.ceil(diff / s.cup)} copo${Math.ceil(diff / s.cup) > 1 ? 's' : ''} para entrar no ritmo.` : 'No ritmo certo ✓'}</small>`; })() : ''}
       <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="water" data-v="-1" aria-label="Tirar um copo">−</button><button type="button" class="btn btn-sm btn-primary" data-lf="water" data-v="1">+1 copo (${s.cup} ml)</button><button type="button" class="btn btn-sm" data-lf="water" data-v="2">+${s.cup * 2} ml</button></div>
     </section>
     <section class="card lf-card" data-card="sono">

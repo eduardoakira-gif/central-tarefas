@@ -2455,3 +2455,5 @@ body.lr-open { overflow: hidden; }
 .lf-daychips span.on { border-color: color-mix(in srgb, var(--green) 50%, var(--border)); background: var(--green-soft); color: var(--text); }
 .lf-bal { display: flex; flex-direction: column; gap: 6px; }
 .lf-month { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.lf-wbar { position: relative; }
+.lf-wmark { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text); border-radius: 2px; }
