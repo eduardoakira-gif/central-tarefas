@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["16.8", "Copos à vista", ["Cartão de água com um copinho para cada copo da meta: toque no copo para marcar até ali (tocar no último desmarca). Fica fácil ver quanto falta."]],
   ["16.7", "Som e vibração", ["Em Ajustes → Comemoração: escolha tocar um som curto e/ou vibrar de leve ao concluir o 1%, metas e rotinas, e ligue ou desligue o “bom dia”."]],
   ["16.6", "Pergunta da semana", ["Jornada 1%: toda semana uma pergunta curta de reflexão (ex.: “o que ficou mais fácil do que era antes?”). Responder em uma frase ajuda a perceber a evolução."]],
   ["16.5", "Desfazer em um toque", ["Marcou o 1% ou um copo d’água sem querer na tela inicial? O aviso agora tem o botão Desfazer."]],

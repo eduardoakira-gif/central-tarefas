@@ -2461,3 +2461,6 @@ body.lr-open { overflow: hidden; }
 .lf-guide { margin-bottom: 12px; border-color: color-mix(in srgb, var(--blue) 40%, var(--border)); }
 .lf-guide ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .lf-reflect { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.lf-cups { display: flex; flex-wrap: wrap; gap: 4px; }
+.lf-cups button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-size: 16px; color: var(--muted); cursor: pointer; padding: 0; }
+.lf-cups button.on { background: color-mix(in srgb, var(--blue) 12%, var(--surface)); border-color: color-mix(in srgb, var(--blue) 45%, var(--border)); }
