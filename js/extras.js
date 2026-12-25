@@ -49,6 +49,16 @@ add('agenda', () => {
   return group('Dia mais carregado', top && top[1] > 1 ? `<p>${br(top[0])}: <b>${top[1]} prazos</b>. Vale adiantar algum.</p>` : '') +
     group('⚠️ Mesmo horário', clash.map(([k, x]) => x.map((t) => link(t, `${br(k.slice(0, 10))} ${k.slice(11)}`)).join('')).join(''));
 });
+function summaryText() {
+  const d = done().filter((t) => daysAgo(t.completedAt) < 7);
+  const late = open().filter((t) => t.dueDate && t.dueDate < today());
+  return [`Resumo até ${br(today())}`, '', `Concluídas em 7 dias (${d.length}):`, ...d.map((t) => `• ${t.title}`), '', `Atrasadas (${late.length}):`, ...late.map((t) => `• ${t.title} (${br(t.dueDate)})`)].join('\n');
+}
+add('report', () => group('Para mandar a alguém', '<button type="button" class="btn btn-sm" data-x="summary">📋 Copiar resumo dos últimos 7 dias</button>'));
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-x="summary"]')) return;
+  shareText(summaryText(), (m) => { const b = e.target.closest('button'); b.textContent = m; }, 'Resumo da semana');
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };

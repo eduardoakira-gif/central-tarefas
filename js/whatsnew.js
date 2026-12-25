@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["22.5", "Resumo pronto", ["Relatório: um botão junta o que foi concluído em 7 dias e o que está atrasado, em texto para enviar."]],
   ["22.4", "Dia cheio e conflitos", ["Agenda: aponta o dia mais carregado da semana e tarefas marcadas no mesmo horário."]],
   ["22.3", "De quem você depende", ["Equipe: o que está aguardando retorno, agrupado por pessoa, mesmo quem não está cadastrado."]],
   ["22.2", "Tarefas esquecidas", ["Tarefas: lista o que está sem nenhuma alteração há 14 dias ou mais."]],
