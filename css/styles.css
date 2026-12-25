@@ -2457,3 +2457,4 @@ body.lr-open { overflow: hidden; }
 .lf-month { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
 .lf-wbar { position: relative; }
 .lf-wmark { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text); border-radius: 2px; }
+.lf-daychips span.lf-full { background: var(--amber-soft); border-color: var(--amber); font-weight: 700; }

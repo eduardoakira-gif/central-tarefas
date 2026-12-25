@@ -583,6 +583,8 @@ function ritualCard() {
   </form>`;
 }
 
+function dayComplete(d, s) { return !!(d.one && d.one.done) && (d.water || 0) * s.cup >= s.waterGoal * (d.light ? 0.5 : 1) && !!d.mood && ((Array.isArray(d.wins) && d.wins.length) || (d.grat || []).some(Boolean)); }
+
 function winsCard(d) {
   const wins = Array.isArray(d.wins) ? d.wins : [];
   const mon = mondayOf(todayKey());
@@ -861,7 +863,8 @@ function renderToday() {
     </div>
     <button class="btn btn-primary" type="submit">Salvar metas e começar</button>
   </form>` : '';
-  const chips = (() => { const one = todayOne(s, V.date); const hs = habitsOf(s); const w = Array.isArray(d.wins) ? d.wins.length : 0; return `<div class="lf-daychips"><span class="${one.done ? 'on' : ''}">🌱 1% ${one.done ? '✓' : '·'}</span><span class="${(d.water || 0) * s.cup >= s.waterGoal ? 'on' : ''}">💧 ${num(((d.water || 0) * s.cup) / 1000, 1)} L</span>${d.mood ? `<span class="on">${MOODS[d.mood - 1]}</span>` : '<span>🙂 ·</span>'}${hs.length ? `<span class="${hs.every((h) => (d.habits || {})[h.id]) ? 'on' : ''}">✅ ${hs.filter((h) => (d.habits || {})[h.id]).length}/${hs.length}</span>` : ''}${w ? `<span class="on">🏅 ${w}</span>` : ''}</div>`; })();
+  const fullN = days().filter((x) => dayComplete(x, s)).length;
+  const chips = (() => { const one = todayOne(s, V.date); const hs = habitsOf(s); const w = Array.isArray(d.wins) ? d.wins.length : 0; return `<div class="lf-daychips"><span class="${one.done ? 'on' : ''}">🌱 1% ${one.done ? '✓' : '·'}</span><span class="${(d.water || 0) * s.cup >= s.waterGoal ? 'on' : ''}">💧 ${num(((d.water || 0) * s.cup) / 1000, 1)} L</span>${d.mood ? `<span class="on">${MOODS[d.mood - 1]}</span>` : '<span>🙂 ·</span>'}${hs.length ? `<span class="${hs.every((h) => (d.habits || {})[h.id]) ? 'on' : ''}">✅ ${hs.filter((h) => (d.habits || {})[h.id]).length}/${hs.length}</span>` : ''}${w ? `<span class="on">🏅 ${w}</span>` : ''}${dayComplete(d, s) ? `<span class="on lf-full">🌟 Dia completo · ${fullN}º</span>` : ''}</div>`; })();
   return `${css}${dateNav()}
   ${chips}
   ${onboard}
