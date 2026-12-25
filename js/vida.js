@@ -2337,7 +2337,7 @@ function weightList() {
   const ws = weighs();
   if (!ws.length) return '';
   const rows = ws.map((x, i) => ({ x, prev: ws[i - 1] })).reverse().slice(0, V.allW ? 60 : 5);
-  return `<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b></div>`).join('')}</div>`;
+  return `<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b><button type="button" class="btn btn-sm btn-ghost" data-lf="delw" data-v="${x.date}" aria-label="Apagar pesagem de ${br(x.date)}">✕</button></div>`).join('')}</div>`;
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
@@ -2953,6 +2953,7 @@ export function initLife(helpers) {
     if (a === 'usefocus') { const t = day(addDays(V.date, -1)).intent; if (t) await patchDay(V.date, { focus: t }); return; }
     if (a === 'copyday') return shareText(day(V.date).journal || '', H.toast, 'Meu diário');
     if (a === 'pastw') { const d = V.el.querySelector('#lfPastD').value, w = parseNum(V.el.querySelector('#lfPastW').value); if (!d || d > todayKey()) return H.toast('Escolha uma data até hoje.'); if (!w || w < 20 || w > 400) return H.toast('Digite um peso em kg, como 82,5.'); V.pastOpen = true; await patchDay(d, { weight: Math.round(w * 10) / 10 }); H.toast('⚖️ Peso registrado em ' + br(d) + '.'); return rerender(); }
+    if (a === 'delw') { if (await H.confirmDialog({ title: `Apagar o peso de ${br(v)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(v, { weight: null }); rerender(); } return; }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
