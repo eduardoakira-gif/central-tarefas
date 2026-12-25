@@ -798,6 +798,15 @@ function bestRun(id) {
   return best;
 }
 
+function habitDay(id) {
+  const c = [0, 0, 0, 0, 0, 0, 0];
+  const l = days().filter((d) => (d.habits || {})[id] && d.date > addDays(todayKey(), -84));
+  if (l.length < 10) return '';
+  l.forEach((d) => c[C.fromDateKey(d.date).getDay()]++);
+  const hi = Math.max(...c);
+  return c.filter((n) => n === hi).length === 1 ? `<p class="muted lf-small">📅 Você mais cumpre na ${['de domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'de sábado'][c.indexOf(hi)]}.</p>`.replace('na de ', 'no ') : '';
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -1776,6 +1785,7 @@ function renderHabits() {
       <label><span class="lf-label">Tipo</span><select class="input" name="kind"><option value="build"${h.kind !== 'break' ? ' selected' : ''}>Construir (marco quando faço)</option><option value="break"${h.kind === 'break' ? ' selected' : ''}>Largar (marco quando evito)</option></select></label>
       <div class="lf-row"><button class="btn btn-sm btn-primary" type="submit">Salvar</button><button type="button" class="btn btn-sm" data-lf="hedit" data-v="">Cancelar</button></div>
     </form>` : ''}
+    ${habitDay(h.id)}
     <div class="lf-hgrid">${keys.map((k) => `<i class="${((map.get(k) || {}).habits || {})[h.id] ? 'on' : ''}${k === V.date ? ' is-sel' : ''}" title="${esc(dayLabel(k))}"></i>`).join('')}</div>
   </section>`; }).join('')}</div>` : '<p class="muted">Crie os hábitos que você quer construir (ou largar). Marque todo dia e veja a sequência crescer.</p>'}
   <form class="card lf-card lf-hform" data-lf-form="habit">
