@@ -2390,7 +2390,7 @@ function deadline() {
   return `<div class="lf-past"><label class="lf-small">Prazo da meta (opcional) <input class="input" type="date" data-lf-deadline value="${esc(s.weightDate || '')}"></label>${t ? `<p class="muted lf-small">${t}</p>` : ''}</div>`;
 }
 function exportRow() {
-  return days().some((x) => x.weight || x.waist || x.hip || x.arm || x.fat) ? `<div class="lf-row lf-wrap lf-past"><button type="button" class="btn btn-sm btn-ghost" data-lf="csvbody">⬇️ Baixar planilha (CSV)</button></div>` : '';
+  return days().some((x) => x.weight || x.waist || x.hip || x.arm || x.fat) ? `<div class="lf-row lf-wrap lf-past"><button type="button" class="btn btn-sm btn-ghost" data-lf="csvbody">⬇️ Baixar planilha (CSV)</button><button type="button" class="btn btn-sm btn-ghost" data-lf="copyprog">📋 Copiar progresso</button></div>` : '';
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
@@ -3026,6 +3026,7 @@ export function initLife(helpers) {
       setTimeout(() => URL.revokeObjectURL(el.href), 2000);
       return;
     }
+    if (a === 'copyprog') { const ws = weighs(); if (!ws.length) return H.toast('Registre um peso primeiro.'); const f = ws[0], c = ws[ws.length - 1], g = settings().weightGoal; return shareText(`Peso: ${num(c.weight)} kg (${sign(Math.round((c.weight - f.weight) * 10) / 10)} kg desde ${br(f.date)})${g ? ` · meta ${num(g)} kg` : ''}`, H.toast, 'Meu progresso'); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
