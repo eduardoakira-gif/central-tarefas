@@ -1032,7 +1032,7 @@ function renderToday() {
   ${missing(s, d)}
   ${onboard}
   ${ck}
-  ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
+  ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
@@ -2793,6 +2793,7 @@ export function initLife(helpers) {
     if (a === 'intentok') return patchDay(V.date, (cur) => ({ intentOk: cur.intentOk === v ? null : v }));
     if (a === 'histall') { V.histAll = !V.histAll; return rerender(); }
     if (a === 'samesleep') { const y = day(addDays(V.date, -1)); return patchDay(V.date, { sleepStart: y.sleepStart, sleepEnd: y.sleepEnd }); }
+    if (a === 'usefocus') { const t = day(addDays(V.date, -1)).intent; if (t) await patchDay(V.date, { focus: t }); return; }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);

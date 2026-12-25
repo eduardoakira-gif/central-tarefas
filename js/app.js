@@ -39,7 +39,7 @@ import { initLife, renderLifeInto, lifeStrip } from './vida.js';
 import { initSpaces, renderSpaces, afterRenderSpaces, spacesChanged, openLayout } from './espacos.js';
 import { initTriage, triageList, openTriage } from './triage.js';
 
-export const APP_VERSION = '21.6.0';
+export const APP_VERSION = '21.7.0';
 
 const C = window.Core;
 const $ = (sel, el = document) => el.querySelector(sel);
