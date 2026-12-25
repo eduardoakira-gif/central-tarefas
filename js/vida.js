@@ -965,6 +965,12 @@ function sameSleep(d) {
   return !d.sleepStart && !d.sleepEnd && y.sleepStart && y.sleepEnd ? `<button type="button" class="btn btn-sm btn-ghost" data-lf="samesleep">↻ Igual à noite anterior (${esc(y.sleepStart)} → ${esc(y.sleepEnd)})</button>` : '';
 }
 
+const lastN = (n) => days().filter((x) => x.date <= V.date && x.date > addDays(V.date, -n));
+function weightAvg() {
+  const l = lastN(7).filter((x) => x.weight);
+  return l.length >= 3 ? `<p class="muted lf-small">Média dos últimos 7 dias: <b>${num(avg(l.map((x) => x.weight)))} kg</b> (${l.length} pesagens).</p>` : '';
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -1057,6 +1063,7 @@ function renderToday() {
       <h3>⚖️ Peso</h3>
       <div class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-field="weight" data-num="1" value="${d.weight ? esc(String(d.weight).replace('.', ',')) : ''}" placeholder="${lw ? esc(String(lw.weight).replace('.', ',')) : '0,0'}"> <span>kg</span></div>
       <p class="muted lf-small">${delta != null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${num(Math.abs(delta))} kg desde ${esc(dayLabel(lw.date).toLowerCase())}` : lw ? `Último: ${num(lw.weight)} kg (${esc(dayLabel(lw.date).toLowerCase())})` : 'Pese de manhã, em jejum, para comparar melhor.'}${s.weightGoal && (d.weight || (lw && lw.weight)) ? ` · faltam ${num(Math.abs((d.weight || lw.weight) - s.weightGoal))} kg para a meta` : ''}${bmi ? ` · IMC ${num(bmi)}` : ''}</p>
+      ${weightAvg()}
     </section>
     <section class="card lf-card" data-card="medidas">
       <h3>📏 Medidas <span class="muted lf-small">(1x por mês)</span></h3>
