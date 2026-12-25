@@ -1059,7 +1059,7 @@ function renderDiary() {
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
   ${(() => { const all = []; days().forEach((x) => (x.grat || []).filter(Boolean).forEach((g) => all.push({ g, d: x.date }))); if (all.length < 5) return ''; const pick = all[(Math.floor(Date.now() / 60000) + V.jar) % all.length]; return `<div class="card lf-jar"><span class="lf-label">🫙 Pote da gratidão · ${all.length} coisas boas guardadas</span><span>“${esc(pick.g)}”</span><small class="muted">${C.fromDateKey(pick.d).toLocaleDateString('pt-BR')}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="jar">Tirar outra</button></div>`; })()}
-  <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
+  <div class="lf-past-head"><h3>Entradas anteriores</h3><button type="button" class="btn btn-sm btn-ghost" data-lf="txtdiary">⬇️ .txt</button><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
   <div class="lf-chips">${MOODS.map((e, i) => `<button type="button" class="lf-chip" data-lf="fmood" data-v="${i + 1}" aria-pressed="${V.fm === i + 1}" aria-label="Filtrar pelo humor ${i + 1}">${e}</button>`).join('')}</div>
   ${(() => { const used = TAGS.filter((t) => days().some((x) => (x.tags || []).includes(t))); return used.length ? `<div class="lf-chips">${used.map((t) => `<button type="button" class="lf-chip" data-lf="ftag" data-v="${esc(t)}" aria-pressed="${V.ft === t}">${esc(t)}</button>`).join('')}</div>` : ''; })()}
   ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${snippet([x.journal, x.win, x.lesson].concat(x.grat || []).filter(Boolean).join(' · '), q)}</span>${(x.tags || []).length ? `<span class="lf-entry-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q || V.fm || V.ft ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
@@ -2628,6 +2628,13 @@ export function initLife(helpers) {
     if (a === 'fmood') { V.fm = V.fm === Number(v) ? null : Number(v); return rerender(); }
     if (a === 'ftag') { V.ft = V.ft === v ? null : v; return rerender(); }
     if (a === 'nextprompt') { V.promptN = (V.promptN || 0) + 1; return rerender(); }
+    if (a === 'txtdiary') {
+      const body = days().filter((x) => x.journal || x.win || x.lesson || (x.grat || []).some(Boolean)).sort((x, y) => x.date.localeCompare(y.date)).map((x) => [C.fromDateKey(x.date).toLocaleDateString('pt-BR'), x.journal, x.win && `Vitória: ${x.win}`, x.lesson && `Aprendi: ${x.lesson}`, (x.grat || []).filter(Boolean).length && `Gratidão: ${x.grat.filter(Boolean).join('; ')}`].filter(Boolean).join('\n')).join('\n\n');
+      if (!body) return H.toast('Ainda não há entradas para baixar.');
+      const u = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }));
+      const l = document.createElement('a'); l.href = u; l.download = `diario-${todayKey()}.txt`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+      return;
+    }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
