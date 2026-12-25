@@ -2347,7 +2347,7 @@ function weightList() {
   const ws = weighs();
   if (!ws.length) return '';
   const rows = ws.map((x, i) => ({ x, prev: ws[i - 1] })).reverse().slice(0, V.allW ? 60 : 5);
-  return `${ws.length > 5 ? `<button type="button" class="btn btn-sm btn-ghost" data-lf="allw">${V.allW ? 'Mostrar só 5' : `Ver histórico (${ws.length})`}</button>` : ''}<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b><small class="muted">${prev ? sign(Math.round((x.weight - prev.weight) * 10) / 10) : 'início'}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="delw" data-v="${x.date}" aria-label="Apagar pesagem de ${br(x.date)}">✕</button></div>`).join('')}</div>`;
+  return `<details class="lf-past lf-whist"${V.histOpen ? ' open' : ''}><summary class="lf-small"><b>Histórico de peso (${ws.length})</b></summary>${ws.length > 5 ? `<button type="button" class="btn btn-sm btn-ghost" data-lf="allw">${V.allW ? 'Mostrar só 5' : `Ver histórico (${ws.length})`}</button>` : ''}<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b><small class="muted">${prev ? sign(Math.round((x.weight - prev.weight) * 10) / 10) : 'início'}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="delw" data-v="${x.date}" aria-label="Apagar pesagem de ${br(x.date)}">✕</button></div>`).join('')}</div></details>`;
 }
 function weightStats() {
   const ws = weighs();
@@ -2876,6 +2876,7 @@ export function initLife(helpers) {
     setTimeout(() => { const a = document.activeElement; if (!(a && V.el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rerender(); }, 0);
   });
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-meas')) V.measOpen = e.target.open; }, true);
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-whist')) V.histOpen = e.target.open; }, true);
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
