@@ -2297,9 +2297,11 @@ function measureRow(k) {
   const first = l[0], cur = l[l.length - 1], goal = s[gk];
   const val = (v) => (v ? esc(String(v).replace('.', ',')) : '');
   const diff = cur && l.length > 1 ? Math.round((cur[k] - first[k]) * 10) / 10 : null;
+  const last = l.length > 1 ? Math.round((cur[k] - l[l.length - 2][k]) * 10) / 10 : null;
   const left = cur && goal ? Math.round(Math.abs(cur[k] - goal) * 10) / 10 : null;
   return `<div class="lf-goals lf-nowrow"><label class="lf-goal"><span>${name} atual</span><span class="lf-row"><input class="input lf-in-num" id="lfNow-${k}" inputmode="decimal" data-lf-now="${k}" value="${val(cur && cur[k])}"><small>${u}</small></span></label>
     <label class="lf-goal"><span>Meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG-${k}" inputmode="decimal" data-lf-goal="${gk}" value="${val(goal)}"><small>${u}</small></span></label></div>
+    ${last != null ? `<p class="muted lf-small">Desde a última medição: ${sign(last)} ${u}.</p>` : ''}
     ${diff != null || left != null ? `<p class="muted lf-small">${diff != null ? `Desde ${br(first.date)} (${num(first[k])} ${u}): ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))} ${u}.` : ''}${left != null ? (left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam ${num(left)} ${u}.`) : ''}</p>` : ''}`;
 }
 
