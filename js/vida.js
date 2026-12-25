@@ -462,6 +462,72 @@ const CATS = {
   in: ['Salário', 'Freela', 'Reembolso', 'Rendimentos', 'Vendas', 'Outros'],
 };
 
+// -----------------------------------------------------------------------------
+// Jornada 1%: uma ação pequena por dia, que sobe de nível sozinha
+// -----------------------------------------------------------------------------
+const TRACKS = {
+  corpo: ['💪 Corpo', ['Beber 1 copo d’água ao acordar', 'Alongar por 1 minuto', 'Caminhar 5 minutos', 'Subir de escada uma vez', 'Fazer 10 agachamentos', 'Caminhar 15 minutos', 'Trocar o doce por uma fruta', 'Fazer 20 minutos de exercício', 'Dormir 15 minutos mais cedo', 'Fazer 30 minutos de exercício', 'Treinar 45 minutos', 'Fazer um dia inteiro sem açúcar']],
+  mente: ['🧠 Mente', ['Respirar fundo 3 vezes', 'Ler 1 página', 'Ficar 1 minuto em silêncio', 'Ler 5 páginas', 'Escrever uma frase sobre o dia', 'Meditar 3 minutos', 'Ler 10 páginas', 'Meditar 5 minutos', 'Ficar sem celular 30 min antes de dormir', 'Meditar 10 minutos', 'Ler 20 páginas', 'Uma hora sem redes sociais']],
+  dinheiro: ['💰 Dinheiro', ['Anotar 1 gasto de hoje', 'Olhar o saldo da conta', 'Anotar todos os gastos de hoje', 'Evitar uma compra por impulso', 'Guardar R$ 5', 'Revisar uma assinatura', 'Guardar R$ 10', 'Levar comida de casa', 'Guardar R$ 20', 'Revisar os gastos da semana', 'Guardar R$ 50', 'Um dia sem gastar nada']],
+  relacoes: ['❤️ Relações', ['Mandar uma mensagem para alguém querido', 'Elogiar alguém de verdade', 'Agradecer alguém pessoalmente', 'Ligar para alguém da família', 'Conversar sem olhar o celular', 'Ajudar alguém sem pedirem', 'Perguntar “como você está, de verdade?”', 'Marcar um encontro com um amigo', 'Escrever um bilhete para alguém', 'Passar 1 hora de qualidade com quem você ama']],
+  ordem: ['🧹 Organização', ['Arrumar a cama', 'Guardar 5 coisas fora do lugar', 'Lavar a louça logo depois de comer', 'Planejar amanhã em 3 linhas', 'Limpar a mesa de trabalho', 'Organizar uma gaveta', 'Apagar 20 fotos ou arquivos inúteis', 'Preparar a roupa de amanhã', 'Doar uma coisa que não usa', '15 minutos de faxina rápida']],
+};
+const TRACK_KEYS = Object.keys(TRACKS);
+const REPS = 3; // vezes para subir de nível
+function onePct() {
+  const s = settings();
+  const lv = Object.assign({}, s.pctLevels || {});
+  const ds = days().filter((d) => d.one && d.one.done).sort((a, b) => a.date.localeCompare(b.date));
+  const doneDays = ds.length;
+  // nível de cada trilha = feitos na trilha / REPS
+  const count = {}; ds.forEach((d) => (count[d.one.t] = (count[d.one.t] || 0) + 1));
+  TRACK_KEYS.forEach((k) => { lv[k] = Math.min(TRACKS[k][1].length - 1, Math.floor((count[k] || 0) / REPS)); });
+  let streakN = 0; { let k = todayKey(); const set = new Set(ds.map((d) => d.date)); if (!set.has(k)) k = addDays(k, -1); while (set.has(k)) { streakN++; k = addDays(k, -1); } }
+  return { lv, count, doneDays, streakN, mult: Math.pow(1.01, doneDays), first: ds[0] };
+}
+function todayOne(s, date) {
+  const d = day(date);
+  if (d.one && d.one.t) return d.one;
+  const focus = s.pctFocus && TRACKS[s.pctFocus] ? s.pctFocus : null;
+  const t = focus || TRACK_KEYS[(Math.floor(C.fromDateKey(date) / 86400000)) % TRACK_KEYS.length];
+  return { t, done: false };
+}
+function onePctCard(s, d) {
+  const st = onePct();
+  const one = todayOne(s, V.date);
+  const [tname, steps] = TRACKS[one.t];
+  const lvl = one.done && one.lv != null ? one.lv : st.lv[one.t];
+  const action = steps[Math.min(lvl, steps.length - 1)];
+  const inLevel = (st.count[one.t] || 0) % REPS;
+  const pct = Math.round((st.mult - 1) * 100);
+  return `<section class="card lf-card lf-one${one.done ? ' is-done' : ''}" data-card="1pct">
+    <div class="lf-hrow"><h3>🌱 Seu 1% de hoje</h3><span class="muted lf-small">${tname} · nível ${lvl + 1}</span></div>
+    <p class="lf-one-act">${esc(action)}</p>
+    <div class="lf-row">${one.done ? '<span class="lf-in"><b>✓ Feito!</b> Amanhã tem mais um degrau.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="oneundo">Desfazer</button>' : `<button type="button" class="btn btn-primary" data-lf="onedone">Feito ✓</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneswap">Trocar de área</button>`}</div>
+    <div class="lf-one-prog"><span>${'●'.repeat(inLevel)}${'○'.repeat(REPS - inLevel)}</span><small class="muted">${REPS - inLevel === REPS && (st.count[one.t] || 0) > 0 && !one.done ? 'nível novo!' : `faltam ${REPS - inLevel} para o próximo nível`}</small></div>
+    <div class="lf-one-stats"><div><b>${st.doneDays}</b><small>dias de 1%</small></div><div><b>${st.streakN}🔥</b><small>em sequência</small></div><div><b>+${pct}%</b><small>melhor que no dia 1</small></div></div>
+  </section>`;
+}
+function renderJourney() {
+  const s = settings();
+  const st = onePct();
+  const ds = days().filter((d) => d.one && d.one.done).sort((a, b) => a.date.localeCompare(b.date));
+  const W = 320, Hh = 110;
+  const n = Math.max(30, ds.length + 5);
+  const maxV = Math.pow(1.01, n);
+  const pts = ds.map((d, i) => [(i + 1) / n * W, Hh - 6 - ((Math.pow(1.01, i + 1) - 1) / (maxV - 1)) * (Hh - 16)]);
+  const goalPts = Array.from({ length: n + 1 }, (_, i) => [(i / n) * W, Hh - 6 - ((Math.pow(1.01, i) - 1) / (maxV - 1)) * (Hh - 16)]);
+  const milestones = [[7, '1 semana'], [30, '1 mês: +35%'], [66, 'hábito formado'], [100, '100 dias: 2,7x'], [365, '1 ano: 37x']];
+  const next = milestones.find(([k]) => k > st.doneDays);
+  return `<section class="card lf-card lf-wide"><h3>📈 Jornada 1%</h3>
+    <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
+    <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+    <div class="lf-chart-foot"><span>dia 1</span><span>${next ? `próximo marco: ${next[1]} (faltam ${next[0] - st.doneDays})` : 'lenda 🏆'}</span><b>+${Math.round((st.mult - 1) * 100)}%</b></div>
+    <div class="lf-tracks">${TRACK_KEYS.map((k) => { const [n2, steps] = TRACKS[k]; const l = st.lv[k]; return `<div class="lf-track${s.pctFocus === k ? ' is-focus' : ''}"><div class="lf-hrow"><b>${n2}</b><small class="muted">nível ${l + 1}/${steps.length}</small></div>${bar((l + ((st.count[k] || 0) % REPS) / REPS) / steps.length, 'is-green')}<small>${(st.count[k] || 0) >= REPS ? `Começou com “${esc(steps[0])}” → hoje: <b>${esc(steps[l])}</b>` : `Agora: <b>${esc(steps[l])}</b>`}</small><button type="button" class="btn btn-sm ${s.pctFocus === k ? 'btn-primary' : 'btn-ghost'}" data-lf="onefocus" data-v="${k}">${s.pctFocus === k ? 'Foco atual ✓' : 'Focar nesta área'}</button></div>`; }).join('')}</div>
+    ${s.pctFocus ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="onefocus" data-v="">Voltar a alternar as áreas todo dia</button>' : ''}
+  </section>`;
+}
+
 export function renderLife() {
   if (!V.date) V.date = todayKey();
   if (!V.month) V.month = monthOf(todayKey());
@@ -474,8 +540,11 @@ export function renderLife() {
   }
   const m = meta();
   if (!m) return setupScreen();
-  const tabs = `<div class="lf-tabs" role="tablist">${TABS.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}</div>`;
-  const body = V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  const simple = settings().simple !== false;
+  const tabList = simple ? [['hoje', '☀️ Hoje'], ['jornada', '🌱 Jornada 1%'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas']] : [['jornada', '🌱 1%']].concat(TABS);
+  if (simple && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
+  const tabs = `<div class="lf-tabs" role="tablist">${tabList.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}<button type="button" class="lf-tab lf-tab-mode" data-lf="simple">${simple ? '☰ Ver tudo' : '✨ Modo simples'}</button></div>`;
+  const body = V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + body;
 }
 
@@ -532,8 +601,9 @@ function renderToday() {
   const isToday = V.date === todayKey();
   const ck = `<div class="lf-ckrow">${!isToday || hr < 15 ? `<button type="button" class="btn${d.ckMorning ? '' : ' btn-primary'}" data-lf="checkin" data-v="manha">☀️ Check-in da manhã${d.ckMorning ? ' ✓' : ''}</button>` : ''}${!isToday || hr >= 15 ? `<button type="button" class="btn${d.ckNight ? '' : ' btn-primary'}" data-lf="checkin" data-v="noite">🌙 Check-in da noite${d.ckNight ? ' ✓' : ''}</button>` : ''}</div>`;
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
-  const hidden = Array.isArray(s.hideCards) ? s.hideCards : [];
-  const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}</style>` : '';
+  const simpleMode = s.simple !== false;
+  const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
+  const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}${simpleMode ? '[data-view="life"] .lf-minigoals,[data-view="life"] .lf-big3mini,[data-view="life"] .lf-customize,[data-view="life"] .lf-insight:not(.lf-ppl),[data-view="life"] .lf-score{display:none!important}' : ''}</style>` : '';
   const hasSettings = items().some((x) => x.type === 'settings');
   const onboard = !hasSettings ? `<form class="card lf-card lf-onboard" data-lf-form="onboard">
     <h3>👋 Primeiros passos: suas metas</h3>
@@ -566,10 +636,12 @@ function renderToday() {
     <p class="lf-streaks">💧 ${streak((x) => (x.water || 0) * s.cup >= s.waterGoal)}d · 🧘 ${streak((x) => (x.medMin || 0) >= s.medGoal)}d · 📖 ${streak((x) => (x.readPages || 0) >= s.readGoal)}d · ✍️ ${streak((x) => !!x.journal)}d</p></div>
   </div>
   <div class="lf-grid">
+    ${onePctCard(s, d)}
     ${habitsOf(s).length ? `<section class="card lf-card" data-card="habitos">
       <h3>✅ Hábitos</h3>
       <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit${V.date === todayKey() && habitStats(h).risk ? ' is-risk' : ''}" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" title="${V.date === todayKey() && habitStats(h).risk ? 'Ontem passou: não falhe duas vezes' : ''}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}${V.date === todayKey() && habitStats(h).risk ? ' ⚠️' : ''}</button>`).join('')}</div>
     </section>` : ''}
+    ${simpleMode ? `<section class="card lf-card" data-card="diario1"><h3>✍️ Em uma frase, como foi hoje?</h3><input class="input" data-lf-field="journal" value="${esc(d.journal || '')}" placeholder="Escreva uma frase. Só isso já conta." autocorrect="on" spellcheck="true" autocapitalize="sentences"></section>` : ''}
     ${V.date === todayKey() ? energyCard(s) : ''}
     ${routineCard(d, s)}
     <section class="card lf-card" data-card="agua">
@@ -641,7 +713,7 @@ function renderToday() {
   </div>
   <button type="button" class="btn btn-sm btn-ghost lf-customize" data-lf="shareday">📤 Compartilhar meu dia</button>
   ${V.custom ? `<section class="card lf-card"><h3>⚙️ O que aparece no Hoje</h3><div class="lf-chips">${CARDS.map(([k, n]) => `<button type="button" class="lf-chip" data-lf="togglecard" data-v="${k}" aria-pressed="${!hidden.includes(k)}">${n}</button>`).join('')}</div><button type="button" class="btn btn-sm btn-primary" data-lf="custom">Pronto</button></section>` : `<button type="button" class="btn btn-sm btn-ghost lf-customize" data-lf="custom">⚙️ Personalizar o Hoje</button>`}
-  <button type="button" class="card lf-cta" data-lf="tab" data-v="diario">✍️ ${d.journal ? 'Continuar o diário de ' + esc(dayLabel(V.date).toLowerCase()) : 'Escrever o diário de ' + esc(dayLabel(V.date).toLowerCase())} →</button>`;
+  ${simpleMode ? `<button type="button" class="card lf-cta" data-lf="simple">☰ Quer mais? Ver o dia completo (sono, peso, comida, meditação, leitura…) →</button>` : `<button type="button" class="card lf-cta" data-lf="tab" data-v="diario">✍️ ${d.journal ? 'Continuar o diário de ' + esc(dayLabel(V.date).toLowerCase()) : 'Escrever o diário de ' + esc(dayLabel(V.date).toLowerCase())} →</button>`}`;
 }
 
 function foodScore(n) {
@@ -2013,6 +2085,7 @@ export function lifeStrip() {
     const hs = habitsOf(s);
     const hd = hs.filter((h) => (d.habits || {})[h.id]).length;
     return `<section class="card lf-strip">
+      ${(() => { const one = todayOne(s, t); if (one.done) return ''; const st = onePct(); const [, steps] = TRACKS[one.t]; return `<button type="button" class="lf-strip-one" data-lfs="one" title="Seu 1% de hoje">🌱 <b>1%:</b> ${esc(steps[st.lv[one.t]])}</button>`; })()}
       <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>${(() => { const r = readiness(s); return r != null ? `⚡ ${r} · ` : ''; })()}💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
       ${(() => { const h = new Date().getHours(); if (h < 15 && !d.ckMorning) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="manha">☀️ Check-in</button>'; if (h >= 19 && !d.ckNight) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="noite">🌙 Fechar o dia</button>'; return ''; })()}
       ${(() => { const h = new Date().getHours(); const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const behind = (d.water || 0) * s.cup < s.waterGoal * exp * 0.7 && h >= 10; return `<button type="button" class="btn btn-sm${behind ? ' btn-primary' : ''}" data-lfs="water" title="${behind ? 'Você está atrás na água' : ''}">${behind ? '💧 Beber água' : '+1 💧'}</button>`; })()}
@@ -2030,6 +2103,7 @@ export function initLife(helpers) {
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
+    if (sb && !locked() && sb.dataset.lfs === 'one') { const s = settings(); const t = todayKey(); const st = onePct(); const cur = todayOne(s, t); const lvl = st.lv[cur.t]; await patchDay(t, { one: { t: cur.t, done: true, lv: lvl } }); const after = onePct(); H.toast(after.lv[cur.t] > lvl ? `🆙 Subiu de nível em ${TRACKS[cur.t][0]}!` : `🌱 +1% feito! ${after.doneDays} dias de 1%.`); return; }
     if (sb && !locked()) {
       const s = settings(); const t = todayKey();
       let n = 0;
@@ -2054,6 +2128,22 @@ export function initLife(helpers) {
     if (a === 'rtedit') { V.rtEdit = !V.rtEdit; return rerender(); }
     if (a === 'hedit') { V.hEdit = v || null; return rerender(); }
     if (a === 'eff') { V.eff = v; return rerender(); }
+    if (a === 'simple') { const s = settings(); const simple = s.simple !== false; await saveSettings({ simple: !simple }); V.tab = 'hoje'; window.scrollTo(0, 0); return H.toast(simple ? 'Modo completo: todas as ferramentas à vista.' : '✨ Modo simples: só o essencial.'); }
+    if (a === 'onedone' || a === 'oneundo' || a === 'oneswap') {
+      const s = settings();
+      const st = onePct();
+      const cur = todayOne(s, V.date);
+      if (a === 'oneswap') { const i = TRACK_KEYS.indexOf(cur.t); return patchDay(V.date, { one: { t: TRACK_KEYS[(i + 1) % TRACK_KEYS.length], done: false } }); }
+      if (a === 'oneundo') return patchDay(V.date, { one: { t: cur.t, done: false } });
+      const lvl = st.lv[cur.t];
+      await patchDay(V.date, { one: { t: cur.t, done: true, lv: lvl } });
+      const after = onePct();
+      const [tn, steps] = TRACKS[cur.t];
+      if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
+      else H.toast(`🌱 +1%! ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%: você está ${Math.round((after.mult - 1) * 100)}% melhor que no começo.`);
+      return;
+    }
+    if (a === 'onefocus') { await saveSettings({ pctFocus: v || null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }
     if (a === 'letterread') { const l = items().find((x) => x.id === v); if (l) await save(Object.assign({}, l, { read: true })); return; }
     if (a === 'big3') { const mon = mondayOf(V.date); const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon }; const b3 = (w.big3 || [{}, {}, {}]).concat([{}, {}, {}]).slice(0, 3).map((x) => Object.assign({}, x)); const i = Number(v); if (!b3[i].t) return H.toast('Escreva o item primeiro.'); b3[i].done = !b3[i].done; await save(Object.assign({}, w, { big3: b3 })); if (b3.every((x) => x.t && x.done)) H.toast('⭐ Os 3 grandes da semana feitos!'); return; }
     if (a === 'roll') { const s = settings(); const bu = Object.assign({}, s.budget || {}); const amt = Number(v); const fr = b.dataset.from, to = b.dataset.to; bu[fr] = Math.max(0, (bu[fr] || 0) - amt); bu[to] = (bu[to] || 0) + amt; await saveSettings({ budget: bu }); return H.toast(`Orçamento ajustado: ${brl(amt)} de ${fr} para ${to}.`); }

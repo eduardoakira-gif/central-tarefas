@@ -2359,3 +2359,20 @@ body.lr-open { overflow: hidden; }
 .lf-big3 .lf-row { flex-wrap: nowrap; }
 .lf-big3mini { width: 100%; text-align: left; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: var(--text); cursor: pointer; line-height: 1.5; }
 .lf-big3mini .is-done { color: var(--text-2); text-decoration: line-through; }
+/* v13.4 jornada 1% e modo simples */
+.lf-tab-mode { border-style: dashed; }
+.lf-one { border-color: color-mix(in srgb, var(--green) 50%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--green-soft) 70%, var(--surface)), var(--surface)); }
+.lf-one.is-done .lf-one-act { color: var(--text-2); text-decoration: line-through; }
+.lf-one-act { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.lf-one-prog { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--green); letter-spacing: 2px; }
+.lf-one-prog small { letter-spacing: 0; }
+.lf-one-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.lf-one-stats div { display: flex; flex-direction: column; padding: 8px 4px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.lf-one-stats b { font-size: 18px; }
+.lf-one-stats small { font-size: 11px; color: var(--muted); }
+.lf-tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.lf-track { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; font-size: 13px; }
+.lf-track.is-focus { border-color: var(--green); }
+.lf-track .btn { align-self: flex-start; }
+.lf-strip { flex-wrap: wrap; }
+.lf-strip-one { flex: 1 1 100%; order: -1; text-align: left; border: 1px dashed color-mix(in srgb, var(--green) 60%, var(--border)); background: var(--green-soft); color: var(--text); border-radius: 10px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
