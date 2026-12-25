@@ -1200,6 +1200,7 @@ function renderDiary() {
   ${diaryList('top', '😄 Seus melhores dias', days().filter((x) => x.mood === 5).sort((a, b) => b.date.localeCompare(a.date)).map((x) => [x.date, x.win || (x.journal || '').slice(0, 80) || (x.tags || []).join(', ') || 'Humor no máximo']))}
   ${monthWriting()}
   ${moodVs()}
+  ${moodWeekday()}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1434,6 +1435,13 @@ function moodVs() {
   if (a.length < 4 || b.length < 4) return '';
   const x = avg(a.map((d) => d.mood)), y = avg(b.map((d) => d.mood));
   return `<p class="muted lf-small">🙂 Humor médio no mês: <b>${num(x)}/5</b> · mês passado: ${num(y)}/5.</p>`;
+}
+function moodWeekday() {
+  const l = days().filter((x) => x.mood);
+  if (l.length < 14) return '';
+  const names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const rows = names.map((n, i) => [n, avg(l.filter((x) => C.fromDateKey(x.date).getDay() === i).map((x) => x.mood))]).filter((r) => r[1] != null);
+  return `<section class="card lf-card"><h3>📆 Humor por dia da semana</h3>${rows.map(([n, v]) => `<div class="lf-catrow"><span>${n}</span><div class="lf-bar is-green"><i style="width:${Math.round((v / 5) * 100)}%"></i></div><b>${num(v)}</b></div>`).join('')}</section>`;
 }
 function monthTags() {
   const m = monthOf(todayKey());
