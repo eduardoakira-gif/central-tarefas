@@ -1267,6 +1267,7 @@ function renderFin() {
   ${byPlace(list)}
   ${incomeMix(list)}
   ${vsAverage(ym, list)}
+  ${yearSoFar(ym)}
   ${payMix(list)}
   ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
@@ -1349,6 +1350,16 @@ function vsAverage(ym, list) {
   if (past.length < 2 || !cur) return '';
   const m = avg(past);
   return box('⚖️ Contra a sua média', `<p class="lf-small">Saídas deste mês: <b>${brl(cur)}</b>. Média dos ${past.length} meses anteriores: <b>${brl(m)}</b>.${ym === monthOf(todayKey()) ? ' O mês ainda não fechou.' : ` Diferença: <b>${brl(cur - m)}</b>.`}</p>`);
+}
+function yearSoFar(ym) {
+  const y = ym.slice(0, 4);
+  const l = txs().filter((t) => t.date.startsWith(y) && monthOf(t.date) <= ym);
+  if (new Set(l.map((t) => monthOf(t.date))).size < 2) return '';
+  const i = total(l.filter((t) => t.kind === 'in')), o = total(outs(l));
+  const cats = {};
+  outs(l).forEach((t) => (cats[t.cat || 'Outros'] = (cats[t.cat || 'Outros'] || 0) + t.amount));
+  const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  return box(`📅 No ano de ${y}`, line2('Entradas', brl(i)) + line2('Saídas', brl(o)) + line2('Sobra', brl(i - o)) + top.map(([c, v]) => line2(`<small class="muted">${esc(c)}</small>`, brl(v))).join(''));
 }
 function payMix(list) {
   const out = list.filter((t) => t.kind !== 'in');
