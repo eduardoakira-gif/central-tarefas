@@ -2410,3 +2410,7 @@ body.lr-open { overflow: hidden; }
 .lf-rate input { position: absolute; opacity: 0; }
 .lf-rate span { display: grid; place-items: center; height: 36px; border-radius: 8px; border: 1px solid var(--border); font-weight: 700; cursor: pointer; }
 .lf-rate input:checked + span { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.lf-q2 { display: flex; gap: 12px; align-items: center; }
+.lf-q2 > span { font-size: 30px; }
+.lf-q2 > div { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.lf-q2 small { font-size: 12px; }

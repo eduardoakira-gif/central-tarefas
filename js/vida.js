@@ -446,7 +446,7 @@ function streak(test) {
 // Render
 // -----------------------------------------------------------------------------
 const TABS = [['hoje', '☀️ Hoje'], ['metasp', '🎯 Metas'], ['habitos', '✅ Hábitos'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['livros', '📚 Livros'], ['objetivos', '🏔️ Objetivos'], ['proposito', '🧭 Propósito'], ['semana', '🗓️ Semana'], ['progresso', '📈 Progresso'], ['pessoas', '❤️ Pessoas'], ['metas', '⚙️ Ajustes']];
-const CARDS = [['wins', '🏅 Pequenas vitórias'], ['vsme', '🪞 Você vs você'], ['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias'], ['energia', '⚡ Energia e prontidão'], ['pessoas', '❤️ Lembretes de pessoas']];
+const CARDS = [['calma', '🫁 1 minuto para respirar'], ['grat1', '🙏 Uma coisa boa'], ['wins', '🏅 Pequenas vitórias'], ['vsme', '🪞 Você vs você'], ['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias'], ['energia', '⚡ Energia e prontidão'], ['pessoas', '❤️ Lembretes de pessoas']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
@@ -686,7 +686,7 @@ function renderToday() {
   const ck = `<div class="lf-ckrow">${!isToday || hr < 15 ? `<button type="button" class="btn${d.ckMorning ? '' : ' btn-primary'}" data-lf="checkin" data-v="manha">☀️ Check-in da manhã${d.ckMorning ? ' ✓' : ''}</button>` : ''}${!isToday || hr >= 15 ? `<button type="button" class="btn${d.ckNight ? '' : ' btn-primary'}" data-lf="checkin" data-v="noite">🌙 Check-in da noite${d.ckNight ? ' ✓' : ''}</button>` : ''}</div>`;
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
   const simpleMode = s.simple !== false;
-  const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos', 'vsme', 'wins', 'ritual'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
+  const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos', 'vsme', 'wins', 'ritual', 'calma', 'grat1'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
   const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}${simpleMode ? '[data-view="life"] .lf-minigoals,[data-view="life"] .lf-big3mini,[data-view="life"] .lf-customize,[data-view="life"] .lf-insight:not(.lf-ppl),[data-view="life"] .lf-score{display:none!important}' : ''}</style>` : '';
   const hasSettings = items().some((x) => x.type === 'settings');
   const onboard = !hasSettings ? `<form class="card lf-card lf-onboard" data-lf-form="onboard">
@@ -727,6 +727,8 @@ function renderToday() {
       <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit${V.date === todayKey() && habitStats(h).risk ? ' is-risk' : ''}" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" title="${V.date === todayKey() && habitStats(h).risk ? 'Ontem passou: não falhe duas vezes' : ''}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}${V.date === todayKey() && habitStats(h).risk ? ' ⚠️' : ''}</button>`).join('')}</div>
     </section>` : ''}
     ${ritualCard()}
+    <section class="card lf-card lf-quick2" data-card="calma"><div class="lf-q2"><span>🫁</span><div><b>1 minuto para respirar</b><small class="muted">Ansioso, cansado ou disperso? Um minuto de respiração guiada já muda o estado.</small></div><button type="button" class="btn btn-sm btn-primary" data-lf="timer" data-v="1">Respirar</button></div></section>
+    <section class="card lf-card" data-card="grat1"><h3>🙏 Uma coisa boa de hoje</h3>${(d.grat || []).filter(Boolean).length ? `<div class="lf-wins">${(d.grat || []).filter(Boolean).map((g) => `<span>🙏 ${esc(g)}</span>`).join('')}</div>` : ''}${(d.grat || []).filter(Boolean).length < 3 ? `<form class="lf-row" data-lf-form="grat1"><input class="input" name="g" placeholder="Pelo que você é grato hoje?" maxlength="100" autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm btn-primary" type="submit">+</button></form>` : ''}</section>
     ${winsCard(d)}
     ${simpleMode ? `<section class="card lf-card" data-card="diario1"><h3>✍️ Em uma frase, como foi hoje?</h3><input class="input" id="lfOneLine" data-lf-field="journal" value="${esc(d.journal || '')}" placeholder="Escreva uma frase. Só isso já conta." autocorrect="on" spellcheck="true" autocapitalize="sentences">${(() => { const back = [[7, 'Há 1 semana'], [30, 'Há 1 mês'], [365, 'Há 1 ano']].map(([n, l]) => [l, day(addDays(V.date, -n))]).find(([, x]) => x.journal); return back ? `<small class="muted">🕰️ ${back[0]}: “${esc(back[1].journal.slice(0, 120))}${back[1].journal.length > 120 ? '…' : ''}”</small>` : ''; })()}</section>` : ''}
     ${V.date === todayKey() ? energyCard(s) : ''}
@@ -2574,6 +2576,13 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'grat1') {
+      const g = f.g.value.trim(); if (!g) return;
+      f.reset(); if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await patchDay(V.date, (cur) => { const gr = (cur.grat || ['', '', '']).concat(['', '', '']).slice(0, 3); const i = gr.findIndex((x) => !x); if (i >= 0) gr[i] = g.slice(0, 100); return { grat: gr }; });
+      rerender();
+      return H.toast('🙏 Anotado. Seu cérebro aprende a procurar o que é bom.');
     }
     if (kind === 'ritual') {
       const mon = f.dataset.mon;
