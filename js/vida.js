@@ -1199,6 +1199,7 @@ function renderDiary() {
   ${diaryList('int', '🎯 Intenções recentes', fieldList('intent'))}
   ${diaryList('top', '😄 Seus melhores dias', days().filter((x) => x.mood === 5).sort((a, b) => b.date.localeCompare(a.date)).map((x) => [x.date, x.win || (x.journal || '').slice(0, 80) || (x.tags || []).join(', ') || 'Humor no máximo']))}
   ${monthWriting()}
+  ${moodVs()}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1426,6 +1427,13 @@ function monthWriting() {
   const w = l.reduce((a, x) => a + nWords(x.journal), 0);
   const top = l.slice().sort((a, b) => nWords(b.journal) - nWords(a.journal))[0];
   return `<p class="muted lf-small">📝 No mês: <b>${w}</b> palavras · média de ${Math.round(w / l.length)} por dia escrito · mais longo em <button type="button" class="btn btn-sm btn-ghost" data-lf="goto" data-v="${top.date}">${dbr(top.date)}</button></p>`;
+}
+function moodVs() {
+  const prev = monthOf(addDays(todayKey().slice(0, 8) + '01', -1));
+  const a = thisMonth().filter((x) => x.mood), b = days().filter((x) => x.mood && monthOf(x.date) === prev);
+  if (a.length < 4 || b.length < 4) return '';
+  const x = avg(a.map((d) => d.mood)), y = avg(b.map((d) => d.mood));
+  return `<p class="muted lf-small">🙂 Humor médio no mês: <b>${num(x)}/5</b> · mês passado: ${num(y)}/5.</p>`;
 }
 function monthTags() {
   const m = monthOf(todayKey());
