@@ -1034,6 +1034,7 @@ function renderDiary() {
   const past = days().filter((x) => x.journal || (x.grat || []).some(Boolean) || x.win)
     .filter((x) => !q || [x.journal, x.win, x.lesson].concat(x.grat || []).join(' ').toLowerCase().includes(q))
     .filter((x) => !V.fm || x.mood === V.fm)
+    .filter((x) => !V.ft || (x.tags || []).includes(V.ft))
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
   return `${dateNav()}
   ${writeStats()}
@@ -1059,6 +1060,7 @@ function renderDiary() {
   ${(() => { const all = []; days().forEach((x) => (x.grat || []).filter(Boolean).forEach((g) => all.push({ g, d: x.date }))); if (all.length < 5) return ''; const pick = all[(Math.floor(Date.now() / 60000) + V.jar) % all.length]; return `<div class="card lf-jar"><span class="lf-label">🫙 Pote da gratidão · ${all.length} coisas boas guardadas</span><span>“${esc(pick.g)}”</span><small class="muted">${C.fromDateKey(pick.d).toLocaleDateString('pt-BR')}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="jar">Tirar outra</button></div>`; })()}
   <div class="lf-past-head"><h3>Entradas anteriores</h3><input class="input" type="search" id="lfSearch" data-lf-search value="${esc(V.q)}" placeholder="Buscar no diário"></div>
   <div class="lf-chips">${MOODS.map((e, i) => `<button type="button" class="lf-chip" data-lf="fmood" data-v="${i + 1}" aria-pressed="${V.fm === i + 1}" aria-label="Filtrar pelo humor ${i + 1}">${e}</button>`).join('')}</div>
+  ${(() => { const used = TAGS.filter((t) => days().some((x) => (x.tags || []).includes(t))); return used.length ? `<div class="lf-chips">${used.map((t) => `<button type="button" class="lf-chip" data-lf="ftag" data-v="${esc(t)}" aria-pressed="${V.ft === t}">${esc(t)}</button>`).join('')}</div>` : ''; })()}
   ${past.length ? `<div class="lf-past">${past.map((x) => `<button type="button" class="card lf-entry" data-lf="goto" data-v="${x.date}"><span class="lf-entry-d">${x.mood ? MOODS[x.mood - 1] + ' ' : ''}${esc(dayLabel(x.date))}${dayLabel(x.date).length < 7 ? ' · ' + C.fromDateKey(x.date).toLocaleDateString('pt-BR') : ''}</span><span class="lf-entry-t">${esc((x.journal || x.win || (x.grat || []).filter(Boolean).join(' · ')).slice(0, 180))}</span>${(x.tags || []).length ? `<span class="lf-entry-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q || V.fm || V.ft ? 'Nada encontrado.' : 'Suas entradas aparecem aqui. Um parágrafo por dia já faz diferença.'}</p>`}`;
 }
 
@@ -2608,6 +2610,7 @@ export function initLife(helpers) {
     if (a === 'requick') { const el = document.getElementById('lfQuick'); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); } return; }
     if (a === 'duptx') { const t = txs().find((x) => x.id === v); if (!t) return; V.editTx = null; V.month = monthOf(todayKey()); await addTx({ date: todayKey(), amount: t.amount, kind: t.kind, cat: t.cat, desc: (t.desc || '').replace(/ \(\d+\/\d+\)$/, ''), pay: t.pay || null }); rerender(); return H.toast(`Lançado de novo hoje: ${brl(t.amount)}.`); }
     if (a === 'fmood') { V.fm = V.fm === Number(v) ? null : Number(v); return rerender(); }
+    if (a === 'ftag') { V.ft = V.ft === v ? null : v; return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
