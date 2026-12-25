@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["21.2", "Sono em um toque", ["Sono: se você dormiu no mesmo horário da noite anterior, um toque preenche os dois campos."]],
   ["21.1", "Hora do último copo", ["Água: mostra há quanto tempo você tomou o último copo."]],
   ["21.0", "O que falta hoje", ["Hoje: quando faltam até 3 coisas para o Dia completo, uma linha diz exatamente quais."]],
   ["20.9", "Placar de hábitos do dia", ["Hábitos: no topo, quantos você já fez no dia e quantos faltam."]],

@@ -960,6 +960,11 @@ function lastSip(d, s) {
   return `<p class="muted lf-small lf-sip">🕐 Último copo ${min < 2 ? 'agora há pouco' : min < 60 ? `há ${min} min` : `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`}.</p>`;
 }
 
+function sameSleep(d) {
+  const y = day(addDays(V.date, -1));
+  return !d.sleepStart && !d.sleepEnd && y.sleepStart && y.sleepEnd ? `<button type="button" class="btn btn-sm btn-ghost" data-lf="samesleep">↻ Igual à noite anterior (${esc(y.sleepStart)} → ${esc(y.sleepEnd)})</button>` : '';
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -1046,6 +1051,7 @@ function renderToday() {
       <div class="lf-num">${hm(sl)} <small>/ ${s.sleepGoal}h</small></div>
       ${bar((sl || 0) / s.sleepGoal, 'is-violet')}
       <span class="lf-label">Qualidade</span>${dots('sleepQ', d.sleepQ, ['1', '2', '3', '4', '5'])}
+      ${sameSleep(d)}
     </section>
     <section class="card lf-card" data-card="peso">
       <h3>⚖️ Peso</h3>
@@ -2755,6 +2761,7 @@ export function initLife(helpers) {
     }
     if (a === 'intentok') return patchDay(V.date, (cur) => ({ intentOk: cur.intentOk === v ? null : v }));
     if (a === 'histall') { V.histAll = !V.histAll; return rerender(); }
+    if (a === 'samesleep') { const y = day(addDays(V.date, -1)); return patchDay(V.date, { sleepStart: y.sleepStart, sleepEnd: y.sleepEnd }); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
