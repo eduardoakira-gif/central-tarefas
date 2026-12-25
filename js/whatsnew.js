@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["15.4", "1% que se ajusta sozinho", ["Depois do 1%, diga como foi: fácil, ok ou difícil. Três “fácil” seguidos sobem um degrau sozinhos e dois “difícil” descem um. O desafio fica sempre no ponto certo."]],
   ["15.3", "Dica do dia", ["Uma dica prática e curta por dia para melhorar 1% (sono, dinheiro, foco, relações), com botão para ver outra."]],
   ["15.2", "Hora de dormir", ["À noite, o cartão da tela inicial e o topo do Hoje mostram quanto falta para a sua hora ideal de deitar, calculada pelo seu horário de acordar e pela sua necessidade de sono."]],
   ["15.1", "Dia leve", ["Dia difícil? Ative o dia leve no seu 1%: as metas do dia caem pela metade e a versão mais fácil já vale. Constância também é saber pegar leve sem desistir."]],
