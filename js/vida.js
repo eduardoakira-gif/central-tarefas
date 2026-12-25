@@ -2309,7 +2309,7 @@ function nowVsGoal() {
       target = left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam <b>${kg(left)}</b> para a meta.`;
       if (ws.length > 1 && total) meter = `${bar(p, 'is-green')}<p class="muted lf-small">${Math.round(p * 100)}% do caminho.</p>`;
     }
-    line = `<p class="lf-small">${since}${target}</p>${meter}${ws.length > 2 ? svgLine(ws.slice(-30).map((x) => ({ x: x.date, y: x.weight })), { goal }) : ''}<p class="muted lf-small">Último registro: ${esc(dayLabel(cur.date).toLowerCase())}.</p>`;
+    line = `<p class="lf-small">${since}${target}</p>${meter}${ws.length > 2 ? svgLine(ws.slice(-30).map((x) => ({ v: x.weight })), { goal }) : ''}<p class="muted lf-small">Último registro: ${esc(dayLabel(cur.date).toLowerCase())}.</p>`;
   }
   const sl = avg(days().filter((x) => x.date > addDays(todayKey(), -7)).map((x) => sleepHours(x.sleepStart, x.sleepEnd)));
   return `<section class="card lf-card lf-now"><h3>📍 Onde estou x onde quero chegar</h3>
