@@ -2378,6 +2378,7 @@ export function lifeStrip() {
       ${(() => { const one = todayOne(s, t); if (one.done) return ''; const st = onePct(); const [, steps] = TRACKS[one.t]; const late = new Date().getHours() >= 20; return `<button type="button" class="lf-strip-one" data-lfs="one" title="Seu 1% de hoje">${late ? '🌙 <b>Ainda dá tempo:</b>' : '🌱 <b>1%:</b>'} ${esc(one.custom || steps[st.lv[one.t]])}</button>`; })()}
       <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>${(() => { const st = onePct(); return `${plantOf(st.doneDays)[1]} Vida hoje${st.streakN ? ` · ${st.streakN}🔥` : ''}`; })()}</strong><small>${(() => { const r = readiness(s); return r != null ? `⚡ ${r} · ` : ''; })()}💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
       ${(() => { const h = new Date().getHours(); if (h < 15 && !d.ckMorning) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="manha">☀️ Check-in</button>'; if (h >= 19 && !d.ckNight) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="noite">🌙 Fechar o dia</button>'; return ''; })()}
+      ${d.mood ? '' : `<span class="lf-strip-mood">Como você está? ${MOODS.map((e, i) => `<button type="button" data-lfs="mood" data-v="${i + 1}" aria-label="Humor ${i + 1}">${e}</button>`).join('')}</span>`}
       ${bedLine(s) ? `<span class="lf-strip-bed">${bedLine(s)}</span>` : ''}
       ${(() => { const h = new Date().getHours(); const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const behind = (d.water || 0) * s.cup < s.waterGoal * exp * 0.7 && h >= 10; return `<button type="button" class="btn btn-sm${behind ? ' btn-primary' : ''}" data-lfs="water" title="${behind ? 'Você está atrás na água' : ''}">${behind ? '💧 Beber água' : '+1 💧'}</button>`; })()}
     </section>`;
@@ -2396,6 +2397,7 @@ export function initLife(helpers) {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
     if (sb && !locked() && sb.dataset.lfs === 'one') return doOne(todayKey());
+    if (sb && !locked() && sb.dataset.lfs === 'mood') { await patchDay(todayKey(), { mood: Number(sb.dataset.v) }); return H.toast('Humor anotado. Obrigado por se ouvir. 🙂'); }
     if (sb && !locked()) {
       const s = settings(); const t = todayKey();
       let n = 0;
