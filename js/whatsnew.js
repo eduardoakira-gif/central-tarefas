@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["20.5", "Este mês x mês passado", ["Jornada: compara os dias de 1% deste mês com o mesmo período do mês anterior."]],
   ["20.4", "Contador de voltas", ["Jornada: conta quantas vezes você retomou depois de uma pausa. Recomeçar é parte do processo."]],
   ["20.3", "Como têm sido os passos", ["Jornada: quantos dos últimos passos foram fáceis, ok ou difíceis."]],
   ["20.2", "Previsão do próximo marco", ["Jornada: no ritmo das últimas 2 semanas, a data aproximada em que você chega ao próximo marco."]],

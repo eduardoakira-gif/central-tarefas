@@ -781,6 +781,15 @@ function comebacks() {
   return n ? `<p class="lf-small">💪 Você já voltou <b>${n} vez${n > 1 ? 'es' : ''}</b> depois de parar. Voltar também conta.</p>` : '';
 }
 
+function monthVs() {
+  const t = todayKey();
+  const ds = oneDays();
+  const day_ = Number(t.slice(8));
+  const prev = ds.filter((d) => monthOf(d.date) === addMonths(monthOf(t), -1) && Number(d.date.slice(8)) <= day_).length;
+  const cur = ds.filter((d) => monthOf(d.date) === monthOf(t)).length;
+  return prev ? `<p class="lf-small">🗓️ Este mês: <b>${cur}</b> dia${cur === 1 ? '' : 's'} de 1% · mesmo período do mês passado: <b>${prev}</b> ${cur > prev ? '<span class="lf-in">▲</span>' : cur < prev ? '<span class="lf-out">▼</span>' : '='}</p>` : '';
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -827,6 +836,7 @@ function renderJourney() {
     ${forecast()}
     ${feelMix()}
     ${comebacks()}
+    ${monthVs()}
     ${oneCalendar()}
     ${reflectCard()}
     ${oneHistory()}
