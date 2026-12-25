@@ -717,6 +717,12 @@ function reflectCard() {
   return `<div class="lf-reflect"><span class="lf-label">🤔 Pergunta da semana</span><b>${esc(q)}</b><textarea class="input" id="lfReflect" data-lf-week="reflect" rows="2" placeholder="Responda em uma ou duas frases" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(w.reflect || '')}</textarea></div>`;
 }
 
+function oneHistory() {
+  const ds = days().filter((d) => d.one && d.one.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+  if (!ds.length) return '';
+  return `<details class="lf-hist"><summary class="lf-label">📜 Seus últimos 1% (${ds.length})</summary>${ds.map((d) => { const tr = TRACKS[d.one.t]; const act = d.one.custom || (tr ? tr[1][Math.min(d.one.lv || 0, tr[1].length - 1)] : ''); return `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${tr ? tr[0].split(' ')[0] : '⭐'} ${esc(act)}${d.one.mini ? ' <small class="muted">(mini)</small>' : ''}${d.one.feel === 'facil' ? ' 😌' : d.one.feel === 'dificil' ? ' 😓' : ''}</span></div>`; }).join('')}</details>`;
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -760,6 +766,7 @@ function renderJourney() {
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${oneCalendar()}
     ${reflectCard()}
+    ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
     <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="shareone">📤 Compartilhar minha evolução</button><button type="button" class="btn btn-sm btn-ghost" data-lf="sharepartner">🤝 Resumo para um parceiro</button></div>
