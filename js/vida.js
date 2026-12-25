@@ -863,6 +863,12 @@ function marksHit() {
   const rows = [1, 7, 30, 66, 100, 365].filter((n) => l.length >= n).map((n) => jRow(n === 1 ? 'Primeiro dia' : `${n}º dia`, jdate(l[n - 1].date)));
   return rows.length > 1 ? jBox('🏁 Quando você chegou', rows.join('')) : '';
 }
+function perWeek() {
+  const l = jDone();
+  if (!l.length) return '';
+  const span = Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(l[0].date)) / 864e5) + 1;
+  return span >= 14 ? jBox('📏 Ritmo desde o começo', `<p class="lf-small">Média de <b>${num((l.length / span) * 7)} dias por semana</b> desde ${jdate(l[0].date)}.</p>`) : '';
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -889,6 +895,7 @@ function renderJourney() {
     ${miniShare()}
     ${perMonth()}
     ${marksHit()}
+    ${perWeek()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
