@@ -1322,7 +1322,7 @@ function monthFacts(list) {
   rows.push(line2(`Dia que mais saiu: ${C.fromDateKey(bd).toLocaleDateString('pt-BR')}`, brl(bv)));
   const we = total(o.filter((t) => [0, 6].includes(C.fromDateKey(t.date).getDay())));
   if (total(o)) rows.push(line2('No fim de semana', `${brl(we)} <small class="muted">(${Math.round((we / total(o)) * 100)}%)</small>`));
-  return box('🧮 Números do mês', rows.join(''));
+  return box('🧮 Números do mês', rows.join('') + '<button type="button" class="btn btn-sm btn-ghost" data-lf="copyfin">📋 Copiar resumo do mês</button>');
 }
 function byWeek(list) {
   const o = outs(list);
@@ -3149,6 +3149,7 @@ export function initLife(helpers) {
     if (a === 'delm') { const [k, d] = v.split('|'); if (await H.confirmDialog({ title: `Apagar o registro de ${br(d)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(d, { [k]: null }); rerender(); } return; }
     if (a === 'qwater') { await patchDay(todayKey(), (cur) => ({ water: Math.max(0, (cur.water || 0) + Number(v)) })); return rerender(); }
     if (a === 'jump') { const t = V.el.querySelector('#' + v); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (a === 'copyfin') { const l = txs().filter((t) => monthOf(t.date) === V.month); const i = total(l.filter((t) => t.kind === 'in')), o = total(outs(l)); return shareText(`${monthLabel(V.month)}: entradas ${brl(i)}, saídas ${brl(o)}, saldo ${brl(i - o)}`, H.toast, 'Resumo do mês'); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);

@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["30.8", "Copiar resumo do mês", ["Finanças: copie entradas, saídas e saldo do mês em uma linha."]],
   ["30.7", "Acumulado do ano", ["Finanças: entradas, saídas, sobra e as três maiores categorias do ano."]],
   ["30.6", "Contra a média dos meses", ["Finanças: saídas do mês ao lado da média dos meses anteriores."]],
   ["30.5", "De onde veio o dinheiro", ["Finanças: entradas do mês separadas por categoria, quando há mais de uma."]],
