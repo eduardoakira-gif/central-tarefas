@@ -133,6 +133,10 @@ add('tasks', () => {
   const l = open().map((t) => ({ t, n: (t.checklist || []).length, d: (t.checklist || []).filter((c) => c.done).length })).filter((x) => x.n && x.d && x.n - x.d <= 2 && x.d < x.n).sort((a, b) => (a.n - a.d) - (b.n - b.d)).slice(0, 4);
   return group('🏁 Quase prontas', l.map((x) => link(x.t, `falta${x.n - x.d > 1 ? 'm' : ''} ${x.n - x.d} de ${x.n}`)).join(''));
 });
+add('tasks', () => {
+  const l = open().filter((t) => t.estimate && t.estimate <= 15 && t.status !== 'waiting').slice(0, 5);
+  return group('⚡ Rápidas (até 15 min)', l.map((t) => link(t, `${t.estimate} min`)).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
