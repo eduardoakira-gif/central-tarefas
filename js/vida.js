@@ -1232,6 +1232,7 @@ function renderFin() {
   ${finPace(ym, list, inc, out)}
   ${dupWarn(list)}
   ${dailyAvg(ym, out)}
+  ${fixedShare(inc)}
   ${renderPlan(ym, list)}
   <form class="card lf-card lf-quick" data-lf-form="quick">
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
@@ -1356,6 +1357,11 @@ function dailyAvg(ym, out) {
   const [y, m] = ym.split('-').map(Number);
   const n = ym === monthOf(todayKey()) ? Number(todayKey().slice(8)) : new Date(y, m, 0).getDate();
   return `<p class="muted lf-small">📆 Média de saídas: <b>${brl(out / n)}</b> por dia.</p>`;
+}
+
+function fixedShare(inc) {
+  const f = fixedAll(settings()).filter((x) => x.kind !== 'in').reduce((a, x) => a + x.amount, 0);
+  return f && inc ? `<p class="muted lf-small">📌 Seus fixos (${brl(f)}) são <b>${Math.round((f / inc) * 100)}%</b> das entradas do mês.</p>` : '';
 }
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
