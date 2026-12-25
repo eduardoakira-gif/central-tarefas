@@ -28,6 +28,10 @@ add('tasks', () => {
   const l = open().filter((t) => !t.dueDate);
   return group(`🗓️ Sem prazo (${l.length})`, l.slice(0, 3).map((t) => link(t, areaName(t.area))).join(''));
 });
+add('tasks', () => {
+  const l = open().filter((t) => t.status !== 'waiting' && daysAgo(t.updatedAt) >= 14).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).slice(0, 3);
+  return group('🕸️ Sem mexer há 2 semanas ou mais', l.map((t) => link(t, `${daysAgo(t.updatedAt)} dias`)).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
