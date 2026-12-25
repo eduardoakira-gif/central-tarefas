@@ -1882,6 +1882,11 @@ function pagesRead() {
   return y ? `<p class="muted lf-small">📄 Páginas lidas: <b>${m}</b> neste mês · <b>${y}</b> no ano.</p>` : '';
 }
 
+function bestBook(all) {
+  const l = all.filter((b) => b.status === 'lido' && b.rating >= 4 && (b.finishedAt || '').startsWith(todayKey().slice(0, 4))).sort((a, b) => b.rating - a.rating || (b.finishedAt || '').localeCompare(a.finishedAt || ''));
+  return l.length ? `<p class="muted lf-small">⭐ Seu destaque do ano: <b>${esc(l[0].title)}</b>.</p>` : '';
+}
+
 function renderBooks() {
   const s = settings();
   const all = books();
@@ -1909,6 +1914,7 @@ function renderBooks() {
   </div>
   ${bookPace(goal - doneYear)}
   ${pagesRead()}
+  ${bestBook(all)}
   <form class="card lf-card lf-bookform" data-lf-form="book">
     <input class="input" name="title" placeholder="Título do livro" required autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="words">
     <input class="input" name="author" placeholder="Autor" autocomplete="off" autocapitalize="words">
