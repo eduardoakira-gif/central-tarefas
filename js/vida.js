@@ -954,6 +954,12 @@ function missing(s, d) {
   return m.length && m.length <= 3 ? `<p class="muted lf-small lf-missing">🌟 Para o Dia completo falta: <b>${m.join(', ')}</b>.</p>` : '';
 }
 
+function lastSip(d, s) {
+  if (V.date !== todayKey() || !d.waterAt || !d.water || d.water * s.cup >= s.waterGoal) return '';
+  const min = Math.max(0, Math.round((Date.now() - d.waterAt) / 60000));
+  return `<p class="muted lf-small lf-sip">🕐 Último copo ${min < 2 ? 'agora há pouco' : min < 60 ? `há ${min} min` : `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`}.</p>`;
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -1031,6 +1037,7 @@ function renderToday() {
       <div class="lf-wbar">${bar(waterMl / s.waterGoal, 'is-blue')}${V.date === todayKey() ? (() => { const h = new Date().getHours() + new Date().getMinutes() / 60; const exp = Math.max(0, Math.min(1, (h - 7) / 14)); return exp > 0 && exp < 1 ? `<i class="lf-wmark" style="left:${Math.round(exp * 100)}%" title="ritmo ideal até agora"></i>` : ''; })() : ''}</div>
       ${V.date === todayKey() ? (() => { const h = new Date().getHours() + new Date().getMinutes() / 60; const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const ideal = s.waterGoal * exp; if (exp <= 0 || waterMl >= s.waterGoal) return ''; const diff = ideal - waterMl; return `<small class="${diff > s.cup ? 'lf-out' : 'lf-in'}">${diff > s.cup ? `Até agora o ideal seria ${num(ideal / 1000, 1)} L: faltam ${Math.ceil(diff / s.cup)} copo${Math.ceil(diff / s.cup) > 1 ? 's' : ''} para entrar no ritmo.` : 'No ritmo certo ✓'}</small>`; })() : ''}
       <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="water" data-v="-1" aria-label="Tirar um copo">−</button><button type="button" class="btn btn-sm btn-primary" data-lf="water" data-v="1">+1 copo (${s.cup} ml)</button><button type="button" class="btn btn-sm" data-lf="water" data-v="2">+${s.cup * 2} ml</button></div>
+      ${lastSip(d, s)}
     </section>
     <section class="card lf-card" data-card="sono">
       <h3>😴 Sono</h3>
@@ -2603,7 +2610,7 @@ export function initLife(helpers) {
     if (sb && !locked()) {
       const s = settings(); const t = todayKey();
       let n = 0;
-      await patchDay(t, (cur) => { n = (cur.water || 0) + 1; return { water: n }; });
+      await patchDay(t, (cur) => { n = (cur.water || 0) + 1; return { water: n, waterAt: Date.now() }; });
       H.toast(n * s.cup >= s.waterGoal && (n - 1) * s.cup < s.waterGoal ? '💧 Meta de água batida!' : `💧 ${num((n * s.cup) / 1000, 2)} L hoje`, { label: 'Desfazer', fn: () => patchDay(t, (cur) => ({ water: Math.max(0, (cur.water || 0) - 1) })) });
       return;
     }
@@ -2665,7 +2672,7 @@ export function initLife(helpers) {
     if (a === 'pause') { const n = Number(v); await saveSettings({ pause: n ? { from: todayKey(), to: addDays(todayKey(), n - 1) } : null }); return H.toast(n ? `🏖️ Sequência pausada por ${n} dias. Volte descansado.` : 'Bem-vindo de volta! Bora retomar o 1%.'); }
     if (a === 'mintent') { const id = 'mi-' + monthOf(todayKey()); const cur = items().find((x) => x.id === id) || { id, type: 'mintent', date: monthOf(todayKey()) + '-01' }; const txt = prompt('Sua intenção para este mês, em uma frase:', cur.text || ''); if (txt == null) return; await save(Object.assign({}, cur, { text: txt.trim().slice(0, 120) })); return H.toast('🗓️ Intenção do mês definida. Ela fica no topo do Hoje.'); }
     if (a === 'guideoff') return saveSettings({ guideOff: true });
-    if (a === 'cup') { const n = Number(v); const s = settings(); let before = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; return { water: before === n ? n - 1 : n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal && before !== n) { H.toast('💧 Meta de água batida!'); celebrate(); } return; }
+    if (a === 'cup') { const n = Number(v); const s = settings(); let before = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; const w = before === n ? n - 1 : n; return w > before ? { water: w, waterAt: Date.now() } : { water: w }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal && before !== n) { H.toast('💧 Meta de água batida!'); celebrate(); } return; }
     if (a === 'yesterday') { const yk = addDays(todayKey(), -1); const s = settings(); const cur = todayOne(s, yk); const st = onePct(); await patchDay(yk, { one: { t: cur.t, done: true, lv: st.lv[cur.t], late: true } }); H.toast('↩️ 1% de ontem marcado. Sequência salva!'); celebrate(); return; }
     if (a === 'allhabits') { const s = settings(); await patchDay(V.date, (cur) => { const hb = Object.assign({}, cur.habits || {}); habitsOf(s).forEach((h) => (hb[h.id] = true)); return { habits: hb }; }); H.toast('✅ Todos os hábitos do dia marcados!'); celebrate(); return; }
     if (a === 'csvone') { const rows = [['Data', 'Área', 'Ação', 'Nível', 'Mini', 'Como foi', 'Bônus', 'Evitou']]; days().filter((d) => d.one && d.one.done).sort((x, y) => x.date.localeCompare(y.date)).forEach((d) => { const tr = TRACKS[d.one.t]; rows.push([d.date, tr ? tr[0] : d.one.t, d.one.custom || (tr ? tr[1][Math.min(d.one.lv || 0, tr[1].length - 1)] : ''), (d.one.lv || 0) + 1, d.one.mini ? 'sim' : '', d.one.feel || '', d.bonus || '', d.avoid && d.avoid.ok ? d.avoid.t : '']); }); return downloadCsv(`jornada-1-porcento-${todayKey()}.csv`, rows); }
@@ -2768,7 +2775,7 @@ export function initLife(helpers) {
     }
     if (locked()) return;
     const d = day(V.date);
-    if (a === 'water') { const s = settings(); let before = 0, n = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; n = Math.max(0, before + Number(v)); return { water: n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) { H.toast('💧 Meta de água batida!'); celebrate(); } return; }
+    if (a === 'water') { const s = settings(); let before = 0, n = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; n = Math.max(0, before + Number(v)); return n > before ? { water: n, waterAt: Date.now() } : { water: n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) { H.toast('💧 Meta de água batida!'); celebrate(); } return; }
     if (a === 'set') { const f = b.dataset.f; const n = Number(v); return patchDay(V.date, (cur) => ({ [f]: cur[f] === n ? null : n })); }
     if (a === 'add') {
       const f = b.dataset.f;
