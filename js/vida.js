@@ -626,7 +626,7 @@ async function doOne(date, extra = {}) {
   else if (after.streakN > st.best && after.streakN >= 3) H.toast(`🏆 Novo recorde: ${after.streakN} dias seguidos!`);
   else if (gotP) H.toast(`${gotP[1]} ${gotP[3] === 'seu' ? 'Seu' : 'Sua'} ${gotP[2]} cresceu! ${after.doneDays} dias de 1%.`);
   else if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
-  else H.toast(`🌱 +1%! ${praise()} ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%.`);
+  else H.toast(`🌱 +1%! ${praise()} ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%.`, { label: 'Desfazer', fn: () => patchDay(date, { one: { t: cur.t, done: false, custom: cur.custom || null } }) });
   celebrate();
 }
 let helloShown = false;
@@ -2372,7 +2372,7 @@ export function initLife(helpers) {
       const s = settings(); const t = todayKey();
       let n = 0;
       await patchDay(t, (cur) => { n = (cur.water || 0) + 1; return { water: n }; });
-      H.toast(n * s.cup >= s.waterGoal && (n - 1) * s.cup < s.waterGoal ? '💧 Meta de água batida!' : `💧 ${num((n * s.cup) / 1000, 2)} L hoje`);
+      H.toast(n * s.cup >= s.waterGoal && (n - 1) * s.cup < s.waterGoal ? '💧 Meta de água batida!' : `💧 ${num((n * s.cup) / 1000, 2)} L hoje`, { label: 'Desfazer', fn: () => patchDay(t, (cur) => ({ water: Math.max(0, (cur.water || 0) - 1) })) });
       return;
     }
     const b = e.target.closest('[data-lf]');
