@@ -2352,6 +2352,11 @@ function weightStats() {
   const span = month.length > 1 ? gap(month[0].date, month[month.length - 1].date) : 0;
   const pace = span >= 14 ? ((month[month.length - 1].weight - month[0].weight) / span) * 7 : null;
   if (pace != null) out.push(`Ritmo das últimas 4 semanas: <b>${sign(Math.round(pace * 100) / 100)} kg por semana</b>.`);
+  const goal = settings().weightGoal, last = ws[ws.length - 1].weight;
+  if (pace && goal && Math.abs(last - goal) >= 0.1 && Math.sign(goal - last) === Math.sign(pace) && Math.abs(pace) >= 0.05) {
+    const eta = addDays(todayKey(), Math.ceil(((goal - last) / pace) * 7));
+    if (gap(todayKey(), eta) <= 730) out.push(`Nesse ritmo, você chega na meta por volta de <b>${br(eta)}</b> (estimativa).`);
+  }
   return out.map((t) => `<p class="lf-small">${t}</p>`).join('');
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
