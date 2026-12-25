@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ['14.3', 'Vida: bônus e uma coisa a menos', ['Bônus opcional: depois do seu 1%, aparece um mini desafio extra (tomar 10 min de sol, mandar um áudio carinhoso…). Fez? Ganha XP e confete. Não curtiu? Troque por outro.', 'Uma coisa a menos: escolha algo para evitar hoje (celular na cama, doce, reclamar, delivery…) e à noite marque se conseguiu. Tirar 1% do que atrapalha também é evoluir.']],
   ['14.2', 'Vida: planeje o 1% de amanhã', ['Depois de fazer o seu 1% (ou a partir das 17h), escolha a área de amanhã e diga quando e onde vai fazer (ex.: “às 7h, logo depois do café”). De manhã o plano aparece junto do seu 1%. Decidir quando e onde aumenta muito a chance de fazer.']],
   ['14.1', 'Vida: bom dia com o seu 1%', ['Na primeira vez que você abre a Central de manhã (até 13h), aparece o seu 1% do dia com a sua planta e a sequência. Um toque marca como feito. Dá para desligar o aviso.']],
   ['14.0', 'Vida: comemore cada passo', ['Confete na tela quando você faz o seu 1%, bate a meta de água ou completa uma rotina. Comemorar torna o hábito prazeroso, e hábito prazeroso se repete.', 'Mensagens de incentivo diferentes a cada 1% feito.']],
