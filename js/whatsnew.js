@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["25.1", "Quadril atual x meta", ["Metas: agora também o quadril, com atual, meta e evolução."]],
   ["25.0", "Cintura atual x meta", ["Metas: em “Medidas do corpo”, registre a cintura atual, defina a meta e veja quanto mudou."]],
   ["24.10", "Meta e atual lado a lado", ["Metas: cartão com o peso atual ao lado do peso meta, quanto mudou desde o primeiro registro, quanto falta e a média de sono."]],
   ["24.9", "Livro destaque", ["Livros: mostra o mais bem avaliado entre os terminados no ano."]],
