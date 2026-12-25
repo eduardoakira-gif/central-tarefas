@@ -2448,3 +2448,5 @@ body.lr-open { overflow: hidden; }
 .lf-tip small { font-size: 13px !important; color: var(--text-2); line-height: 1.45; }
 .lf-feel { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .lf-wall { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.lf-gratline summary { cursor: pointer; }
+.lf-gratline[open] { gap: 6px; }
