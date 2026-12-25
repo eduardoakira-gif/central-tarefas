@@ -2459,12 +2459,14 @@ function nowVsGoal() {
     ${weightList()}
     ${exportRow()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
+    <h4 class="lf-sec">Hábitos</h4>
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
     ${avgRow('🏃 Movimento', (x) => x.exMin, s.exGoal, (v) => `${num(v, 0)} min`)}
     ${avgRow('🧘 Meditação', (x) => x.medMin, s.medGoal, (v) => `${num(v, 0)} min`)}
     ${booksRow(s)}
     ${hitRow(s)}
+    <h4 class="lf-sec">Dinheiro e constância</h4>
     ${savedRow(s)}
     ${oneRow()}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h${sl != null && prevSl != null && Math.abs(sl - prevSl) >= 0.25 ? ` <span class="${sl > prevSl ? 'lf-in' : 'lf-out'}">${sl > prevSl ? '▲' : '▼'}</span>` : ''}.</p>
