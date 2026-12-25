@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["34.3", "Cartão do peso mais curto", ["Metas: histórico, prazo, peso antigo e planilha ficam em um bloco fechado."]],
   ["34.2", "Jornada mais limpa", ["Jornada: os detalhes por área, mês e marcos ficam em um bloco fechado."]],
   ["34.1", "Diário mais limpo", ["Diário: listas, humor e palavras ficam em um bloco fechado."]],
   ["34.0", "Finanças mais limpa", ["Finanças: as análises extras ficam em um bloco fechado; abra quando quiser."]],

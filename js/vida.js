@@ -2646,11 +2646,7 @@ function nowVsGoal() {
     ${line}
     ${weightNudge()}
     ${weightStats()}
-    ${monthly()}
-    ${deadline()}
-    ${pastWeight()}
-    ${weightList()}
-    ${exportRow()}
+    ${fold('peso', '⚖️ Histórico e prazo do peso', [monthly(), deadline(), pastWeight(), weightList(), exportRow()])}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     <h4 class="lf-sec" id="lfSecHab">Hábitos</h4>
     ${todayQuick(s)}
