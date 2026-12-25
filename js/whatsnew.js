@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["17.0", "Cartão do 1% mais enxuto", ["As opções extras do seu 1% (mais fácil, fácil demais, meu próprio 1%, uma coisa a menos e dia leve) foram para “⋯ Mais opções”. O cartão mostra só o essencial."]],
   ["16.9", "Modo simples organizado", ["No modo simples, os cartões seguem a ordem do dia: seu 1%, humor, água, hábitos, vitórias, gratidão, frase do dia e só depois o resto. Menos rolagem, mais ação."]],
   ["16.8", "Copos à vista", ["Cartão de água com um copinho para cada copo da meta: toque no copo para marcar até ali (tocar no último desmarca). Fica fácil ver quanto falta."]],
   ["16.7", "Som e vibração", ["Em Ajustes → Comemoração: escolha tocar um som curto e/ou vibrar de leve ao concluir o 1%, metas e rotinas, e ligue ou desligue o “bom dia”."]],
