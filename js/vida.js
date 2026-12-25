@@ -2108,6 +2108,7 @@ function renderPeople() {
   return `<p class="muted">As pessoas que importam merecem lembrete também. Defina de quanto em quanto tempo quer falar com cada uma e a Central avisa quando passar do ponto.</p>
   ${bdays.length ? `<section class="card lf-card lf-bday"><h3>🎂 Aniversários nos próximos 30 dias</h3>${bdays.map(({ p, b }) => `<div class="lf-bigrow"><span>${esc(p.name)}<small class="muted">${b.in === 0 ? '<b class="lf-in">é hoje!</b>' : b.in === 1 ? 'amanhã' : `em ${b.in} dias`} · ${C.fromDateKey(b.key).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}</small></span>${b.in <= 1 ? `<button type="button" class="btn btn-sm btn-primary" data-lf="talk" data-v="${esc(p.id)}">Dei parabéns</button>` : ''}</div>`).join('')}</section>` : ''}
   ${late.length ? `<div class="card lf-insight">💬 ${late.length === 1 ? `Faz tempo que você não fala com <b>${esc(late[0].name)}</b>.` : `${late.length} pessoas estão esperando notícias suas: <b>${late.slice(0, 3).map((p) => esc(p.name)).join(', ')}</b>${late.length > 3 ? '…' : ''}.`}</div>` : ''}
+  ${list.length > 4 ? '<input class="input" type="search" data-lf-pplq placeholder="Buscar pessoa" aria-label="Buscar pessoa">' : ''}
   ${list.length ? `<div class="lf-people">${list.map((p) => {
     const ds = daysSince(p.last); const due = personDue(p);
     const bd = nextBirthday(p.bday);
@@ -3049,6 +3050,7 @@ export function initLife(helpers) {
     if (el.matches && el.matches('[data-lf-search]')) { V.q = el.value; clearTimeout(V._qt); V._qt = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
     if (el.id === 'lfQuick') { const pv = document.getElementById('lfQuickPv'); const r = el.value.trim() ? parseQuick(el.value) : null; if (pv) pv.textContent = r ? `Entendi: ${r.kind === 'in' ? 'entrada' : 'saída'} de ${brl(r.amount)} · ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.inst > 1 ? ` · ${r.inst}x` : ''} · ${r.date === todayKey() ? 'hoje' : C.fromDateKey(r.date).toLocaleDateString('pt-BR')}` : ''; }
     if (el.id === 'lfJournal') { const w = document.getElementById('lfWc'); if (w) w.textContent = wordsTxt(el.value); }
+    if (el.matches && el.matches('[data-lf-pplq]')) { const q = el.value.trim().toLowerCase(); V.el.querySelectorAll('.lf-person').forEach((c) => (c.style.display = !q || c.querySelector('b').textContent.toLowerCase().includes(q) ? '' : 'none')); return; }
     // diário salva enquanto escreve (a cada pausa)
     if (el.id === 'lfJournal') { clearTimeout(V._jt); const date = V.date; V._jt = setTimeout(() => patchDay(date, { journal: el.value }), 1200); }
   });
