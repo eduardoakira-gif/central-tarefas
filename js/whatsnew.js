@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["30.6", "Contra a média dos meses", ["Finanças: saídas do mês ao lado da média dos meses anteriores."]],
   ["30.5", "De onde veio o dinheiro", ["Finanças: entradas do mês separadas por categoria, quando há mais de uma."]],
   ["30.4", "Gastos repetidos somados", ["Finanças: soma do que se repete com a mesma descrição no mês."]],
   ["30.3", "Saídas por semana", ["Finanças: barras com o gasto de cada semana do mês."]],

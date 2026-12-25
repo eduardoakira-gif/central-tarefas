@@ -1266,6 +1266,7 @@ function renderFin() {
   ${byWeek(list)}
   ${byPlace(list)}
   ${incomeMix(list)}
+  ${vsAverage(ym, list)}
   ${payMix(list)}
   ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
@@ -1341,6 +1342,13 @@ function incomeMix(list) {
   list.filter((t) => t.kind === 'in').forEach((t) => (m[t.cat || 'Outros'] = (m[t.cat || 'Outros'] || 0) + t.amount));
   const rows = Object.entries(m).sort((a, b) => b[1] - a[1]);
   return rows.length > 1 ? box('💵 De onde veio o dinheiro', rows.map(([c, v]) => line2(esc(c), brl(v))).join('')) : '';
+}
+function vsAverage(ym, list) {
+  const past = [1, 2, 3].map((i) => total(outs(txs().filter((t) => monthOf(t.date) === addMonths(ym, -i))))).filter(Boolean);
+  const cur = total(outs(list));
+  if (past.length < 2 || !cur) return '';
+  const m = avg(past);
+  return box('⚖️ Contra a sua média', `<p class="lf-small">Saídas deste mês: <b>${brl(cur)}</b>. Média dos ${past.length} meses anteriores: <b>${brl(m)}</b>.${ym === monthOf(todayKey()) ? ' O mês ainda não fechou.' : ` Diferença: <b>${brl(cur - m)}</b>.`}</p>`);
 }
 function payMix(list) {
   const out = list.filter((t) => t.kind !== 'in');
