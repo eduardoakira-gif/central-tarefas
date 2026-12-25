@@ -791,6 +791,13 @@ function monthVs() {
   return prev ? `<p class="lf-small">🗓️ Este mês: <b>${cur}</b> dia${cur === 1 ? '' : 's'} de 1% · mesmo período do mês passado: <b>${prev}</b> ${cur > prev ? '<span class="lf-in">▲</span>' : cur < prev ? '<span class="lf-out">▼</span>' : '='}</p>` : '';
 }
 
+function bestRun(id) {
+  const l = days().filter((d) => (d.habits || {})[id]).map((d) => d.date).sort();
+  let best = 0, run = 0;
+  l.forEach((k, i) => { run = i && addDays(l[i - 1], 1) === k ? run + 1 : 1; if (run > best) best = run; });
+  return best;
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -1758,7 +1765,7 @@ function renderHabits() {
   ${list.length ? `<div class="lf-hlist">${list.map((h) => { const st = habitStats(h, V.date); return `<section class="card lf-card lf-hcard${st.risk ? ' is-risk' : ''}">
     <div class="lf-hhead"><button type="button" class="lf-check-btn" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" aria-label="Marcar ${esc(h.name)}">${(d.habits || {})[h.id] ? '✓' : ''}</button>
       <strong>${esc(h.emoji || '✅')} ${h.kind === 'break' ? '🚫 ' : ''}${esc(h.name)}</strong>
-      <span class="lf-hmeta">🔥 ${streakH(h.id)}d · ${pct(h.id)}% em 30 dias · 🗳️ ${st.votes} votos${st.recov ? ` · 💪 ${st.recov} volta${st.recov > 1 ? 's' : ''}` : ''}</span>
+      <span class="lf-hmeta">🔥 ${streakH(h.id)}d · 🏆 recorde ${bestRun(h.id)}d · ${pct(h.id)}% em 30 dias · 🗳️ ${st.votes} votos${st.recov ? ` · 💪 ${st.recov} volta${st.recov > 1 ? 's' : ''}` : ''}</span>
       <span class="lf-hbtns"><button type="button" class="icon-btn" data-lf="hedit" data-v="${esc(h.id)}" aria-label="Editar hábito">✎</button><button type="button" class="icon-btn" data-lf="delhabit" data-v="${esc(h.id)}" aria-label="Remover hábito">×</button></span></div>
     ${st.risk ? `<p class="lf-small lf-out">⚠️ Ontem passou. ${st.twice ? 'Já são dois dias: volte hoje, nem que seja a versão de 2 minutos.' : 'Não falhe duas vezes: faça hoje, nem que seja a versão de 2 minutos.'}</p>` : ''}
     ${h.identity || h.stack || h.mini ? `<div class="lf-hinfo">${h.identity ? `<span>🪪 Sou uma pessoa que <b>${esc(h.identity)}</b>${st.votes ? ` · ${st.votes} votos` : ''}</span>` : ''}${h.stack ? `<span>🔗 Depois de <b>${esc(h.stack)}</b> → ${h.kind === 'break' ? 'evito ' : ''}<b>${esc(h.name)}</b></span>` : ''}${h.mini ? `<span>⏱️ Versão de 2 min: <b>${esc(h.mini)}</b></span>` : ''}</div>` : ''}
