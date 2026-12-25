@@ -852,6 +852,12 @@ function miniShare() {
   const m = l.filter((d) => d.one.mini).length;
   return l.length >= 5 && m ? jBox('🐣 Versões mini', `<p class="lf-small"><b>${m} de ${l.length}</b> dias foram na versão mini. Contam do mesmo jeito: você apareceu.</p>`) : '';
 }
+function perMonth() {
+  const m = new Map();
+  jDone().forEach((d) => m.set(monthOf(d.date), (m.get(monthOf(d.date)) || 0) + 1));
+  if (m.size < 2) return '';
+  return jBox('📆 Dias de 1% por mês', [...m.entries()].slice(-6).map(([k, n]) => `<div class="lf-catrow"><span>${k.slice(5)}/${k.slice(2, 4)}</span><div class="lf-bar is-green"><i style="width:${Math.round((n / 31) * 100)}%"></i></div><b>${n}</b></div>`).join(''));
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -876,6 +882,7 @@ function renderJourney() {
     ${reflectCard()}
     ${lastPerTrack()}
     ${miniShare()}
+    ${perMonth()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
