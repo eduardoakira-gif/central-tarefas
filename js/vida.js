@@ -920,7 +920,7 @@ function procNow(all) {
   const lines = [];
   if (h != null && h < 6.5) lines.push(`😴 Você dormiu <b>${hm(h)}</b>. Hoje é normal pesar mais: use o passo de 2 minutos.`);
   if (top) lines.push(`Quando trava, o que mais aparece é <b>${PROC_PULL[top[0]]}</b>. Prepare um plano para isso antes de começar.`);
-  return lines.map((l) => `<p class="lf-small lf-light">${l}</p>`).join('');
+  return lines.map((l) => `<p class="lf-small lf-light"><span>${l}</span></p>`).join('');
 }
 
 function procPrep(x) {
@@ -971,7 +971,7 @@ function renderProc() {
     ${x.motive ? `<p class="lf-small">❤️ ${esc(x.motive)}</p>` : ''}
     ${procPrep(x)}
     <div class="lf-row lf-wrap">${[2, 10, 25].map((m) => `<button type="button" class="btn btn-sm${m === 2 ? ' btn-primary' : ''}" data-lf="prgo" data-v="${x.id}" data-m="${m}">▶ ${m} min</button>`).join('')}<button type="button" class="btn btn-sm" data-lf="prdone" data-v="${x.id}">✅ Feito</button><button type="button" class="btn btn-sm btn-ghost" data-lf="prstuck" data-v="${x.id}">😵 Travei</button></div>
-    ${V.stuck === x.id ? `<div class="lf-light"><span>Sem culpa. O que puxou você?</span><div class="lf-chips">${Object.entries(PROC_PULL).map(([k, n]) => `<button type="button" class="lf-chip" data-lf="prpull" data-v="${x.id}" data-k="${k}">${n}</button>`).join('')}</div></div>` : ''}
+    ${V.stuck === x.id ? `<div class="lf-light lf-stuck"><span>Sem culpa. O que puxou você?</span><div class="lf-chips">${Object.entries(PROC_PULL).map(([k, n]) => `<button type="button" class="lf-chip" data-lf="prpull" data-v="${x.id}" data-k="${k}">${n}</button>`).join('')}</div></div>` : ''}
   </section>`).join('')}
   ${procStudy()}
   ${!open.length ? '<p class="muted lf-small">Nada travado agora. Quando algo começar a ficar para depois, anote aqui.</p>' : ''}
