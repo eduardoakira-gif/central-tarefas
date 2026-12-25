@@ -446,7 +446,7 @@ function streak(test) {
 // Render
 // -----------------------------------------------------------------------------
 const TABS = [['hoje', '☀️ Hoje'], ['metasp', '🎯 Metas'], ['habitos', '✅ Hábitos'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['livros', '📚 Livros'], ['objetivos', '🏔️ Objetivos'], ['proposito', '🧭 Propósito'], ['semana', '🗓️ Semana'], ['progresso', '📈 Progresso'], ['pessoas', '❤️ Pessoas'], ['metas', '⚙️ Ajustes']];
-const CARDS = [['vsme', '🪞 Você vs você'], ['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias'], ['energia', '⚡ Energia e prontidão'], ['pessoas', '❤️ Lembretes de pessoas']];
+const CARDS = [['wins', '🏅 Pequenas vitórias'], ['vsme', '🪞 Você vs você'], ['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias'], ['energia', '⚡ Energia e prontidão'], ['pessoas', '❤️ Lembretes de pessoas']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
@@ -502,7 +502,7 @@ function onePct() {
 function todayOne(s, date) {
   const d = day(date);
   if (d.one && d.one.t) return d.one;
-  const focus = s.pctFocus && TRACKS[s.pctFocus] ? s.pctFocus : null;
+  const focus = s.pctFocus && TRACKS[s.pctFocus] && (!s.pctFocusUntil || s.pctFocusUntil >= date) ? s.pctFocus : null;
   const t = focus || TRACK_KEYS[(Math.floor(C.fromDateKey(date) / 86400000)) % TRACK_KEYS.length];
   return { t, done: false };
 }
@@ -530,6 +530,17 @@ function vsMeCard(s) {
 const PLANT = [[0, '🌰', 'semente'], [1, '🌱', 'broto'], [3, '🌿', 'mudinha'], [7, '🪴', 'planta'], [21, '🌳', 'árvore'], [66, '🌳✨', 'árvore forte'], [180, '🏞️', 'floresta']];
 const plantOf = (n) => PLANT.filter(([k]) => n >= k).pop();
 const rewardsOf = (s) => (Array.isArray(s.rewards) ? s.rewards : []).filter((r) => r && r.at > 0 && r.txt).sort((a, b) => a.at - b.at);
+function winsCard(d) {
+  const wins = Array.isArray(d.wins) ? d.wins : [];
+  const mon = mondayOf(todayKey());
+  const weekN = days().filter((x) => x.date >= mon).reduce((a, x) => a + (Array.isArray(x.wins) ? x.wins.length : 0), 0);
+  return `<section class="card lf-card" data-card="wins"><div class="lf-hrow"><h3>🏅 Pequenas vitórias</h3><span class="muted lf-small">${weekN} nesta semana</span></div>
+    ${wins.length ? `<div class="lf-wins">${wins.map((w, i) => `<span>✨ ${esc(w)}<button type="button" data-lf="delwin" data-v="${i}" aria-label="Remover">×</button></span>`).join('')}</div>` : '<p class="muted lf-small">Anotar o que deu certo, por menor que seja, é o que mais mantém a motivação. Acordou no horário? Conta.</p>'}
+    <form class="lf-row" data-lf-form="win"><input class="input" name="w" placeholder="Ex.: recusei o doce, terminei aquele e-mail" maxlength="80" autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm btn-primary" type="submit">+ Vitória</button></form>
+    <div class="lf-ideas">${['Acordei no horário', 'Bebi água', 'Fui gentil com alguém', 'Resisti a uma tentação', 'Terminei algo que adiava'].filter((x) => !wins.includes(x)).slice(0, 3).map((x) => `<button type="button" class="chip" data-lf="winq" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>
+  </section>`;
+}
+
 function onePctCard(s, d) {
   const st = onePct();
   const one = todayOne(s, V.date);
@@ -569,6 +580,11 @@ function renderJourney() {
     <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     <div class="lf-chart-foot"><span>dia 1</span><span>${next ? `próximo marco: ${next[1]} (faltam ${next[0] - st.doneDays})` : 'lenda 🏆'}</span><b>+${Math.round((st.mult - 1) * 100)}%</b></div>
+    ${(() => {
+      const weak = TRACK_KEYS.map((k) => [k, st.count[k] || 0]).sort((a, b) => a[1] - b[1])[0][0];
+      const active = s.pctFocus && s.pctFocusUntil && s.pctFocusUntil >= todayKey();
+      return active ? `<div class="card lf-insight">🎯 Tema da semana: <b>${TRACKS[s.pctFocus][0]}</b> até ${C.fromDateKey(s.pctFocusUntil).toLocaleDateString('pt-BR')}. Depois as áreas voltam a alternar.</div>` : `<div class="card lf-insight lf-roll"><span>🎯 Sugestão de tema da semana: <b>${TRACKS[weak][0]}</b>, a área em que você menos praticou até agora.</span><button type="button" class="btn btn-sm btn-primary" data-lf="oneweek" data-v="${weak}">Focar 7 dias</button></div>`;
+    })()}
     <div class="lf-tracks">${TRACK_KEYS.map((k) => { const [n2, steps] = TRACKS[k]; const l = st.lv[k]; return `<div class="lf-track${s.pctFocus === k ? ' is-focus' : ''}"><div class="lf-hrow"><b>${n2}</b><small class="muted">nível ${l + 1}/${steps.length}</small></div>${bar((l + ((st.count[k] || 0) % REPS) / REPS) / steps.length, 'is-green')}<small>${(st.count[k] || 0) >= REPS ? `Começou com “${esc(steps[0])}” → hoje: <b>${esc(steps[l])}</b>` : `Agora: <b>${esc(steps[l])}</b>`}</small><button type="button" class="btn btn-sm ${s.pctFocus === k ? 'btn-primary' : 'btn-ghost'}" data-lf="onefocus" data-v="${k}">${s.pctFocus === k ? 'Foco atual ✓' : 'Focar nesta área'}</button></div>`; }).join('')}</div>
     ${s.pctFocus ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="onefocus" data-v="">Voltar a alternar as áreas todo dia</button>' : ''}
     <div class="lf-rewards"><h3>🎁 Seus prêmios</h3><p class="muted lf-small">Recompense o progresso: escolha algo que você gosta para cada marco de dias de 1%. Hábito que dá prazer, repete.</p>
@@ -653,7 +669,7 @@ function renderToday() {
   const ck = `<div class="lf-ckrow">${!isToday || hr < 15 ? `<button type="button" class="btn${d.ckMorning ? '' : ' btn-primary'}" data-lf="checkin" data-v="manha">☀️ Check-in da manhã${d.ckMorning ? ' ✓' : ''}</button>` : ''}${!isToday || hr >= 15 ? `<button type="button" class="btn${d.ckNight ? '' : ' btn-primary'}" data-lf="checkin" data-v="noite">🌙 Check-in da noite${d.ckNight ? ' ✓' : ''}</button>` : ''}</div>`;
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
   const simpleMode = s.simple !== false;
-  const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos', 'vsme'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
+  const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos', 'vsme', 'wins'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
   const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}${simpleMode ? '[data-view="life"] .lf-minigoals,[data-view="life"] .lf-big3mini,[data-view="life"] .lf-customize,[data-view="life"] .lf-insight:not(.lf-ppl),[data-view="life"] .lf-score{display:none!important}' : ''}</style>` : '';
   const hasSettings = items().some((x) => x.type === 'settings');
   const onboard = !hasSettings ? `<form class="card lf-card lf-onboard" data-lf-form="onboard">
@@ -693,7 +709,8 @@ function renderToday() {
       <h3>✅ Hábitos</h3>
       <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit${V.date === todayKey() && habitStats(h).risk ? ' is-risk' : ''}" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" title="${V.date === todayKey() && habitStats(h).risk ? 'Ontem passou: não falhe duas vezes' : ''}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}${V.date === todayKey() && habitStats(h).risk ? ' ⚠️' : ''}</button>`).join('')}</div>
     </section>` : ''}
-    ${simpleMode ? `<section class="card lf-card" data-card="diario1"><h3>✍️ Em uma frase, como foi hoje?</h3><input class="input" data-lf-field="journal" value="${esc(d.journal || '')}" placeholder="Escreva uma frase. Só isso já conta." autocorrect="on" spellcheck="true" autocapitalize="sentences"></section>` : ''}
+    ${winsCard(d)}
+    ${simpleMode ? `<section class="card lf-card" data-card="diario1"><h3>✍️ Em uma frase, como foi hoje?</h3><input class="input" id="lfOneLine" data-lf-field="journal" value="${esc(d.journal || '')}" placeholder="Escreva uma frase. Só isso já conta." autocorrect="on" spellcheck="true" autocapitalize="sentences">${(() => { const back = [[7, 'Há 1 semana'], [30, 'Há 1 mês'], [365, 'Há 1 ano']].map(([n, l]) => [l, day(addDays(V.date, -n))]).find(([, x]) => x.journal); return back ? `<small class="muted">🕰️ ${back[0]}: “${esc(back[1].journal.slice(0, 120))}${back[1].journal.length > 120 ? '…' : ''}”</small>` : ''; })()}</section>` : ''}
     ${V.date === todayKey() ? energyCard(s) : ''}
     ${routineCard(d, s)}
     <section class="card lf-card" data-card="agua">
@@ -2201,8 +2218,10 @@ export function initLife(helpers) {
     }
     if (a === 'oneadj') { const s = settings(); const cur = todayOne(s, V.date); const adj = Object.assign({}, s.pctAdj || {}); adj[cur.t] = (adj[cur.t] || 0) + Number(v); await saveSettings({ pctAdj: adj }); return H.toast(Number(v) < 0 ? 'Desceu um degrau. Pequeno e feito vale mais que grande e adiado.' : 'Subiu um degrau. Bora!'); }
     if (a === 'onecustom') { const s = settings(); const cur = todayOne(s, V.date); const txt = prompt('Qual é o seu 1% de hoje? (uma ação bem pequena)'); if (!txt || !txt.trim()) return; return patchDay(V.date, { one: { t: cur.t, done: false, custom: txt.trim().slice(0, 80) } }); }
+    if (a === 'oneweek') { await saveSettings({ pctFocus: v, pctFocusUntil: addDays(todayKey(), 6) }); return H.toast(`🎯 Semana de ${TRACKS[v][0]}: 7 dias de 1% nessa área.`); }
+    if (a === 'winq' || a === 'delwin') { const i = Number(v); return patchDay(V.date, (cur) => { const w = Array.isArray(cur.wins) ? cur.wins.slice() : []; if (a === 'winq') { if (!w.includes(v)) w.push(v); } else w.splice(i, 1); return { wins: w.slice(0, 20) }; }); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
-    if (a === 'onefocus') { await saveSettings({ pctFocus: v || null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }
+    if (a === 'onefocus') { await saveSettings({ pctFocus: v || null, pctFocusUntil: null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }
     if (a === 'letterread') { const l = items().find((x) => x.id === v); if (l) await save(Object.assign({}, l, { read: true })); return; }
     if (a === 'big3') { const mon = mondayOf(V.date); const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon }; const b3 = (w.big3 || [{}, {}, {}]).concat([{}, {}, {}]).slice(0, 3).map((x) => Object.assign({}, x)); const i = Number(v); if (!b3[i].t) return H.toast('Escreva o item primeiro.'); b3[i].done = !b3[i].done; await save(Object.assign({}, w, { big3: b3 })); if (b3.every((x) => x.t && x.done)) H.toast('⭐ Os 3 grandes da semana feitos!'); return; }
     if (a === 'roll') { const s = settings(); const bu = Object.assign({}, s.budget || {}); const amt = Number(v); const fr = b.dataset.from, to = b.dataset.to; bu[fr] = Math.max(0, (bu[fr] || 0) - amt); bu[to] = (bu[to] || 0) + amt; await saveSettings({ budget: bu }); return H.toast(`Orçamento ajustado: ${brl(amt)} de ${fr} para ${to}.`); }
@@ -2537,6 +2556,14 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'win') {
+      const w = f.w.value.trim(); if (!w) return;
+      f.reset();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await patchDay(V.date, (cur) => ({ wins: (Array.isArray(cur.wins) ? cur.wins : []).concat(w.slice(0, 80)).slice(0, 20) }));
+      rerender();
+      return H.toast('🏅 Vitória anotada. Pequenas vitórias somam.');
     }
     if (kind === 'reward') {
       const txt = f.txt.value.trim(); if (!txt) return;

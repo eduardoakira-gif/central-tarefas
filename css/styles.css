@@ -2392,3 +2392,8 @@ body.lr-open { overflow: hidden; }
 .lf-plants span.on { opacity: 1; filter: none; }
 .lf-plants b { font-size: 24px; }
 .lf-plants small { font-size: 10px; color: var(--text-2); line-height: 1.2; }
+/* v13.7 vitórias */
+.lf-wins { display: flex; flex-wrap: wrap; gap: 6px; }
+.lf-wins span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 99px; background: var(--amber-soft); font-size: 13px; }
+.lf-wins button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; }
+[data-card="diario1"] small { display: block; font-size: 12px; }
