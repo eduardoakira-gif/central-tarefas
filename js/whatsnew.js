@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["26.3", "Diferença entre pesagens", ["Metas: cada pesagem mostra quanto mudou desde a anterior."]],
   ["26.2", "Apagar pesagem errada", ["Metas: apague um peso digitado errado, sem perder o resto do dia."]],
   ["26.1", "Últimas pesagens", ["Metas: lista das 5 pesagens mais recentes com data."]],
   ["26.0", "Peso de outro dia", ["Metas: registre um peso antigo com a data, para já ter um ponto de partida."]],

@@ -2337,7 +2337,7 @@ function weightList() {
   const ws = weighs();
   if (!ws.length) return '';
   const rows = ws.map((x, i) => ({ x, prev: ws[i - 1] })).reverse().slice(0, V.allW ? 60 : 5);
-  return `<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b><button type="button" class="btn btn-sm btn-ghost" data-lf="delw" data-v="${x.date}" aria-label="Apagar pesagem de ${br(x.date)}">✕</button></div>`).join('')}</div>`;
+  return `<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b><small class="muted">${prev ? sign(Math.round((x.weight - prev.weight) * 10) / 10) : 'início'}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="delw" data-v="${x.date}" aria-label="Apagar pesagem de ${br(x.date)}">✕</button></div>`).join('')}</div>`;
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
