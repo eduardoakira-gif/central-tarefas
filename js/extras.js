@@ -120,6 +120,11 @@ function guideSearch() {
   body.before(i);
 }
 add('guide', () => { guideSearch(); return ''; });
+add('tasks', () => {
+  const t = C.fromDateKey(today()); t.setDate(t.getDate() + 1); const k = C.toDateKey(t);
+  const l = open().filter((x) => x.dueDate === k);
+  return group(`🌅 Vence amanhã (${l.length})`, l.slice(0, 5).map((x) => link(x, x.dueTime || areaName(x.area))).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
