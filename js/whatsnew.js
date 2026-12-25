@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["21.9", "Data do último backup", ["Ajustes: mostra quando você baixou o último backup neste aparelho e avisa se passou de um mês."]],
   ["21.8", "Hábitos pendentes na tela inicial", ["Tela inicial: o cartão “Vida hoje” mostra quantos hábitos ainda faltam."]],
   ["21.7", "Intenção vira prioridade", ["Hoje: transforme a intenção de ontem na prioridade de hoje com um toque."]],
   ["21.6", "Meditação no mês", ["Meditação: soma dos minutos do mês."]],

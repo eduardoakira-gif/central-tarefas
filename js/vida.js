@@ -2278,6 +2278,14 @@ function renderPeriodGoals() {
   </form>`;
 }
 
+function backupInfo() {
+  let k = null;
+  try { k = localStorage.getItem('ct-life-backup'); } catch {}
+  if (!k) return '<p class="lf-small">💾 Ainda não há backup baixado neste aparelho.</p>';
+  const n = Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(k)) / 86400000);
+  return `<p class="lf-small">💾 Último backup neste aparelho: ${C.fromDateKey(k).toLocaleDateString('pt-BR')}${n > 30 ? ' · <b>já faz mais de um mês, vale baixar outro</b>' : ''}.</p>`;
+}
+
 function renderGoals() {
   const s = settings();
   const field = (k, label, unit, step = 1) => `<label class="lf-goal"><span>${label}</span><span class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-goal="${k}" value="${s[k] != null ? esc(String(s[k]).replace('.', ',')) : ''}" data-step="${step}"> <small>${unit}</small></span></label>`;
@@ -2306,6 +2314,7 @@ function renderGoals() {
   </section>
   <section class="card lf-card">
     <h3>📦 Seus dados</h3>
+    ${backupInfo()}
     <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvone">Baixar Jornada 1% (CSV)</button><button type="button" class="btn btn-sm" data-lf="backup">Backup completo (JSON)</button><label class="btn btn-sm">Restaurar backup<input type="file" accept="application/json,.json" data-lf-restore hidden></label></div>
     <p class="muted lf-small">O backup sai legível (sem criptografia): guarde num lugar seguro.</p>
   </section>`;
@@ -2888,6 +2897,8 @@ export function initLife(helpers) {
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
       const el = document.createElement('a'); el.href = url; el.download = `vida-pessoal-backup-${todayKey()}.json`; document.body.appendChild(el); el.click(); el.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      try { localStorage.setItem('ct-life-backup', todayKey()); } catch {}
+      rerender();
       return;
     }
     if (a === 'jar') { V.jar++; return rerender(); }
