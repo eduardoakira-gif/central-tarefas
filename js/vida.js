@@ -1194,6 +1194,7 @@ function renderDiary() {
   </section>
   ${moodByTag()}
   ${monthTags()}
+  ${diaryList('win', '🏆 Suas vitórias', fieldList('win'))}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1407,6 +1408,14 @@ function intentCheck(d) {
   return `<div class="card lf-insight">🎯 A intenção era <b>${esc(y)}</b>. Cumpriu?<div class="lf-row">${[['s', '✅ Sim'], ['p', '🟡 Em parte'], ['n', '↩️ Não']].map(([k, n]) => `<button type="button" class="btn btn-sm${d.intentOk === k ? ' btn-primary' : ''}" data-lf="intentok" data-v="${k}" aria-pressed="${d.intentOk === k}">${n}</button>`).join('')}</div></div>`;
 }
 
+const dbr = (k) => C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const thisMonth = () => days().filter((x) => monthOf(x.date) === monthOf(todayKey()));
+const nWords = (t) => (String(t || '').trim() ? String(t).trim().split(/\s+/).length : 0);
+function diaryList(key, title, entries) {
+  if (!entries.length) return '';
+  return `<details class="card lf-card lf-dl" data-k="${key}"${V['dl' + key] ? ' open' : ''}><summary><b>${title}</b> <small class="muted">(${entries.length})</small></summary>${entries.slice(0, 12).map(([d, t]) => `<button type="button" class="lf-dlrow" data-lf="goto" data-v="${d}"><small>${dbr(d)}</small><span>${esc(t)}</span></button>`).join('')}</details>`;
+}
+const fieldList = (f) => days().filter((x) => x[f]).sort((a, b) => b.date.localeCompare(a.date)).map((x) => [x.date, x[f]]);
 function monthTags() {
   const m = monthOf(todayKey());
   const c = {};
@@ -2974,6 +2983,7 @@ export function initLife(helpers) {
   });
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-meas')) V.measOpen = e.target.open; }, true);
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-whist')) V.histOpen = e.target.open; }, true);
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-dl')) V['dl' + e.target.dataset.k] = e.target.open; }, true);
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());

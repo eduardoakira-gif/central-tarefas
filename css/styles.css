@@ -2504,3 +2504,4 @@ body.lr-open { overflow: hidden; }
 .lf-reading .input { width: 70px; display: inline-block; }
 .lf-today .input.is-hit { border-color: #2e9e5b; box-shadow: 0 0 0 1px #2e9e5b; }
 .lf-catpick { cursor: pointer; }
+.lf-dl > summary { cursor: pointer; } .lf-dlrow { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line, #8883); padding: 7px 0; color: inherit; font: inherit; cursor: pointer; }
