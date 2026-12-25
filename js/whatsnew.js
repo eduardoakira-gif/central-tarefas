@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["23.7", "Cores das áreas maiores", ["Configurações: a bolinha de cor de cada área ficou mais fácil de tocar."]],
   ["23.6", "Botões mais fáceis de tocar", ["No toque, links de ação e os botões do Status semanal ficaram maiores."]],
   ["23.5", "Voltar ao topo", ["Em telas longas aparece um botão ↑ para voltar ao começo."]],
   ["23.4", "Índice em Aprender e Estudos", ["Aprender, Referências e Plano de estudo ganharam atalhos no topo."]],
