@@ -100,6 +100,7 @@ function index(v) {
 }
 add('brand', () => { index('brand'); return ''; });
 add('settings', () => { index('settings'); return ''; });
+['learn', 'refs', 'study'].forEach((v) => add(v, () => { index(v); return ''; }));
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
