@@ -142,6 +142,11 @@ add('tasks', () => {
   const m = l.reduce((a, t) => a + t.estimate, 0);
   return m ? group('⏱️ Tempo previsto para hoje', `<p><b>${m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`}</b> em ${l.length} tarefa${l.length > 1 ? 's' : ''} com estimativa.</p>`) : '';
 });
+add('report', () => {
+  const w = (a, b) => done().filter((t) => daysAgo(t.completedAt) >= a && daysAgo(t.completedAt) < b).length;
+  const now = w(0, 7), prev = w(7, 14);
+  return now || prev ? group('Entregas da semana', `<p><b>${now}</b> concluída${now === 1 ? '' : 's'} nos últimos 7 dias · <b>${prev}</b> nos 7 anteriores.</p>`) : '';
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
