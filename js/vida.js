@@ -865,7 +865,9 @@ function renderToday() {
   </form>` : '';
   const fullN = days().filter((x) => dayComplete(x, s)).length;
   const chips = (() => { const one = todayOne(s, V.date); const hs = habitsOf(s); const w = Array.isArray(d.wins) ? d.wins.length : 0; return `<div class="lf-daychips"><span class="${one.done ? 'on' : ''}">🌱 1% ${one.done ? '✓' : '·'}</span><span class="${(d.water || 0) * s.cup >= s.waterGoal ? 'on' : ''}">💧 ${num(((d.water || 0) * s.cup) / 1000, 1)} L</span>${d.mood ? `<span class="on">${MOODS[d.mood - 1]}</span>` : '<span>🙂 ·</span>'}${hs.length ? `<span class="${hs.every((h) => (d.habits || {})[h.id]) ? 'on' : ''}">✅ ${hs.filter((h) => (d.habits || {})[h.id]).length}/${hs.length}</span>` : ''}${w ? `<span class="on">🏅 ${w}</span>` : ''}${dayComplete(d, s) ? `<span class="on lf-full">🌟 Dia completo · ${fullN}º</span>` : ''}</div>`; })();
+  const guide = !s.guideOff && onePct().doneDays < 3 && V.date === todayKey() ? `<section class="card lf-card lf-guide"><div class="lf-hrow"><h3>👋 Como funciona (30 segundos por dia)</h3><button type="button" class="icon-btn" data-lf="guideoff" aria-label="Fechar">×</button></div><ol><li><b>Faça o seu 1%</b>: uma ação pequena, de 1 a 5 minutos.</li><li><b>Marque água e humor</b>: dois toques.</li><li><b>Anote uma vitória</b> ou uma coisa boa do dia.</li></ol><p class="muted lf-small">A ação sobe de nível sozinha a cada 3 vezes. Em 30 dias você estará 35% melhor que hoje.</p></section>` : '';
   return `${css}${dateNav()}
+  ${guide}
   ${chips}
   ${onboard}
   ${ck}
@@ -2430,6 +2432,7 @@ export function initLife(helpers) {
     }
     if (a === 'pause') { const n = Number(v); await saveSettings({ pause: n ? { from: todayKey(), to: addDays(todayKey(), n - 1) } : null }); return H.toast(n ? `🏖️ Sequência pausada por ${n} dias. Volte descansado.` : 'Bem-vindo de volta! Bora retomar o 1%.'); }
     if (a === 'mintent') { const id = 'mi-' + monthOf(todayKey()); const cur = items().find((x) => x.id === id) || { id, type: 'mintent', date: monthOf(todayKey()) + '-01' }; const txt = prompt('Sua intenção para este mês, em uma frase:', cur.text || ''); if (txt == null) return; await save(Object.assign({}, cur, { text: txt.trim().slice(0, 120) })); return H.toast('🗓️ Intenção do mês definida. Ela fica no topo do Hoje.'); }
+    if (a === 'guideoff') return saveSettings({ guideOff: true });
     if (a === 'tipnext') { V.tipN = (V.tipN || 0) + 1; return rerender(); }
     if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }

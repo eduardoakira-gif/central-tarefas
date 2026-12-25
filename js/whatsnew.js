@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["16.4", "Guia rápido", ["Para quem está começando: um cartão no topo do Hoje explica a rotina de 30 segundos por dia (1%, água e humor, uma vitória). Some sozinho depois dos primeiros dias ou quando você fechar."]],
   ["16.3", "Dia completo", ["1% feito, meta de água, humor marcado e uma vitória ou gratidão = 🌟 Dia completo. O selo aparece no topo do Hoje com a contagem de quantos dias completos você já teve."]],
   ["16.2", "Água no ritmo", ["Cartão de água: uma marquinha mostra onde você deveria estar a essa hora, e um aviso diz quantos copos faltam para entrar no ritmo do dia."]],
   ["16.1", "Intenção do mês", ["Defina em uma frase a sua intenção para o mês (ex.: “dormir melhor”, “gastar com consciência”). Ela fica no topo do Hoje o mês inteiro."]],
