@@ -2423,3 +2423,5 @@ body.lr-open { overflow: hidden; }
 .lf-hello-in { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .lf-hello h2 { margin: 0; font-size: 22px; line-height: 1.3; }
 .lf-hello p { margin: 0; }
+.lf-plan1 { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.lf-plan1 small { font-size: 11px; }

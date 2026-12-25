@@ -618,12 +618,14 @@ function onePctCard(s, d) {
   return `<section class="card lf-card lf-one${one.done ? ' is-done' : ''}" data-card="1pct">
     <div class="lf-one-head"><span class="lf-plant${thirsty ? ' is-thirsty' : ''}" title="Sua planta 1%: ${pl[2]}">${pl[1]}</span><div><h3>Seu 1% de hoje</h3><span class="muted lf-small">${tname} · nível ${lvl + 1} · ${thirsty ? `${pl[3]} ${pl[2]} está com sede 💧` : `${pl[3]} ${pl[2]}${nextPl ? ` vira ${nextPl[2]} em ${nextPl[0] - st.doneDays} dia${nextPl[0] - st.doneDays > 1 ? 's' : ''}` : ''}`}</span></div></div>
     <p class="lf-one-act">${esc(action)}</p>
+    ${d.plan1 && !one.done ? `<p class="lf-small">📍 Você planejou: <b>${esc(d.plan1)}</b></p>` : ''}
     <div class="lf-row">${one.done ? '<span class="lf-in"><b>✓ Feito!</b> Amanhã tem mais um degrau.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="oneundo">Desfazer</button>' : `<button type="button" class="btn btn-primary" data-lf="onedone">Feito ✓</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneswap">Trocar de área</button>`}</div>
     ${one.done ? '' : `<div class="lf-row lf-one-adj"><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="-1" ${lvl === 0 ? 'disabled' : ''}>😅 Mais fácil</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="1">😎 Fácil demais</button><button type="button" class="btn btn-sm btn-ghost" data-lf="onecustom">✏️ Meu próprio 1%</button></div>`}
     <div class="lf-one-prog"><span>${'●'.repeat(inLevel)}${'○'.repeat(REPS - inLevel)}</span><small class="muted">${REPS - inLevel === REPS && (st.count[one.t] || 0) > 0 && !one.done ? 'nível novo!' : `faltam ${REPS - inLevel} para o próximo nível`}</small></div>
     <div class="lf-one-week">${Array.from({ length: 7 }, (_, i) => { const k = addDays(todayKey(), i - 6); const x = day(k); const ok = x.one && x.one.done; return `<span class="${ok ? 'on' : ''}${k === todayKey() ? ' is-today' : ''}"><i>${ok ? '✓' : ''}</i><small>${C.fromDateKey(k).toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small></span>`; }).join('')}</div>
     <div class="lf-one-stats"><div><b>${st.doneDays}</b><small>dias de 1%</small></div><div><b>${st.streakN}🔥</b><small>em sequência${st.freezes ? ` · ${st.freezes} folga${st.freezes > 1 ? 's' : ''} 🧊` : ''}</small></div><div><b>+${pct}%</b><small>melhor que no dia 1</small></div></div>
     ${rw ? `<p class="lf-small">🎁 ${rw.at - st.doneDays > 1 ? 'Faltam' : 'Falta'} <b>${rw.at - st.doneDays}</b> dia${rw.at - st.doneDays > 1 ? 's' : ''} de 1% para o seu prêmio: <b>${esc(rw.txt)}</b></p>` : `<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="jornada">🎁 Defina um prêmio para quando chegar a 7 dias</button>`}
+    ${(one.done || new Date().getHours() >= 17) && V.date === todayKey() ? (() => { const tm = day(addDays(todayKey(), 1)); return tm.plan1 ? `<p class="lf-small">🗓️ Amanhã: ${tm.one && tm.one.t ? TRACKS[tm.one.t][0] + ' · ' : ''}<b>${esc(tm.plan1)}</b> <button type="button" class="btn btn-sm btn-ghost" data-lf="unplan">mudar</button></p>` : `<form class="lf-plan1" data-lf-form="plan1"><span class="lf-label">🗓️ Planeje o 1% de amanhã: quando e onde?</span><div class="lf-row"><select class="input lf-bcat" name="t">${TRACK_KEYS.map((k) => `<option value="${k}"${k === todayOne(s, addDays(todayKey(), 1)).t ? ' selected' : ''}>${TRACKS[k][0]}</option>`).join('')}</select><input class="input" name="plan" placeholder="Ex.: às 7h, logo depois do café" maxlength="80" autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">Ok</button></div><small class="muted">Quem decide quando e onde vai fazer tem muito mais chance de fazer.</small></form>`; })() : ''}
     ${isMon && st.lastWeek ? `<p class="muted lf-small">Semana passada: ${st.lastWeek} de 7 dias de 1%. ${st.lastWeek >= 5 ? 'Semana forte!' : 'Esta semana dá para subir.'}</p>` : ''}
   </section>`;
 }
@@ -2287,6 +2289,7 @@ export function initLife(helpers) {
     if (a === 'onecustom') { const s = settings(); const cur = todayOne(s, V.date); const txt = prompt('Qual é o seu 1% de hoje? (uma ação bem pequena)'); if (!txt || !txt.trim()) return; return patchDay(V.date, { one: { t: cur.t, done: false, custom: txt.trim().slice(0, 80) } }); }
     if (a === 'oneweek') { await saveSettings({ pctFocus: v, pctFocusUntil: addDays(todayKey(), 6) }); return H.toast(`🎯 Semana de ${TRACKS[v][0]}: 7 dias de 1% nessa área.`); }
     if (a === 'winq' || a === 'delwin') { const i = Number(v); return patchDay(V.date, (cur) => { const w = Array.isArray(cur.wins) ? cur.wins.slice() : []; if (a === 'winq') { if (!w.includes(v)) w.push(v); } else w.splice(i, 1); return { wins: w.slice(0, 20) }; }); }
+    if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
     if (a === 'onefocus') { await saveSettings({ pctFocus: v || null, pctFocusUntil: null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }
     if (a === 'letterread') { const l = items().find((x) => x.id === v); if (l) await save(Object.assign({}, l, { read: true })); return; }
@@ -2623,6 +2626,14 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'plan1') {
+      const tk = addDays(todayKey(), 1);
+      const plan = f.plan.value.trim();
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await save(Object.assign({}, day(tk), { one: { t: f.t.value, done: false }, plan1: plan ? plan.slice(0, 80) : 'amanhã' }));
+      rerender();
+      return H.toast('🗓️ 1% de amanhã planejado. De manhã ele estará te esperando.');
     }
     if (kind === 'grat1') {
       const g = f.g.value.trim(); if (!g) return;
