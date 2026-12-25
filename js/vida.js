@@ -1175,6 +1175,7 @@ function renderDiary() {
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
   return `${dateNav()}
   ${writeStats()}
+  ${writeGap()}
   ${intentCheck(d)}
   <section class="card lf-card lf-diary">
     <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
@@ -1455,6 +1456,12 @@ function topWords() {
 function weekDigest() {
   const l = days().filter((x) => x.date > addDays(todayKey(), -7) && (x.win || x.lesson));
   return l.length ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="copyweek">📋 Copiar vitórias e aprendizados da semana</button>' : '';
+}
+function writeGap() {
+  const l = days().filter((x) => x.journal).map((x) => x.date).sort();
+  if (!l.length) return '';
+  const d = Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(l[l.length - 1])) / 864e5);
+  return d > 2 ? `<p class="lf-small">📓 Faz <b>${d} dias</b> sem escrever. Uma linha já vale.</p>` : '';
 }
 function monthTags() {
   const m = monthOf(todayKey());

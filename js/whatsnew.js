@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["32.9", "Lembrete para voltar a escrever", ["Diário: aviso gentil depois de alguns dias sem escrever."]],
   ["32.8", "Copiar a semana", ["Diário: copie as vitórias e aprendizados dos últimos 7 dias."]],
   ["32.7", "Palavras do mês", ["Diário: palavras que mais aparecem no mês; toque para buscar os dias."]],
   ["32.6", "Humor por dia da semana", ["Diário: média do humor em cada dia da semana (a partir de 14 registros)."]],
