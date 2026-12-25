@@ -84,6 +84,7 @@ add('history', () => {
   const i = c.indexOf(Math.max(...c));
   return group('Seu dia de entrega', `<p>Você conclui mais ${i === 0 || i === 6 ? 'no' : 'na'} <b>${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][i]}</b> (${c[i]} de ${l.length}).</p>`);
 });
+const view = (v) => document.querySelector(`section.view[data-view="${v}"]`);
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };

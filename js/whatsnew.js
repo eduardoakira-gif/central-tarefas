@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["23.1", "Novidades recolhidas", ["Novidades e guia: só as 10 versões mais recentes ficam abertas; as antigas ficam em “Versões anteriores”."]],
   ["23.0", "Calculadora dentro da tela", ["Growth: os campos da calculadora A/B não passam mais da largura do celular."]],
   ["22.9", "Seu dia de entrega", ["Histórico: em qual dia da semana você mais conclui (a partir de 10 tarefas)."]],
   ["22.8", "Entregas por mês", ["Histórico: total de tarefas concluídas em cada mês."]],
@@ -298,7 +299,7 @@ export function renderGuide() {
   return `<section class="card guide-card"><h2>Rotina recomendada</h2>
       <ol class="guide-list">${ROUTINE.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ol></section>
     <section class="card guide-card"><h2>Novidades</h2>
-      <div class="changelog">${CHANGELOG.map(([v, t, items]) => `<div class="cl-item"><span class="cl-v">v${v}</span><div><strong>${esc(t)}</strong>${items.map((i) => `<p>${esc(i)}</p>`).join('')}</div></div>`).join('')}</div></section>`;
+      <div class="changelog">${CHANGELOG.map(([v, t, items], n) => `${n === 10 ? `<details class="x-fold"><summary>Versões anteriores (${CHANGELOG.length - 10})</summary>` : ''}<div class="cl-item"><span class="cl-v">v${v}</span><div><strong>${esc(t)}</strong>${items.map((i) => `<p>${esc(i)}</p>`).join('')}</div></div>`).join('')}${CHANGELOG.length > 10 ? '</details>' : ''}</div></section>`;
 }
 
 /** Mostra as novidades uma vez depois da atualização. */
