@@ -99,6 +99,7 @@ function index(v) {
   hs.forEach((h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = h.firstChild && h.firstChild.textContent.trim() || h.textContent.trim(); b.addEventListener('click', () => { h.style.scrollMarginTop = '70px'; h.scrollIntoView({ behavior: 'smooth' }); }); nav.append(b); });
 }
 add('brand', () => { index('brand'); return ''; });
+add('settings', () => { index('settings'); return ''; });
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };

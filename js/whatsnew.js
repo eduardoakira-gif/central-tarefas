@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["23.3", "Índice nas Configurações", ["Configurações: atalhos no topo para cada grupo de ajustes."]],
   ["23.2", "Índice na Marca pessoal", ["Marca pessoal: atalhos no topo levam direto a cada parte."]],
   ["23.1", "Novidades recolhidas", ["Novidades e guia: só as 10 versões mais recentes ficam abertas; as antigas ficam em “Versões anteriores”."]],
   ["23.0", "Calculadora dentro da tela", ["Growth: os campos da calculadora A/B não passam mais da largura do celular."]],
