@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["23.0", "Calculadora dentro da tela", ["Growth: os campos da calculadora A/B não passam mais da largura do celular."]],
   ["22.9", "Seu dia de entrega", ["Histórico: em qual dia da semana você mais conclui (a partir de 10 tarefas)."]],
   ["22.8", "Entregas por mês", ["Histórico: total de tarefas concluídas em cada mês."]],
   ["22.7", "Idade das tarefas", ["Relatório: há quantos dias, em média, as tarefas abertas esperam e qual é a mais antiga."]],
