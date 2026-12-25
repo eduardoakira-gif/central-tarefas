@@ -483,8 +483,21 @@ function onePct() {
   const count = {}; ds.forEach((d) => (count[d.one.t] = (count[d.one.t] || 0) + 1));
   const adj = s.pctAdj || {};
   TRACK_KEYS.forEach((k) => { lv[k] = Math.max(0, Math.min(TRACKS[k][1].length - 1, Math.floor((count[k] || 0) / REPS) + (adj[k] || 0))); });
-  let streakN = 0; { let k = todayKey(); const set = new Set(ds.map((d) => d.date)); if (!set.has(k)) k = addDays(k, -1); while (set.has(k)) { streakN++; k = addDays(k, -1); } }
-  return { lv, count, doneDays, streakN, mult: Math.pow(1.01, doneDays), first: ds[0] };
+  let streakN = 0, freezes = 0;
+  {
+    const set = new Set(ds.map((d) => d.date));
+    let k = todayKey();
+    if (!set.has(k)) k = addDays(k, -1);
+    let lastMiss = -99, i = 0;
+    while (i < 3650) {
+      if (set.has(k)) { streakN++; }
+      else if (i - lastMiss >= 7 && set.has(addDays(k, -1)) && streakN > 0) { freezes++; lastMiss = i; } // 1 folga por semana
+      else break;
+      k = addDays(k, -1); i++;
+    }
+  }
+  const lastWeek = (() => { const mon = addDays(mondayOf(todayKey()), -7); const set = new Set(ds.map((d) => d.date)); return Array.from({ length: 7 }, (_, j) => addDays(mon, j)).filter((k) => set.has(k)).length; })();
+  return { lv, count, doneDays, streakN, freezes, lastWeek, mult: Math.pow(1.01, doneDays), first: ds[0] };
 }
 function todayOne(s, date) {
   const d = day(date);
@@ -514,6 +527,9 @@ function vsMeCard(s) {
   </section>`;
 }
 
+const PLANT = [[0, '🌰', 'semente'], [1, '🌱', 'broto'], [3, '🌿', 'mudinha'], [7, '🪴', 'planta'], [21, '🌳', 'árvore'], [66, '🌳✨', 'árvore forte'], [180, '🏞️', 'floresta']];
+const plantOf = (n) => PLANT.filter(([k]) => n >= k).pop();
+const rewardsOf = (s) => (Array.isArray(s.rewards) ? s.rewards : []).filter((r) => r && r.at > 0 && r.txt).sort((a, b) => a.at - b.at);
 function onePctCard(s, d) {
   const st = onePct();
   const one = todayOne(s, V.date);
@@ -522,13 +538,20 @@ function onePctCard(s, d) {
   const action = one.custom || steps[Math.min(lvl, steps.length - 1)];
   const inLevel = (st.count[one.t] || 0) % REPS;
   const pct = Math.round((st.mult - 1) * 100);
+  const pl = plantOf(st.doneDays);
+  const nextPl = PLANT.find(([k]) => k > st.doneDays);
+  const thirsty = !one.done && V.date === todayKey() && new Date().getHours() >= 18;
+  const rw = rewardsOf(s).find((r) => r.at > st.doneDays);
+  const isMon = [1, 2].includes(new Date().getDay());
   return `<section class="card lf-card lf-one${one.done ? ' is-done' : ''}" data-card="1pct">
-    <div class="lf-hrow"><h3>🌱 Seu 1% de hoje</h3><span class="muted lf-small">${tname} · nível ${lvl + 1}</span></div>
+    <div class="lf-one-head"><span class="lf-plant${thirsty ? ' is-thirsty' : ''}" title="Sua planta 1%: ${pl[2]}">${pl[1]}</span><div><h3>Seu 1% de hoje</h3><span class="muted lf-small">${tname} · nível ${lvl + 1} · ${thirsty ? 'sua planta está com sede 💧' : `sua ${pl[2]}${nextPl ? ` vira ${nextPl[2]} em ${nextPl[0] - st.doneDays} dia${nextPl[0] - st.doneDays > 1 ? 's' : ''}` : ''}`}</span></div></div>
     <p class="lf-one-act">${esc(action)}</p>
     <div class="lf-row">${one.done ? '<span class="lf-in"><b>✓ Feito!</b> Amanhã tem mais um degrau.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="oneundo">Desfazer</button>' : `<button type="button" class="btn btn-primary" data-lf="onedone">Feito ✓</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneswap">Trocar de área</button>`}</div>
     ${one.done ? '' : `<div class="lf-row lf-one-adj"><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="-1" ${lvl === 0 ? 'disabled' : ''}>😅 Mais fácil</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="1">😎 Fácil demais</button><button type="button" class="btn btn-sm btn-ghost" data-lf="onecustom">✏️ Meu próprio 1%</button></div>`}
     <div class="lf-one-prog"><span>${'●'.repeat(inLevel)}${'○'.repeat(REPS - inLevel)}</span><small class="muted">${REPS - inLevel === REPS && (st.count[one.t] || 0) > 0 && !one.done ? 'nível novo!' : `faltam ${REPS - inLevel} para o próximo nível`}</small></div>
-    <div class="lf-one-stats"><div><b>${st.doneDays}</b><small>dias de 1%</small></div><div><b>${st.streakN}🔥</b><small>em sequência</small></div><div><b>+${pct}%</b><small>melhor que no dia 1</small></div></div>
+    <div class="lf-one-stats"><div><b>${st.doneDays}</b><small>dias de 1%</small></div><div><b>${st.streakN}🔥</b><small>em sequência${st.freezes ? ` · ${st.freezes} folga${st.freezes > 1 ? 's' : ''} 🧊` : ''}</small></div><div><b>+${pct}%</b><small>melhor que no dia 1</small></div></div>
+    ${rw ? `<p class="lf-small">🎁 ${rw.at - st.doneDays > 1 ? 'Faltam' : 'Falta'} <b>${rw.at - st.doneDays}</b> dia${rw.at - st.doneDays > 1 ? 's' : ''} de 1% para o seu prêmio: <b>${esc(rw.txt)}</b></p>` : `<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="jornada">🎁 Defina um prêmio para quando chegar a 7 dias</button>`}
+    ${isMon && st.lastWeek ? `<p class="muted lf-small">Semana passada: ${st.lastWeek} de 7 dias de 1%. ${st.lastWeek >= 5 ? 'Semana forte!' : 'Esta semana dá para subir.'}</p>` : ''}
   </section>`;
 }
 function renderJourney() {
@@ -548,6 +571,11 @@ function renderJourney() {
     <div class="lf-chart-foot"><span>dia 1</span><span>${next ? `próximo marco: ${next[1]} (faltam ${next[0] - st.doneDays})` : 'lenda 🏆'}</span><b>+${Math.round((st.mult - 1) * 100)}%</b></div>
     <div class="lf-tracks">${TRACK_KEYS.map((k) => { const [n2, steps] = TRACKS[k]; const l = st.lv[k]; return `<div class="lf-track${s.pctFocus === k ? ' is-focus' : ''}"><div class="lf-hrow"><b>${n2}</b><small class="muted">nível ${l + 1}/${steps.length}</small></div>${bar((l + ((st.count[k] || 0) % REPS) / REPS) / steps.length, 'is-green')}<small>${(st.count[k] || 0) >= REPS ? `Começou com “${esc(steps[0])}” → hoje: <b>${esc(steps[l])}</b>` : `Agora: <b>${esc(steps[l])}</b>`}</small><button type="button" class="btn btn-sm ${s.pctFocus === k ? 'btn-primary' : 'btn-ghost'}" data-lf="onefocus" data-v="${k}">${s.pctFocus === k ? 'Foco atual ✓' : 'Focar nesta área'}</button></div>`; }).join('')}</div>
     ${s.pctFocus ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="onefocus" data-v="">Voltar a alternar as áreas todo dia</button>' : ''}
+    <div class="lf-rewards"><h3>🎁 Seus prêmios</h3><p class="muted lf-small">Recompense o progresso: escolha algo que você gosta para cada marco de dias de 1%. Hábito que dá prazer, repete.</p>
+      ${rewardsOf(s).map((r) => `<div class="lf-bigrow"><span>${st.doneDays >= r.at ? '✅' : '🎁'} ${r.at} dias: <b>${esc(r.txt)}</b>${st.doneDays >= r.at ? '<small class="lf-in">conquistado!</small>' : `<small class="muted">faltam ${r.at - st.doneDays}</small>`}</span><button type="button" class="icon-btn" data-lf="delreward" data-v="${r.at}" aria-label="Remover prêmio">×</button></div>`).join('')}
+      <form class="lf-row" data-lf-form="reward"><select class="input lf-bcat" name="at">${[7, 14, 30, 60, 100, 365].map((n) => `<option value="${n}">${n} dias</option>`).join('')}</select><input class="input" name="txt" placeholder="Ex.: um açaí, um jogo novo, um dia de folga" maxlength="60" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm btn-primary" type="submit">+</button></form>
+    </div>
+    <div class="lf-plants">${PLANT.map(([k, e, n]) => `<span class="${st.doneDays >= k ? 'on' : ''}"><b>${e}</b><small>${n}<br>${k} dia${k === 1 ? '' : 's'}</small></span>`).join('')}</div>
   </section>`;
 }
 
@@ -2163,12 +2191,17 @@ export function initLife(helpers) {
       await patchDay(V.date, { one: { t: cur.t, done: true, lv: lvl, custom: cur.custom || null } });
       const after = onePct();
       const [tn, steps] = TRACKS[cur.t];
-      if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
+      const gotR = rewardsOf(s).find((r) => r.at === after.doneDays);
+      const gotP = PLANT.find(([k]) => k === after.doneDays && k > 0);
+      if (gotR) H.toast(`🎁 ${after.doneDays} dias de 1%! Você ganhou: ${gotR.txt}. Aproveite, você mereceu.`);
+      else if (gotP) H.toast(`${gotP[1]} Sua planta virou ${gotP[2]}! ${after.doneDays} dias de 1%.`);
+      else if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
       else H.toast(`🌱 +1%! ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%: você está ${Math.round((after.mult - 1) * 100)}% melhor que no começo.`);
       return;
     }
     if (a === 'oneadj') { const s = settings(); const cur = todayOne(s, V.date); const adj = Object.assign({}, s.pctAdj || {}); adj[cur.t] = (adj[cur.t] || 0) + Number(v); await saveSettings({ pctAdj: adj }); return H.toast(Number(v) < 0 ? 'Desceu um degrau. Pequeno e feito vale mais que grande e adiado.' : 'Subiu um degrau. Bora!'); }
     if (a === 'onecustom') { const s = settings(); const cur = todayOne(s, V.date); const txt = prompt('Qual é o seu 1% de hoje? (uma ação bem pequena)'); if (!txt || !txt.trim()) return; return patchDay(V.date, { one: { t: cur.t, done: false, custom: txt.trim().slice(0, 80) } }); }
+    if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
     if (a === 'onefocus') { await saveSettings({ pctFocus: v || null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }
     if (a === 'letterread') { const l = items().find((x) => x.id === v); if (l) await save(Object.assign({}, l, { read: true })); return; }
     if (a === 'big3') { const mon = mondayOf(V.date); const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon }; const b3 = (w.big3 || [{}, {}, {}]).concat([{}, {}, {}]).slice(0, 3).map((x) => Object.assign({}, x)); const i = Number(v); if (!b3[i].t) return H.toast('Escreva o item primeiro.'); b3[i].done = !b3[i].done; await save(Object.assign({}, w, { big3: b3 })); if (b3.every((x) => x.t && x.done)) H.toast('⭐ Os 3 grandes da semana feitos!'); return; }
@@ -2504,6 +2537,13 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'reward') {
+      const txt = f.txt.value.trim(); if (!txt) return;
+      const s = settings(); const at = Number(f.at.value) || 7;
+      await saveSettings({ rewards: rewardsOf(s).filter((r) => r.at !== at).concat({ at, txt: txt.slice(0, 60) }) });
+      f.reset(); if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
     }
     if (kind === 'letter') {
       const text = f.text.value.trim(); if (!text) return;
