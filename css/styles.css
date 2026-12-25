@@ -2397,3 +2397,16 @@ body.lr-open { overflow: hidden; }
 .lf-wins span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 99px; background: var(--amber-soft); font-size: 13px; }
 .lf-wins button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; }
 [data-card="diario1"] small { display: block; font-size: 12px; }
+/* v13.8 */
+.lf-one-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.lf-one-week span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lf-one-week i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border-strong); display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px; color: #fff; background: var(--surface); }
+.lf-one-week span.on i { background: var(--green); border-color: var(--green); }
+.lf-one-week span.is-today i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+.lf-one-week small { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+.lf-ritual label { display: flex; flex-direction: column; gap: 4px; }
+.lf-rate { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.lf-rate label { position: relative; }
+.lf-rate input { position: absolute; opacity: 0; }
+.lf-rate span { display: grid; place-items: center; height: 36px; border-radius: 8px; border: 1px solid var(--border); font-weight: 700; cursor: pointer; }
+.lf-rate input:checked + span { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }

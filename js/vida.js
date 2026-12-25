@@ -527,9 +527,25 @@ function vsMeCard(s) {
   </section>`;
 }
 
-const PLANT = [[0, '🌰', 'semente'], [1, '🌱', 'broto'], [3, '🌿', 'mudinha'], [7, '🪴', 'planta'], [21, '🌳', 'árvore'], [66, '🌳✨', 'árvore forte'], [180, '🏞️', 'floresta']];
+const PLANT = [[0, '🌰', 'semente', 'sua'], [1, '🌱', 'broto', 'seu'], [3, '🌿', 'mudinha', 'sua'], [7, '🪴', 'planta', 'sua'], [21, '🌳', 'árvore', 'sua'], [66, '🌳✨', 'árvore forte', 'sua'], [180, '🏞️', 'floresta', 'sua']];
 const plantOf = (n) => PLANT.filter(([k]) => n >= k).pop();
 const rewardsOf = (s) => (Array.isArray(s.rewards) ? s.rewards : []).filter((r) => r && r.at > 0 && r.txt).sort((a, b) => a.at - b.at);
+function ritualCard() {
+  const wd = new Date().getDay();
+  if (![0, 1, 6].includes(wd) || V.date !== todayKey()) return '';
+  const mon = wd === 1 ? addDays(mondayOf(todayKey()), -7) : mondayOf(todayKey());
+  const w = items().find((x) => x.id === 'w-' + mon) || {};
+  if (w.ritualDone) return `<section class="card lf-card" data-card="ritual"><h3>☕ Ritual da semana feito ✓</h3><p class="muted lf-small">Nota ${w.rate || '—'}/10${w.worked ? ` · funcionou: ${esc(w.worked)}` : ''}${w.next1 ? ` · próxima semana: ${esc(w.next1)}` : ''}</p></section>`;
+  return `<form class="card lf-card lf-ritual" data-card="ritual" data-lf-form="ritual" data-mon="${mon}">
+    <h3>☕ Ritual da semana (2 minutos)</h3>
+    <span class="lf-label">1. Que nota você dá para esta semana?</span>
+    <div class="lf-rate">${Array.from({ length: 10 }, (_, i) => `<label><input type="radio" name="rate" value="${i + 1}"${w.rate === i + 1 ? ' checked' : ''}><span>${i + 1}</span></label>`).join('')}</div>
+    <label><span class="lf-label">2. Uma coisa que funcionou</span><input class="input" name="worked" value="${esc(w.worked || '')}" maxlength="100" autocapitalize="sentences"></label>
+    <label><span class="lf-label">3. Seu 1% para a próxima semana</span><input class="input" name="next1" value="${esc(w.next1 || '')}" placeholder="Ex.: dormir antes da meia-noite" maxlength="100" autocapitalize="sentences"></label>
+    <button class="btn btn-primary" type="submit">Fechar a semana</button>
+  </form>`;
+}
+
 function winsCard(d) {
   const wins = Array.isArray(d.wins) ? d.wins : [];
   const mon = mondayOf(todayKey());
@@ -555,11 +571,12 @@ function onePctCard(s, d) {
   const rw = rewardsOf(s).find((r) => r.at > st.doneDays);
   const isMon = [1, 2].includes(new Date().getDay());
   return `<section class="card lf-card lf-one${one.done ? ' is-done' : ''}" data-card="1pct">
-    <div class="lf-one-head"><span class="lf-plant${thirsty ? ' is-thirsty' : ''}" title="Sua planta 1%: ${pl[2]}">${pl[1]}</span><div><h3>Seu 1% de hoje</h3><span class="muted lf-small">${tname} · nível ${lvl + 1} · ${thirsty ? 'sua planta está com sede 💧' : `sua ${pl[2]}${nextPl ? ` vira ${nextPl[2]} em ${nextPl[0] - st.doneDays} dia${nextPl[0] - st.doneDays > 1 ? 's' : ''}` : ''}`}</span></div></div>
+    <div class="lf-one-head"><span class="lf-plant${thirsty ? ' is-thirsty' : ''}" title="Sua planta 1%: ${pl[2]}">${pl[1]}</span><div><h3>Seu 1% de hoje</h3><span class="muted lf-small">${tname} · nível ${lvl + 1} · ${thirsty ? `${pl[3]} ${pl[2]} está com sede 💧` : `${pl[3]} ${pl[2]}${nextPl ? ` vira ${nextPl[2]} em ${nextPl[0] - st.doneDays} dia${nextPl[0] - st.doneDays > 1 ? 's' : ''}` : ''}`}</span></div></div>
     <p class="lf-one-act">${esc(action)}</p>
     <div class="lf-row">${one.done ? '<span class="lf-in"><b>✓ Feito!</b> Amanhã tem mais um degrau.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="oneundo">Desfazer</button>' : `<button type="button" class="btn btn-primary" data-lf="onedone">Feito ✓</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneswap">Trocar de área</button>`}</div>
     ${one.done ? '' : `<div class="lf-row lf-one-adj"><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="-1" ${lvl === 0 ? 'disabled' : ''}>😅 Mais fácil</button><button type="button" class="btn btn-sm btn-ghost" data-lf="oneadj" data-v="1">😎 Fácil demais</button><button type="button" class="btn btn-sm btn-ghost" data-lf="onecustom">✏️ Meu próprio 1%</button></div>`}
     <div class="lf-one-prog"><span>${'●'.repeat(inLevel)}${'○'.repeat(REPS - inLevel)}</span><small class="muted">${REPS - inLevel === REPS && (st.count[one.t] || 0) > 0 && !one.done ? 'nível novo!' : `faltam ${REPS - inLevel} para o próximo nível`}</small></div>
+    <div class="lf-one-week">${Array.from({ length: 7 }, (_, i) => { const k = addDays(todayKey(), i - 6); const x = day(k); const ok = x.one && x.one.done; return `<span class="${ok ? 'on' : ''}${k === todayKey() ? ' is-today' : ''}"><i>${ok ? '✓' : ''}</i><small>${C.fromDateKey(k).toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small></span>`; }).join('')}</div>
     <div class="lf-one-stats"><div><b>${st.doneDays}</b><small>dias de 1%</small></div><div><b>${st.streakN}🔥</b><small>em sequência${st.freezes ? ` · ${st.freezes} folga${st.freezes > 1 ? 's' : ''} 🧊` : ''}</small></div><div><b>+${pct}%</b><small>melhor que no dia 1</small></div></div>
     ${rw ? `<p class="lf-small">🎁 ${rw.at - st.doneDays > 1 ? 'Faltam' : 'Falta'} <b>${rw.at - st.doneDays}</b> dia${rw.at - st.doneDays > 1 ? 's' : ''} de 1% para o seu prêmio: <b>${esc(rw.txt)}</b></p>` : `<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="jornada">🎁 Defina um prêmio para quando chegar a 7 dias</button>`}
     ${isMon && st.lastWeek ? `<p class="muted lf-small">Semana passada: ${st.lastWeek} de 7 dias de 1%. ${st.lastWeek >= 5 ? 'Semana forte!' : 'Esta semana dá para subir.'}</p>` : ''}
@@ -669,7 +686,7 @@ function renderToday() {
   const ck = `<div class="lf-ckrow">${!isToday || hr < 15 ? `<button type="button" class="btn${d.ckMorning ? '' : ' btn-primary'}" data-lf="checkin" data-v="manha">☀️ Check-in da manhã${d.ckMorning ? ' ✓' : ''}</button>` : ''}${!isToday || hr >= 15 ? `<button type="button" class="btn${d.ckNight ? '' : ' btn-primary'}" data-lf="checkin" data-v="noite">🌙 Check-in da noite${d.ckNight ? ' ✓' : ''}</button>` : ''}</div>`;
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
   const simpleMode = s.simple !== false;
-  const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos', 'vsme', 'wins'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
+  const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos', 'vsme', 'wins', 'ritual'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
   const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}${simpleMode ? '[data-view="life"] .lf-minigoals,[data-view="life"] .lf-big3mini,[data-view="life"] .lf-customize,[data-view="life"] .lf-insight:not(.lf-ppl),[data-view="life"] .lf-score{display:none!important}' : ''}</style>` : '';
   const hasSettings = items().some((x) => x.type === 'settings');
   const onboard = !hasSettings ? `<form class="card lf-card lf-onboard" data-lf-form="onboard">
@@ -692,7 +709,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
-  ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
+  ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${(() => { const pw = items().find((x) => x.id === 'w-' + addDays(mondayOf(todayKey()), -7)) || {}; return pw.next1 && new Date().getDay() !== 0 ? `<small class="muted">1% da semana: <b>${esc(pw.next1)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const l = items().find((x) => x.type === 'letter' && !x.read && x.openAt <= todayKey()); return l ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="proposito">💌 <b>Chegou uma carta do seu passado</b>, escrita em ${C.fromDateKey(l.writtenAt).toLocaleDateString('pt-BR')}. Toque para ler.</button>` : ''; })()}
   ${V.date === todayKey() ? upcoming(s) : ''}
   <div class="lf-score card">
@@ -709,6 +726,7 @@ function renderToday() {
       <h3>✅ Hábitos</h3>
       <div class="lf-habits">${habitsOf(s).map((h) => `<button type="button" class="lf-habit${V.date === todayKey() && habitStats(h).risk ? ' is-risk' : ''}" data-lf="habit" data-v="${esc(h.id)}" aria-pressed="${!!(d.habits || {})[h.id]}" title="${V.date === todayKey() && habitStats(h).risk ? 'Ontem passou: não falhe duas vezes' : ''}"><span>${esc(h.emoji || '✅')}</span>${esc(h.name)}${V.date === todayKey() && habitStats(h).risk ? ' ⚠️' : ''}</button>`).join('')}</div>
     </section>` : ''}
+    ${ritualCard()}
     ${winsCard(d)}
     ${simpleMode ? `<section class="card lf-card" data-card="diario1"><h3>✍️ Em uma frase, como foi hoje?</h3><input class="input" id="lfOneLine" data-lf-field="journal" value="${esc(d.journal || '')}" placeholder="Escreva uma frase. Só isso já conta." autocorrect="on" spellcheck="true" autocapitalize="sentences">${(() => { const back = [[7, 'Há 1 semana'], [30, 'Há 1 mês'], [365, 'Há 1 ano']].map(([n, l]) => [l, day(addDays(V.date, -n))]).find(([, x]) => x.journal); return back ? `<small class="muted">🕰️ ${back[0]}: “${esc(back[1].journal.slice(0, 120))}${back[1].journal.length > 120 ? '…' : ''}”</small>` : ''; })()}</section>` : ''}
     ${V.date === todayKey() ? energyCard(s) : ''}
@@ -2556,6 +2574,16 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'ritual') {
+      const mon = f.dataset.mon;
+      const w = items().find((x) => x.id === 'w-' + mon) || { id: 'w-' + mon, type: 'week', date: mon };
+      const rate = Number((f.querySelector('[name=rate]:checked') || {}).value) || null;
+      if (!rate) return H.toast('Dê uma nota de 1 a 10 para a semana.');
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await save(Object.assign({}, w, { rate, worked: f.worked.value.trim().slice(0, 100), next1: f.next1.value.trim().slice(0, 100), ritualDone: true }));
+      rerender();
+      return H.toast(rate >= 8 ? '☕ Semana fechada. Que semana!' : '☕ Semana fechada. A próxima começa 1% melhor.');
     }
     if (kind === 'win') {
       const w = f.w.value.trim(); if (!w) return;
