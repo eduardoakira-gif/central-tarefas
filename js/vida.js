@@ -2490,10 +2490,10 @@ function nowVsGoal() {
     ${booksRow(s)}
     ${readingNow()}
     ${hitRow(s)}
+    <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h${sl != null && prevSl != null && Math.abs(sl - prevSl) >= 0.25 ? ` <span class="${sl > prevSl ? 'lf-in' : 'lf-out'}">${sl > prevSl ? '▲' : '▼'}</span>` : ''}.</p>
     <h4 class="lf-sec">Dinheiro e constância</h4>
     ${savedRow(s)}
     ${oneRow()}
-    <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h${sl != null && prevSl != null && Math.abs(sl - prevSl) >= 0.25 ? ` <span class="${sl > prevSl ? 'lf-in' : 'lf-out'}">${sl > prevSl ? '▲' : '▼'}</span>` : ''}.</p>
   </section>`;
 }
 

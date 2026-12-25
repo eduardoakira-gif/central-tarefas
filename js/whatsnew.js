@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["29.9", "Sono junto dos hábitos", ["Metas: o sono aparece na parte de hábitos."]],
   ["29.8", "Atalhos dentro do cartão", ["Metas: botões levam direto ao peso ou aos hábitos."]],
   ["29.7", "Verde quando bate a meta", ["Metas: o campo de hoje fica verde quando a meta do dia é cumprida."]],
   ["29.6", "O que falta hoje", ["Metas: o topo do cartão lista o que ainda falta registrar ou cumprir hoje."]],
