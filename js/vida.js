@@ -2824,12 +2824,14 @@ export function initLife(helpers) {
     if (kind === 'quick') {
       const r = parseQuick(f.q.value);
       if (!r) return H.toast('Não achei o valor. Ex.: “uber 23,50”.');
+      const had = new Set(txs().map((t) => t.id));
       await addTx({ date: r.date, amount: Math.round(r.amount * 100) / 100, kind: r.kind, cat: r.cat, desc: r.desc, pay: r.pay }, r.inst);
+      const made = txs().filter((t) => !had.has(t.id)).map((t) => t.id);
       V.month = monthOf(r.date);
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
       rerender();
-      H.toast(r.inst > 1 ? `💳 ${brl(r.amount)} em ${r.inst}x de ${brl(r.amount / r.inst)} (${r.cat}).` : `${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.date !== todayKey() ? ` (${C.fromDateKey(r.date).toLocaleDateString('pt-BR')})` : ''}.`);
+      H.toast(r.inst > 1 ? `💳 ${brl(r.amount)} em ${r.inst}x de ${brl(r.amount / r.inst)} (${r.cat}).` : `${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.date !== todayKey() ? ` (${C.fromDateKey(r.date).toLocaleDateString('pt-BR')})` : ''}.`, { label: 'Desfazer', fn: async () => { for (const id of made) await removeItem(id); rerender(); } });
       return;
     }
     if (kind === 'edittx') {
