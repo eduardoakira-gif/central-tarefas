@@ -2101,6 +2101,12 @@ function upcoming(s) {
   return `<section class="card lf-card lf-upcoming" data-card="agenda"><h3>📅 Próximos 7 dias</h3>${ev.slice(0, 8).map(([k, txt]) => `<div class="lf-upc"><span class="lf-upc-d">${esc(fmt(k))}</span><span>${esc(txt)}</span></div>`).join('')}</section>`;
 }
 
+function contactsMonth() {
+  const m = todayKey().slice(0, 7);
+  const n = people().filter((p) => (p.log || []).some((l) => l.date.startsWith(m))).length;
+  return n ? `<p class="muted lf-small">💬 Você falou com <b>${n}</b> pessoa${n > 1 ? 's' : ''} da lista neste mês.</p>` : '';
+}
+
 function renderPeople() {
   const list = people().sort((a, b) => personDue(b) - personDue(a));
   const bdays = list.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 30).sort((a, b) => a.b.in - b.b.in);
@@ -2108,6 +2114,7 @@ function renderPeople() {
   return `<p class="muted">As pessoas que importam merecem lembrete também. Defina de quanto em quanto tempo quer falar com cada uma e a Central avisa quando passar do ponto.</p>
   ${bdays.length ? `<section class="card lf-card lf-bday"><h3>🎂 Aniversários nos próximos 30 dias</h3>${bdays.map(({ p, b }) => `<div class="lf-bigrow"><span>${esc(p.name)}<small class="muted">${b.in === 0 ? '<b class="lf-in">é hoje!</b>' : b.in === 1 ? 'amanhã' : `em ${b.in} dias`} · ${C.fromDateKey(b.key).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}</small></span>${b.in <= 1 ? `<button type="button" class="btn btn-sm btn-primary" data-lf="talk" data-v="${esc(p.id)}">Dei parabéns</button>` : ''}</div>`).join('')}</section>` : ''}
   ${late.length ? `<div class="card lf-insight">💬 ${late.length === 1 ? `Faz tempo que você não fala com <b>${esc(late[0].name)}</b>.` : `${late.length} pessoas estão esperando notícias suas: <b>${late.slice(0, 3).map((p) => esc(p.name)).join(', ')}</b>${late.length > 3 ? '…' : ''}.`}</div>` : ''}
+  ${contactsMonth()}
   ${list.length > 4 ? '<input class="input" type="search" data-lf-pplq placeholder="Buscar pessoa" aria-label="Buscar pessoa">' : ''}
   ${list.length ? `<div class="lf-people">${list.map((p) => {
     const ds = daysSince(p.last); const due = personDue(p);
