@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["16.6", "Pergunta da semana", ["Jornada 1%: toda semana uma pergunta curta de reflexão (ex.: “o que ficou mais fácil do que era antes?”). Responder em uma frase ajuda a perceber a evolução."]],
   ["16.5", "Desfazer em um toque", ["Marcou o 1% ou um copo d’água sem querer na tela inicial? O aviso agora tem o botão Desfazer."]],
   ["16.4", "Guia rápido", ["Para quem está começando: um cartão no topo do Hoje explica a rotina de 30 segundos por dia (1%, água e humor, uma vitória). Some sozinho depois dos primeiros dias ou quando você fechar."]],
   ["16.3", "Dia completo", ["1% feito, meta de água, humor marcado e uma vitória ou gratidão = 🌟 Dia completo. O selo aparece no topo do Hoje com a contagem de quantos dias completos você já teve."]],

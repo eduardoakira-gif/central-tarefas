@@ -704,6 +704,14 @@ function sinceStart() {
   return `<div class="lf-since"><span class="lf-label">🏁 Desde o começo (${C.fromDateKey(all[0].date).toLocaleDateString('pt-BR')} → hoje, ${spanDays} dias)</span>${m.map(([n, a, b, fmt]) => `<div class="lf-vs"><span>${n}</span><small class="muted">${fmt(a)}</small><span>→</span><b class="${b > a ? (n.includes('Peso') ? '' : 'lf-in') : ''}">${fmt(b)}</b></div>`).join('')}</div>`;
 }
 
+const REFLECT = ['O que ficou mais fácil nesta semana do que era antes?', 'Qual pequena mudança teve o maior efeito em você?', 'O que te atrapalhou e como deixar isso mais difícil de acontecer?', 'Em que momento do dia o seu 1% funciona melhor?', 'Do que você se orgulha nesta semana?', 'O que você faria se não tivesse medo de falhar?', 'Que hábito o você de daqui a um ano vai agradecer?', 'Qual foi a desculpa que mais apareceu e o que tem por trás dela?'];
+function reflectCard() {
+  const mon = mondayOf(todayKey());
+  const q = REFLECT[Math.floor(C.fromDateKey(mon) / 86400000 / 7) % REFLECT.length];
+  const w = items().find((x) => x.id === 'w-' + mon) || {};
+  return `<div class="lf-reflect"><span class="lf-label">🤔 Pergunta da semana</span><b>${esc(q)}</b><textarea class="input" id="lfReflect" data-lf-week="reflect" rows="2" placeholder="Responda em uma ou duas frases" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(w.reflect || '')}</textarea></div>`;
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -746,6 +754,7 @@ function renderJourney() {
     <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${oneCalendar()}
+    ${reflectCard()}
     ${sinceStart()}
     ${winsWall()}
     <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="shareone">📤 Compartilhar minha evolução</button><button type="button" class="btn btn-sm btn-ghost" data-lf="sharepartner">🤝 Resumo para um parceiro</button></div>
