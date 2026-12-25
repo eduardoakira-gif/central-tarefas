@@ -1251,7 +1251,7 @@ function renderFin() {
     <button class="btn btn-primary" type="submit">Adicionar</button>
   </form>
   ${renderCard()}
-  ${cats.length ? `<section class="card lf-card"><h3>Para onde foi o dinheiro</h3>${cats.map(([c, v]) => `<div class="lf-catrow"><span>${esc(c)}</span><div class="lf-bar is-red"><i style="width:${Math.round((v / max) * 100)}%"></i></div><b>${brl(v)}</b><small class="muted">${out ? Math.round((v / out) * 100) : 0}%</small></div>`).join('')}</section>` : ''}
+  ${cats.length ? `<section class="card lf-card"><h3>Para onde foi o dinheiro</h3>${cats.map(([c, v]) => `<div class="lf-catrow lf-catpick" role="button" tabindex="0" data-lf="pickcat" data-v="${esc(c)}"><span>${esc(c)}</span><div class="lf-bar is-red"><i style="width:${Math.round((v / max) * 100)}%"></i></div><b>${brl(v)}</b><small class="muted">${out ? Math.round((v / out) * 100) : 0}%</small></div>`).join('')}</section>` : ''}
   ${catMoves(ym, byCat)}
   ${(() => {
     const months = Array.from({ length: 6 }, (_, i) => addMonths(ym, i - 5));
@@ -3150,6 +3150,7 @@ export function initLife(helpers) {
     if (a === 'qwater') { await patchDay(todayKey(), (cur) => ({ water: Math.max(0, (cur.water || 0) + Number(v)) })); return rerender(); }
     if (a === 'jump') { const t = V.el.querySelector('#' + v); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (a === 'copyfin') { const l = txs().filter((t) => monthOf(t.date) === V.month); const i = total(l.filter((t) => t.kind === 'in')), o = total(outs(l)); return shareText(`${monthLabel(V.month)}: entradas ${brl(i)}, saídas ${brl(o)}, saldo ${brl(i - o)}`, H.toast, 'Resumo do mês'); }
+    if (a === 'pickcat') { V.txcat = V.txcat === v ? '' : v; rerender(); const t = V.el.querySelector('#lfTxq'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
