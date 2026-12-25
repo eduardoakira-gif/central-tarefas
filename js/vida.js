@@ -883,6 +883,9 @@ function bonuses() {
   const l = days().filter((d) => d.bonus).sort((a, b) => b.date.localeCompare(a.date));
   return l.length ? jBox(`⭐ Bônus que você fez (${l.length})`, l.slice(0, 5).map((d) => jRow(esc(typeof d.bonus === 'string' ? d.bonus : 'Bônus'), jdate(d.date))).join('')) : '';
 }
+function copyMonthBtn() {
+  return jDone().some((d) => monthOf(d.date) === monthOf(todayKey())) ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="copyone">📋 Copiar o 1% deste mês</button>' : '';
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -913,6 +916,7 @@ function renderJourney() {
     ${myActions()}
     ${avoided()}
     ${bonuses()}
+    ${copyMonthBtn()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
@@ -3267,6 +3271,7 @@ export function initLife(helpers) {
     if (a === 'pickcat') { V.txcat = V.txcat === v ? '' : v; rerender(); const t = V.el.querySelector('#lfTxq'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (a === 'qword') { V.q = V.q === v ? '' : v; return rerender(); }
     if (a === 'copyweek') { const l = days().filter((x) => x.date > addDays(todayKey(), -7) && (x.win || x.lesson)).sort((p, q) => p.date.localeCompare(q.date)); return shareText(l.map((x) => `${dbr(x.date)}${x.win ? ` · vitória: ${x.win}` : ''}${x.lesson ? ` · aprendi: ${x.lesson}` : ''}`).join('\n'), H.toast, 'Minha semana'); }
+    if (a === 'copyone') { const l = jDone().filter((d) => monthOf(d.date) === monthOf(todayKey())); return shareText(l.map((d) => `${jdate(d.date)} · ${d.one.custom || trackName(d.one.t)}`).join('\n'), H.toast, 'Meu 1% do mês'); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
