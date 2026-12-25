@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["16.0", "Equilíbrio entre as áreas", ["Jornada 1%: uma barra mostra quanto do seu 1% foi para corpo, mente, dinheiro, relações, organização e suas trilhas. Assim fica fácil ver qual área está ficando para trás."]],
   ["15.9", "Planta na tela inicial", ["O cartão “Vida hoje” na tela inicial mostra a sua planta 1% e a sequência de dias."]],
   ["15.8", "Seu dia em um olhar", ["Topo do Hoje: o resumo do dia em bolinhas (1%, água, humor, hábitos e vitórias), que ficam verdes conforme você cumpre."]],
   ["15.7", "Linha do tempo da gratidão", ["Diário: todas as coisas boas que você anotou, em ordem, num só lugar."]],
