@@ -37,6 +37,18 @@ add('team', () => {
   open().filter((t) => t.status === 'waiting' && t.waitingFor).forEach((t) => (m[t.waitingFor] = m[t.waitingFor] || []).push(t));
   return Object.entries(m).sort((a, b) => b[1].length - a[1].length).map(([who, l]) => group(`${esc(who)} (${l.length})`, l.map((t) => link(t, t.waitingSince ? `${daysAgo(t.waitingSince)} dias` : 'aguardando')).join(''))).join('');
 });
+const next7 = () => { const end = C.fromDateKey(today()); end.setDate(end.getDate() + 6); const e = C.toDateKey(end); return open().filter((t) => t.dueDate && t.dueDate >= today() && t.dueDate <= e); };
+add('agenda', () => {
+  const l = next7();
+  const by = {};
+  l.forEach((t) => (by[t.dueDate] = (by[t.dueDate] || 0) + 1));
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  const slot = {};
+  l.filter((t) => t.dueTime).forEach((t) => (slot[t.dueDate + ' ' + t.dueTime] = slot[t.dueDate + ' ' + t.dueTime] || []).push(t));
+  const clash = Object.entries(slot).filter(([, x]) => x.length > 1);
+  return group('Dia mais carregado', top && top[1] > 1 ? `<p>${br(top[0])}: <b>${top[1]} prazos</b>. Vale adiantar algum.</p>` : '') +
+    group('⚠️ Mesmo horário', clash.map(([k, x]) => x.map((t) => link(t, `${br(k.slice(0, 10))} ${k.slice(11)}`)).join('')).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
