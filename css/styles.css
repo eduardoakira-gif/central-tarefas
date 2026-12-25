@@ -2445,3 +2445,4 @@ body.lr-open { overflow: hidden; }
 .lf-light span { flex: 1; }
 .lf-lightbtn { align-self: flex-start; }
 .lf-strip-bed { flex: 1 1 100%; font-size: 12px; color: var(--text-2); }
+.lf-tip small { font-size: 13px !important; color: var(--text-2); line-height: 1.45; }
