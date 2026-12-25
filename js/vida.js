@@ -2392,6 +2392,11 @@ function deadline() {
 function exportRow() {
   return days().some((x) => x.weight || x.waist || x.hip || x.arm || x.fat) ? `<div class="lf-row lf-wrap lf-past"><button type="button" class="btn btn-sm btn-ghost" data-lf="csvbody">⬇️ Baixar planilha (CSV)</button><button type="button" class="btn btn-sm btn-ghost" data-lf="copyprog">📋 Copiar progresso</button></div>` : '';
 }
+function booksRow(s) {
+  if (!s.booksYear) return '';
+  const n = items().filter((x) => x.type === 'book' && String(x.finishedAt || '').startsWith(todayKey().slice(0, 4))).length;
+  return `<p class="lf-small">📚 Livros no ano: <b>${n}</b> · meta ${s.booksYear}.</p>`;
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2435,6 +2440,7 @@ function nowVsGoal() {
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
     ${avgRow('🏃 Movimento', (x) => x.exMin, s.exGoal, (v) => `${num(v, 0)} min`)}
     ${avgRow('🧘 Meditação', (x) => x.medMin, s.medGoal, (v) => `${num(v, 0)} min`)}
+    ${booksRow(s)}
     ${savedRow(s)}
     ${oneRow()}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
