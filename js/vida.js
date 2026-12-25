@@ -2361,6 +2361,10 @@ function weightStats() {
     const half = (ws[0].weight + goal) / 2;
     if (ws[0].weight !== goal && (goal < ws[0].weight ? last <= half : last >= half)) out.push('🏁 Você já passou da metade do caminho.');
   }
+  const weeks = new Set(ws.map((x) => Math.floor(gap('2024-01-01', x.date) / 7)));
+  let n = 0;
+  for (let w = Math.floor(gap('2024-01-01', todayKey()) / 7); weeks.has(w); w--) n++;
+  if (n > 1) out.push(`📅 <b>${n} semanas seguidas</b> com pelo menos um registro.`);
   return out.map((t) => `<p class="lf-small">${t}</p>`).join('');
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
