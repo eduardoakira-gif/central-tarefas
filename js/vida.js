@@ -1315,6 +1315,8 @@ function monthFacts(list) {
   o.forEach((t) => byDay.set(t.date, (byDay.get(t.date) || 0) + t.amount));
   const [bd, bv] = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0];
   rows.push(line2(`Dia que mais saiu: ${C.fromDateKey(bd).toLocaleDateString('pt-BR')}`, brl(bv)));
+  const we = total(o.filter((t) => [0, 6].includes(C.fromDateKey(t.date).getDay())));
+  if (total(o)) rows.push(line2('No fim de semana', `${brl(we)} <small class="muted">(${Math.round((we / total(o)) * 100)}%)</small>`));
   return box('🧮 Números do mês', rows.join(''));
 }
 function payMix(list) {
