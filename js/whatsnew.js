@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["23.5", "Voltar ao topo", ["Em telas longas aparece um botão ↑ para voltar ao começo."]],
   ["23.4", "Índice em Aprender e Estudos", ["Aprender, Referências e Plano de estudo ganharam atalhos no topo."]],
   ["23.3", "Índice nas Configurações", ["Configurações: atalhos no topo para cada grupo de ajustes."]],
   ["23.2", "Índice na Marca pessoal", ["Marca pessoal: atalhos no topo levam direto a cada parte."]],

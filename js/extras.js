@@ -101,6 +101,11 @@ function index(v) {
 add('brand', () => { index('brand'); return ''; });
 add('settings', () => { index('settings'); return ''; });
 ['learn', 'refs', 'study'].forEach((v) => add(v, () => { index(v); return ''; }));
+const up = document.createElement('button');
+up.type = 'button'; up.className = 'x-up'; up.hidden = true; up.textContent = '↑'; up.setAttribute('aria-label', 'Voltar ao topo');
+up.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+document.body.append(up);
+window.addEventListener('scroll', () => { up.hidden = window.scrollY < 1200; }, { passive: true });
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
