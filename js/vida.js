@@ -1177,7 +1177,7 @@ function renderDiary() {
   ${intentCheck(d)}
   <section class="card lf-card lf-diary">
     <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
-    <div class="lf-prompt">💭 <span>${esc(promptOf(addDays(V.date, V.promptN || 0)))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button><button type="button" class="btn btn-sm btn-ghost" data-lf="nextprompt" aria-label="Outra pergunta">↻</button></div>
+    <div class="lf-prompt">💭 <span>${esc(promptOf(addDays(V.date, V.promptN || 0)))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button><button type="button" class="btn btn-sm btn-ghost" data-lf="nextprompt" aria-label="Outra pergunta">↻</button>${d.journal ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="copyday">📋 Copiar</button>' : ''}</div>
     <div class="mic-wrap is-area"><textarea class="input" id="lfJournal" data-lf-field="journal" rows="7" placeholder="Escreva livre: o que aconteceu, como se sentiu, o que passou pela cabeça…" autocorrect="on" spellcheck="true" autocapitalize="sentences">${esc(d.journal || '')}</textarea>${micButton('lfJournal', 'Ditar o diário')}</div>
     <p class="muted lf-small" id="lfWc">${wordsTxt(d.journal)}</p>
     <span class="lf-label">🙏 3 coisas pelas quais sou grato</span>
@@ -2850,6 +2850,7 @@ export function initLife(helpers) {
     if (a === 'histall') { V.histAll = !V.histAll; return rerender(); }
     if (a === 'samesleep') { const y = day(addDays(V.date, -1)); return patchDay(V.date, { sleepStart: y.sleepStart, sleepEnd: y.sleepEnd }); }
     if (a === 'usefocus') { const t = day(addDays(V.date, -1)).intent; if (t) await patchDay(V.date, { focus: t }); return; }
+    if (a === 'copyday') return shareText(day(V.date).journal || '', H.toast, 'Meu diário');
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
