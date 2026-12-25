@@ -2320,9 +2320,14 @@ function savedRow(s) {
   const l = txs().filter((t) => monthOf(t.date) === monthOf(todayKey()));
   const inc = l.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
   const out = l.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento').reduce((a, t) => a + t.amount, 0);
+  const pm = monthOf(addDays(todayKey().slice(0, 8) + '01', -1));
+  const prevL = txs().filter((t) => monthOf(t.date) === pm);
+  const pIncome = prevL.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
+  const pLeft = pIncome - prevL.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento').reduce((a, t) => a + t.amount, 0);
+  const vs = pIncome ? `<br><span class="muted">Mês passado: ${brl(pLeft)}.</span>` : '';
   if (!inc) return '<p class="lf-small">💰 Guardado no mês: <b>lance suas entradas em Finanças</b> para ver.</p>';
   const pct = Math.round(((inc - out) / inc) * 100);
-  return `<p class="lf-small">💰 Não gasto neste mês: <b>${brl(inc - out)}</b> (${pct}% das entradas)${s.saveGoalPct ? ` · meta ${num(s.saveGoalPct)}% ${pct >= s.saveGoalPct ? '<span class="lf-in">✓</span>' : ''}` : ''}.</p>`;
+  return `<p class="lf-small">💰 Não gasto neste mês: <b>${brl(inc - out)}</b> (${pct}% das entradas)${s.saveGoalPct ? ` · meta ${num(s.saveGoalPct)}% ${pct >= s.saveGoalPct ? '<span class="lf-in">✓</span>' : ''}` : ''}.${vs}</p>`;
 }
 
 function oneRow() {
