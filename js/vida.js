@@ -1859,6 +1859,12 @@ function bookPace(left) {
   return `<p class="muted lf-small">📚 Faltam ${left} livro${left > 1 ? 's' : ''}: cerca de <b>${num(left / months)}</b> por mês até dezembro.</p>`;
 }
 
+function pagesRead() {
+  const sum = (p) => days().filter((x) => x.date.startsWith(p)).reduce((a, x) => a + (x.readPages || 0), 0);
+  const m = sum(todayKey().slice(0, 7)), y = sum(todayKey().slice(0, 4));
+  return y ? `<p class="muted lf-small">📄 Páginas lidas: <b>${m}</b> neste mês · <b>${y}</b> no ano.</p>` : '';
+}
+
 function renderBooks() {
   const s = settings();
   const all = books();
@@ -1885,6 +1891,7 @@ function renderBooks() {
     <div><strong>${doneYear} de ${goal} livros em ${year}</strong><p class="muted">Meta do ano: <input class="input lf-in-num lf-inline" type="text" inputmode="numeric" data-lf-goal="booksYear" value="${goal}"> livros</p></div>
   </div>
   ${bookPace(goal - doneYear)}
+  ${pagesRead()}
   <form class="card lf-card lf-bookform" data-lf-form="book">
     <input class="input" name="title" placeholder="Título do livro" required autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="words">
     <input class="input" name="author" placeholder="Autor" autocomplete="off" autocapitalize="words">
