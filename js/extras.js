@@ -147,6 +147,12 @@ add('report', () => {
   const now = w(0, 7), prev = w(7, 14);
   return now || prev ? group('Entregas da semana', `<p><b>${now}</b> concluída${now === 1 ? '' : 's'} nos últimos 7 dias · <b>${prev}</b> nos 7 anteriores.</p>`) : '';
 });
+add('report', () => {
+  const w = done().filter((t) => daysAgo(t.completedAt) < 30 && t.dueDate);
+  if (w.length < 3) return '';
+  const ok = w.filter((t) => C.toDateKey(new Date(t.completedAt)) <= t.dueDate).length;
+  return group('Entregas no prazo (30 dias)', `<p><b>${Math.round((ok / w.length) * 100)}%</b>: ${ok} de ${w.length} com prazo.</p>`);
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
