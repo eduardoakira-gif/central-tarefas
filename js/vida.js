@@ -2367,6 +2367,11 @@ function weightStats() {
   if (n > 1) out.push(`📅 <b>${n} semanas seguidas</b> com pelo menos um registro.`);
   return out.map((t) => `<p class="lf-small">${t}</p>`).join('');
 }
+function weightNudge() {
+  const ws = weighs();
+  const d = ws.length ? gap(ws[ws.length - 1].date, todayKey()) : 0;
+  return d > 7 ? `<p class="lf-small">⏰ Faz <b>${d} dias</b> sem registrar o peso.</p>` : '';
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2400,6 +2405,7 @@ function nowVsGoal() {
     ${pastWeight()}
     ${weightList()}
     ${weightStats()}
+    ${weightNudge()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}

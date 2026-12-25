@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["27.1", "Lembrete de pesagem", ["Metas: aviso no cartão quando passa mais de uma semana sem registro."]],
   ["27.0", "Semanas seguidas", ["Metas: sequência de semanas com pelo menos uma pesagem."]],
   ["26.9", "Marco da metade", ["Metas: aviso quando você passa da metade do caminho."]],
   ["26.8", "Previsão da meta", ["Metas: estimativa de quando chega na meta, só quando o ritmo está indo na direção dela."]],
