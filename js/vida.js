@@ -923,7 +923,7 @@ function renderToday() {
     ${V.date === todayKey() ? energyCard(s) : ''}
     ${routineCard(d, s)}
     <section class="card lf-card" data-card="agua">
-      <h3>💧 Água</h3>
+      <h3>💧 Água${(() => { const n = streak((x) => (x.water || 0) * s.cup >= s.waterGoal * (x.light ? 0.5 : 1)); return n >= 2 ? ` <span class="lf-chipmini">🔥 ${n} dias na meta</span>` : ''; })()}</h3>
       <div class="lf-num">${num(waterMl / 1000, 2)} L <small>/ ${num(s.waterGoal / 1000, 1)} L</small></div>
       <div class="lf-cups">${Array.from({ length: Math.min(16, Math.ceil(s.waterGoal / s.cup)) }, (_, i) => `<button type="button" class="${i < (d.water || 0) ? 'on' : ''}" data-lf="cup" data-v="${i + 1}" aria-label="${i + 1} copos">${i < (d.water || 0) ? '🥛' : '○'}</button>`).join('')}</div>
       <div class="lf-wbar">${bar(waterMl / s.waterGoal, 'is-blue')}${V.date === todayKey() ? (() => { const h = new Date().getHours() + new Date().getMinutes() / 60; const exp = Math.max(0, Math.min(1, (h - 7) / 14)); return exp > 0 && exp < 1 ? `<i class="lf-wmark" style="left:${Math.round(exp * 100)}%" title="ritmo ideal até agora"></i>` : ''; })() : ''}</div>

@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["17.4", "Sequência da água", ["O cartão de água mostra quantos dias seguidos você bateu a meta (o dia leve conta pela metade da meta)."]],
   ["17.3", "Humor na tela inicial", ["Se você ainda não marcou o humor do dia, o cartão “Vida hoje” na tela inicial mostra os 5 emojis: um toque e pronto."]],
   ["17.2", "Lembrete do seu porquê", ["Se você escreveu o seu porquê em Propósito, ele aparece no topo do Hoje em dias alternados, no lugar da afirmação. Motivação que vem de dentro dura mais."]],
   ["17.1", "Histórico do 1%", ["Jornada 1%: lista dos seus últimos 14 passos (o que fez, em que dia, se foi a versão mini e como foi). Dá para ver a escada que você já subiu."]],
