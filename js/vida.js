@@ -1056,6 +1056,7 @@ function renderDiary() {
     <div class="lf-chips">${TAGS.map((t) => `<button type="button" class="lf-chip" data-lf="tag" data-v="${esc(t)}" aria-pressed="${(d.tags || []).includes(t)}">${esc(t)}</button>`).join('')}</div>
   </section>
   ${moodByTag()}
+  ${monthTags()}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1203,6 +1204,14 @@ function intentCheck(d) {
   const y = day(addDays(V.date, -1)).intent;
   if (!y) return '';
   return `<div class="card lf-insight">🎯 A intenção era <b>${esc(y)}</b>. Cumpriu?<div class="lf-row">${[['s', '✅ Sim'], ['p', '🟡 Em parte'], ['n', '↩️ Não']].map(([k, n]) => `<button type="button" class="btn btn-sm${d.intentOk === k ? ' btn-primary' : ''}" data-lf="intentok" data-v="${k}" aria-pressed="${d.intentOk === k}">${n}</button>`).join('')}</div></div>`;
+}
+
+function monthTags() {
+  const m = monthOf(todayKey());
+  const c = {};
+  days().filter((x) => monthOf(x.date) === m).forEach((x) => (x.tags || []).forEach((t) => (c[t] = (c[t] || 0) + 1)));
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return top.length ? `<p class="muted lf-small">🏷️ Este mês marcaram: ${top.map(([t, n]) => `<b>${esc(t)}</b> ${n}x`).join(' · ')}</p>` : '';
 }
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
