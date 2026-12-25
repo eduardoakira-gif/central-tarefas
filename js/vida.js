@@ -2429,12 +2429,12 @@ function nowVsGoal() {
       <label class="lf-goal"><span>Peso meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG" type="text" inputmode="decimal" data-lf-goal="weightGoal" value="${input(goal)}" placeholder="0,0"><small>kg</small></span></label>
     </div>
     ${line}
-    ${pastWeight()}
-    ${weightList()}
-    ${weightStats()}
     ${weightNudge()}
+    ${weightStats()}
     ${monthly()}
     ${deadline()}
+    ${pastWeight()}
+    ${weightList()}
     ${exportRow()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
