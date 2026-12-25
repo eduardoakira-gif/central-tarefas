@@ -2302,6 +2302,16 @@ function measureRow(k) {
     ${diff != null || left != null ? `<p class="muted lf-small">${diff != null ? `Desde o primeiro registro: ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))} ${u}.` : ''}${left != null ? (left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam ${num(left)} ${u}.`) : ''}</p>` : ''}`;
 }
 
+/** Média dos últimos 7 dias x meta, comparada com os 7 dias anteriores. */
+function avgRow(label, pick, goal, fmt) {
+  const span = (from, to) => avg(days().filter((x) => x.date > addDays(todayKey(), -from) && x.date <= addDays(todayKey(), -to)).map((x) => pick(x) || null));
+  const cur = span(7, 0);
+  if (cur == null) return `<p class="lf-small">${label}: <b>sem registro nos últimos 7 dias</b> · meta ${fmt(goal)}.</p>`;
+  const prev = span(14, 7);
+  const d = prev == null ? 0 : cur - prev;
+  return `<p class="lf-small">${label}: <b>${fmt(cur)}</b> em média · meta ${fmt(goal)} (${Math.round((cur / goal) * 100)}%)${Math.abs(d) >= 0.05 ? ` <span class="${d > 0 ? 'lf-in' : 'lf-out'}">${d > 0 ? '▲' : '▼'}</span>` : ''}</p>`;
+}
+
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2333,6 +2343,7 @@ function nowVsGoal() {
     </div>
     ${line}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
+    ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
   </section>`;
 }
