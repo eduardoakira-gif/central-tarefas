@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["21.0", "O que falta hoje", ["Hoje: quando faltam até 3 coisas para o Dia completo, uma linha diz exatamente quais."]],
   ["20.9", "Placar de hábitos do dia", ["Hábitos: no topo, quantos você já fez no dia e quantos faltam."]],
   ["20.8", "Dia forte de cada hábito", ["Hábitos: mostra em que dia da semana você mais cumpre cada um (últimas 12 semanas)."]],
   ["20.7", "Recorde de cada hábito", ["Hábitos: cada cartão mostra a maior sequência que você já fez."]],

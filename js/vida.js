@@ -943,6 +943,17 @@ function dateNav() {
 const bar = (pct, tone = '') => `<div class="lf-bar ${tone}"><i style="width:${Math.max(0, Math.min(100, Math.round(pct * 100)))}%"></i></div>`;
 const dots = (field, val, set) => `<div class="lf-dots" role="radiogroup">${set.map((e, i) => `<button type="button" data-lf="set" data-f="${field}" data-v="${i + 1}" aria-pressed="${val === i + 1}" title="${i + 1}">${e}</button>`).join('')}</div>`;
 
+function missing(s, d) {
+  if (V.date !== todayKey() || dayComplete(d, s)) return '';
+  const m = [];
+  if (!(d.one && d.one.done)) m.push('o 1%');
+  const cups = Math.ceil((s.waterGoal * (d.light ? 0.5 : 1)) / s.cup) - (d.water || 0);
+  if (cups > 0) m.push(`${cups} copo${cups > 1 ? 's' : ''}`);
+  if (!d.mood) m.push('o humor');
+  if (!(Array.isArray(d.wins) && d.wins.length) && !d.win && !(d.grat || []).some(Boolean)) m.push('uma vitória ou gratidão');
+  return m.length && m.length <= 3 ? `<p class="muted lf-small lf-missing">🌟 Para o Dia completo falta: <b>${m.join(', ')}</b>.</p>` : '';
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -980,6 +991,7 @@ function renderToday() {
   return `${css}${dateNav()}
   ${guide}
   ${chips}
+  ${missing(s, d)}
   ${onboard}
   ${ck}
   ${yIntent || d.focus ? `<div class="card lf-insight">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>`}</div>` : ''}
