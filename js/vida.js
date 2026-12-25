@@ -522,7 +522,9 @@ function onePct() {
     if (!set.has(k)) k = addDays(k, -1);
     let lastMiss = -99, i = 0;
     while (i < 3650) {
+      const pz = s.pause && s.pause.from && k >= s.pause.from && k <= s.pause.to;
       if (set.has(k)) { streakN++; }
+      else if (pz) { /* pausa: não quebra a sequência */ }
       else if (i - lastMiss >= 7 && set.has(addDays(k, -1)) && streakN > 0) { freezes++; lastMiss = i; } // 1 folga por semana
       else break;
       k = addDays(k, -1); i++;
@@ -744,6 +746,7 @@ function renderJourney() {
     })()}
     <div class="lf-tracks">${TRACK_KEYS.map((k) => { const [n2, steps] = TRACKS[k]; const l = st.lv[k]; return `<div class="lf-track${s.pctFocus === k ? ' is-focus' : ''}"><div class="lf-hrow"><b>${n2}</b><small class="muted">nível ${l + 1}/${steps.length}</small></div>${bar((l + ((st.count[k] || 0) % REPS) / REPS) / steps.length, 'is-green')}<small>${(st.count[k] || 0) >= REPS ? `Começou com “${esc(steps[0])}” → hoje: <b>${esc(steps[l])}</b>` : `Agora: <b>${esc(steps[l])}</b>`}</small><button type="button" class="btn btn-sm ${s.pctFocus === k ? 'btn-primary' : 'btn-ghost'}" data-lf="onefocus" data-v="${k}">${s.pctFocus === k ? 'Foco atual ✓' : 'Focar nesta área'}</button></div>`; }).join('')}</div>
     ${s.pctFocus ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="onefocus" data-v="">Voltar a alternar as áreas todo dia</button>' : ''}
+    ${s.pause && s.pause.to >= todayKey() ? `<div class="lf-light">🏖️ <span><b>Sequência pausada</b> até ${C.fromDateKey(s.pause.to).toLocaleDateString('pt-BR')}. Descanse sem culpa: seus dias de pausa não quebram a sequência.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="pause" data-v="0">Retomar</button></div>` : `<div class="lf-row"><span class="lf-small muted">🏖️ Viagem, doença ou férias?</span>${[3, 7, 14].map((n) => `<button type="button" class="btn btn-sm btn-ghost" data-lf="pause" data-v="${n}">Pausar ${n} dias</button>`).join('')}</div>`}
     <details class="lf-mytrack"><summary class="lf-small"><b>➕ Criar minha própria trilha 1%</b> (ex.: inglês, violão, corrida)</summary>
       <form class="lf-form" data-lf-form="mytrack"><div class="lf-row"><input class="input lf-emoji" name="emoji" placeholder="🎸" maxlength="4"><input class="input" name="name" placeholder="Nome da trilha (ex.: Violão)" maxlength="30" required autocomplete="off" autocapitalize="words"></div>
       <textarea class="input" name="steps" rows="5" placeholder="Um degrau por linha, do mais fácil ao mais difícil. Ex.:\nPegar o violão por 1 minuto\nTocar 1 acorde\nPraticar 5 minutos\nAprender uma música simples\nPraticar 20 minutos" required></textarea>
@@ -2407,6 +2410,7 @@ export function initLife(helpers) {
       if (v === 'dificil' && recent.length >= 2 && recent.slice(0, 2).every((x) => x === 'dificil')) { adj[cur.t] = (adj[cur.t] || 0) - 1; await saveSettings({ pctAdj: adj }); return H.toast('🫶 Duas vezes difícil: desci um degrau. Ajustar não é recuar.'); }
       return H.toast('Anotado. Vou ajustando o nível pelo que você sente.');
     }
+    if (a === 'pause') { const n = Number(v); await saveSettings({ pause: n ? { from: todayKey(), to: addDays(todayKey(), n - 1) } : null }); return H.toast(n ? `🏖️ Sequência pausada por ${n} dias. Volte descansado.` : 'Bem-vindo de volta! Bora retomar o 1%.'); }
     if (a === 'tipnext') { V.tipN = (V.tipN || 0) + 1; return rerender(); }
     if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
