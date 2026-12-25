@@ -557,6 +557,20 @@ function winsCard(d) {
   </section>`;
 }
 
+const PRAISE = ['Isso! Um degrau de cada vez.', 'Feito é melhor que perfeito.', 'Você está votando em quem quer ser.', 'Pequeno hoje, gigante em um ano.', 'Constância vence intensidade.', 'Mais um dia contando a seu favor.', 'O você de amanhã agradece.', 'É assim que se sobe: 1% por vez.'];
+function celebrate() {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = document.createElement('div');
+    box.className = 'lf-confetti';
+    const cols = ['#30A46C', '#FFC53D', '#7C5CFF', '#E5484D', '#2F6FEB', '#F76B15'];
+    box.innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="left:${Math.round(Math.random() * 100)}%;background:${cols[i % cols.length]};animation-delay:${(Math.random() * 0.25).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)"></i>`).join('');
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 1800);
+  } catch {}
+}
+const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
+
 function onePctCard(s, d) {
   const st = onePct();
   const one = todayOne(s, V.date);
@@ -2192,7 +2206,7 @@ export function initLife(helpers) {
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
-    if (sb && !locked() && sb.dataset.lfs === 'one') { const s = settings(); const t = todayKey(); const st = onePct(); const cur = todayOne(s, t); const lvl = st.lv[cur.t]; await patchDay(t, { one: { t: cur.t, done: true, lv: lvl } }); const after = onePct(); H.toast(after.lv[cur.t] > lvl ? `🆙 Subiu de nível em ${TRACKS[cur.t][0]}!` : `🌱 +1% feito! ${after.doneDays} dias de 1%.`); return; }
+    if (sb && !locked() && sb.dataset.lfs === 'one') { const s = settings(); const t = todayKey(); const st = onePct(); const cur = todayOne(s, t); const lvl = st.lv[cur.t]; await patchDay(t, { one: { t: cur.t, done: true, lv: lvl } }); const after = onePct(); H.toast(after.lv[cur.t] > lvl ? `🆙 Subiu de nível em ${TRACKS[cur.t][0]}!` : `🌱 +1% feito! ${praise()}`); celebrate(); return; }
     if (sb && !locked()) {
       const s = settings(); const t = todayKey();
       let n = 0;
@@ -2233,7 +2247,8 @@ export function initLife(helpers) {
       if (gotR) H.toast(`🎁 ${after.doneDays} dias de 1%! Você ganhou: ${gotR.txt}. Aproveite, você mereceu.`);
       else if (gotP) H.toast(`${gotP[1]} Sua planta virou ${gotP[2]}! ${after.doneDays} dias de 1%.`);
       else if (after.lv[cur.t] > lvl) H.toast(`🆙 Subiu de nível em ${tn}! Próximo degrau: “${steps[after.lv[cur.t]]}”.`);
-      else H.toast(`🌱 +1%! ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%: você está ${Math.round((after.mult - 1) * 100)}% melhor que no começo.`);
+      else H.toast(`🌱 +1%! ${praise()} ${after.doneDays} dia${after.doneDays > 1 ? 's' : ''} de 1%.`);
+      celebrate();
       return;
     }
     if (a === 'oneadj') { const s = settings(); const cur = todayOne(s, V.date); const adj = Object.assign({}, s.pctAdj || {}); adj[cur.t] = (adj[cur.t] || 0) + Number(v); await saveSettings({ pctAdj: adj }); return H.toast(Number(v) < 0 ? 'Desceu um degrau. Pequeno e feito vale mais que grande e adiado.' : 'Subiu um degrau. Bora!'); }
@@ -2250,7 +2265,7 @@ export function initLife(helpers) {
     const pp = items().find((x) => x.id === v && x.type === 'person');
     if (a === 'talk' && pp) { await save(Object.assign({}, pp, { last: todayKey(), log: (pp.log || []).concat({ date: todayKey(), note: 'Parabéns 🎂' }).slice(-50) })); return H.toast(`🎉 Registrado: parabéns para ${pp.name}.`); }
     if (a === 'delperson' && pp) { if (await H.confirmDialog({ title: `Remover ${pp.name}?`, message: 'O histórico de contatos também sai.', confirmLabel: 'Remover' })) await removeItem(pp.id); return; }
-    if (a === 'rtstep') { const s = settings(); const rt = routinesOf(s); let all = false; await patchDay(V.date, (cur) => { const r = Object.assign({}, cur.rt || {}); if (r[v]) delete r[v]; else r[v] = true; const k = v.startsWith('m') ? 'manha' : 'noite'; const steps = rt[k] || []; all = !!r[v] && steps.length > 0 && steps.every((x) => r[x.id]); return { rt: r }; }); if (all) H.toast('🌅 Rotina completa!'); return; }
+    if (a === 'rtstep') { const s = settings(); const rt = routinesOf(s); let all = false; await patchDay(V.date, (cur) => { const r = Object.assign({}, cur.rt || {}); if (r[v]) delete r[v]; else r[v] = true; const k = v.startsWith('m') ? 'manha' : 'noite'; const steps = rt[k] || []; all = !!r[v] && steps.length > 0 && steps.every((x) => r[x.id]); return { rt: r }; }); if (all) { H.toast('🌅 Rotina completa!'); celebrate(); } return; }
     if (a === 'rtdel') { const s = settings(); const rt = routinesOf(s); const k = b.dataset.k; return saveSettings({ routines: Object.assign({}, rt, { [k]: (rt[k] || []).filter((x) => x.id !== v) }) }); }
     if (a === 'affnext') { V.aff = (V.aff || 0) + 1; return rerender(); }
     if (a === 'value') { const s = settings(); const vals = (s.values || []).slice(); const i = vals.indexOf(v); if (i >= 0) vals.splice(i, 1); else if (vals.length < 5) vals.push(v); return saveSettings({ values: vals }); }
@@ -2323,7 +2338,7 @@ export function initLife(helpers) {
     }
     if (locked()) return;
     const d = day(V.date);
-    if (a === 'water') { const s = settings(); let before = 0, n = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; n = Math.max(0, before + Number(v)); return { water: n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) H.toast('💧 Meta de água batida!'); return; }
+    if (a === 'water') { const s = settings(); let before = 0, n = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; n = Math.max(0, before + Number(v)); return { water: n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal) { H.toast('💧 Meta de água batida!'); celebrate(); } return; }
     if (a === 'set') { const f = b.dataset.f; const n = Number(v); return patchDay(V.date, (cur) => ({ [f]: cur[f] === n ? null : n })); }
     if (a === 'add') {
       const f = b.dataset.f;

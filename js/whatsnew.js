@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ['14.0', 'Vida: comemore cada passo', ['Confete na tela quando você faz o seu 1%, bate a meta de água ou completa uma rotina. Comemorar torna o hábito prazeroso, e hábito prazeroso se repete.', 'Mensagens de incentivo diferentes a cada 1% feito.']],
   ['13.9', 'Vida: calma e gratidão em um toque', ['1 minuto para respirar: um toque abre a respiração guiada de 1 minuto (bom para ansiedade, cansaço ou dispersão) e conta na meditação.', 'Uma coisa boa de hoje: anote uma gratidão em segundos, até 3 por dia.']],
   ['13.8', 'Vida: semana à vista e ritual de domingo', ['Seu 1% mostra os últimos 7 dias em bolinhas: dá para ver a consistência de relance.', 'Ritual da semana (sábado, domingo ou segunda): em 2 minutos você dá uma nota para a semana, anota o que funcionou e escolhe o 1% da próxima semana, que aparece no topo do Hoje.']],
   ['13.7', 'Vida: pequenas vitórias e tema da semana', ['Pequenas vitórias no Hoje: anote em um toque o que deu certo (acordei no horário, recusei o doce…) e veja quantas foram na semana.', 'Uma frase por dia agora mostra o que você escreveu há 1 semana, 1 mês ou 1 ano.', 'Tema da semana na Jornada 1%: a Central sugere a área em que você menos praticou e foca o seu 1% nela por 7 dias.']],
