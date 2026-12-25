@@ -890,6 +890,14 @@ function atRisk() {
   const y = day(addDays(todayKey(), -1)), t = day(todayKey());
   return y.one && y.one.done && !(t.one && t.one.done) ? '<p class="lf-small lf-light">🔥 Ontem você fez o seu 1%. Falta o de hoje para continuar.</p>' : '';
 }
+/** Junta leituras extras em um bloco que começa fechado e lembra se você abriu. */
+function fold(key, title, parts) {
+  const html = parts.filter(Boolean).join('');
+  if (!html) return '';
+  let on = false;
+  try { on = localStorage.getItem('ct-fold-' + key) === '1'; } catch {}
+  return `<details class="card lf-card lf-fold" data-fold="${key}"${on ? ' open' : ''}><summary><b>${title}</b></summary>${html}</details>`;
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -1338,12 +1346,7 @@ function renderFin() {
     return `<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
   })()}
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
-  ${monthFacts(list)}
-  ${byWeek(list)}
-  ${byPlace(list)}
-  ${incomeMix(list)}
-  ${vsAverage(ym, list)}
-  ${yearSoFar(ym)}
+  ${fold('fin', '📊 Mais análises do mês', [monthFacts(list), byWeek(list), byPlace(list), incomeMix(list), vsAverage(ym, list), yearSoFar(ym)])}
   ${payMix(list)}
   ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
@@ -3097,6 +3100,7 @@ export function initLife(helpers) {
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-meas')) V.measOpen = e.target.open; }, true);
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-whist')) V.histOpen = e.target.open; }, true);
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('lf-dl')) V['dl' + e.target.dataset.k] = e.target.open; }, true);
+  document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.fold; if (k) { try { localStorage.setItem('ct-fold-' + k, e.target.open ? '1' : '0'); } catch {} } }, true);
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
