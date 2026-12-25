@@ -1119,13 +1119,17 @@ function renderFin() {
     </form>` : `<button type="button" class="card lf-tx" data-lf="edittx" data-v="${esc(t.id)}"><span class="lf-tx-cat">${esc(t.cat || '')}${t.fixedId ? ' · fixa' : ''}${t.pay ? ' · ' + payName(t.pay) : ''}</span><span class="lf-tx-desc">${esc(t.desc || '')}</span><b class="${t.kind === 'in' ? 'lf-in' : 'lf-out'}">${t.kind === 'in' ? '+' : '−'} ${brl(t.amount)}</b><span class="lf-tx-go" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : list.length ? '<p class="muted">Nada encontrado com esse filtro.</p>' : '<p class="muted">Nenhum lançamento neste mês. Anote cada gasto na hora: leva 5 segundos e mostra para onde o dinheiro vai.</p>'}`;
 }
 
+function noSpend(list, upTo) {
+  const spent = new Set(list.filter((t) => t.kind !== 'in' && Number(t.date.slice(8)) <= upTo).map((t) => t.date));
+  return spent.size >= 3 ? ` <span class="muted">· ${upTo - spent.size} dia${upTo - spent.size === 1 ? '' : 's'} sem gasto neste mês.</span>` : '';
+}
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
 function finPace(ym, list, inc, out) {
   if (ym !== monthOf(todayKey()) || !inc) return '';
   const now = new Date();
   const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
   const rest = inc - out;
-  return `<div class="card lf-insight lf-pace">${rest > 0 ? `💡 Sobram <b>${brl(rest)}</b> para ${left} dia${left > 1 ? 's' : ''}: até <b>${brl(rest / left)}</b> por dia.` : `⚠️ As saídas do mês já passaram as entradas em <b>${brl(-rest)}</b>.`}</div>`;
+  return `<div class="card lf-insight lf-pace">${rest > 0 ? `💡 Sobram <b>${brl(rest)}</b> para ${left} dia${left > 1 ? 's' : ''}: até <b>${brl(rest / left)}</b> por dia.` : `⚠️ As saídas do mês já passaram as entradas em <b>${brl(-rest)}</b>.`}${noSpend(list, now.getDate())}</div>`;
 }
 
 function renderBudget(ym, byCat) {
