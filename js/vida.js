@@ -2321,6 +2321,11 @@ function savedRow(s) {
   return `<p class="lf-small">💰 Não gasto neste mês: <b>${brl(inc - out)}</b> (${pct}% das entradas)${s.saveGoalPct ? ` · meta ${num(s.saveGoalPct)}% ${pct >= s.saveGoalPct ? '<span class="lf-in">✓</span>' : ''}` : ''}.</p>`;
 }
 
+function oneRow() {
+  const n = days().filter((x) => x.date > addDays(todayKey(), -7) && x.one && x.one.done).length;
+  return `<p class="lf-small">🌱 1%: <b>${n} de 7 dias</b> na última semana.</p>`;
+}
+
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2357,6 +2362,7 @@ function nowVsGoal() {
     ${avgRow('🏃 Movimento', (x) => x.exMin, s.exGoal, (v) => `${num(v, 0)} min`)}
     ${avgRow('🧘 Meditação', (x) => x.medMin, s.medGoal, (v) => `${num(v, 0)} min`)}
     ${savedRow(s)}
+    ${oneRow()}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
   </section>`;
 }
