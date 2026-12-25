@@ -728,9 +728,10 @@ function reflectCard() {
 }
 
 function oneHistory() {
-  const ds = days().filter((d) => d.one && d.one.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+  const ds = days().filter((d) => d.one && d.one.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, V.histAll ? 1000 : 14);
+  const total = days().filter((d) => d.one && d.one.done).length;
   if (!ds.length) return '';
-  return `<details class="lf-hist"><summary class="lf-label">📜 Seus últimos 1% (${ds.length})</summary>${ds.map((d) => { const tr = TRACKS[d.one.t]; const act = d.one.custom || (tr ? tr[1][Math.min(d.one.lv || 0, tr[1].length - 1)] : ''); return `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${tr ? tr[0].split(' ')[0] : '⭐'} ${esc(act)}${d.one.mini ? ' <small class="muted">(mini)</small>' : ''}${d.one.feel === 'facil' ? ' 😌' : d.one.feel === 'dificil' ? ' 😓' : ''}</span></div>`; }).join('')}</details>`;
+  return `<details class="lf-hist"${V.histAll ? ' open' : ''}><summary class="lf-label">📜 Seus últimos 1% (${ds.length})</summary>${ds.map((d) => { const tr = TRACKS[d.one.t]; const act = d.one.custom || (tr ? tr[1][Math.min(d.one.lv || 0, tr[1].length - 1)] : ''); return `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${tr ? tr[0].split(' ')[0] : '⭐'} ${esc(act)}${d.one.mini ? ' <small class="muted">(mini)</small>' : ''}${d.one.feel === 'facil' ? ' 😌' : d.one.feel === 'dificil' ? ' 😓' : ''}</span></div>`; }).join('')}${total > 14 ? `<button type="button" class="btn btn-sm btn-ghost" data-lf="histall">${V.histAll ? 'Mostrar só os últimos 14' : `Ver todos os ${total}`}</button>` : ''}</details>`;
 }
 
 const oneDays = () => days().filter((d) => d.one && d.one.done).sort((a, b) => a.date.localeCompare(b.date));
@@ -2715,6 +2716,7 @@ export function initLife(helpers) {
       return;
     }
     if (a === 'intentok') return patchDay(V.date, (cur) => ({ intentOk: cur.intentOk === v ? null : v }));
+    if (a === 'histall') { V.histAll = !V.histAll; return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
