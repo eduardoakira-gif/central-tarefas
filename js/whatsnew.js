@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["31.7", "Abertas por etiqueta", ["Relatório: quantas tarefas abertas há em cada etiqueta."]],
   ["31.6", "Entregas no prazo", ["Relatório: quantas das concluídas em 30 dias saíram até o prazo."]],
   ["31.5", "Entregas da semana", ["Relatório: concluídas nos últimos 7 dias contra os 7 anteriores."]],
   ["31.4", "Tempo previsto para hoje", ["Tarefas: soma das estimativas do que vence hoje."]],

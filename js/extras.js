@@ -153,6 +153,11 @@ add('report', () => {
   const ok = w.filter((t) => C.toDateKey(new Date(t.completedAt)) <= t.dueDate).length;
   return group('Entregas no prazo (30 dias)', `<p><b>${Math.round((ok / w.length) * 100)}%</b>: ${ok} de ${w.length} com prazo.</p>`);
 });
+add('report', () => {
+  const m = {};
+  open().forEach((t) => (t.tags || []).forEach((g) => (m[g] = (m[g] || 0) + 1)));
+  return group('Abertas por etiqueta', Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g, n]) => `<div class="x-row"><span>#${esc(g)}</span><small>${n}</small></div>`).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
