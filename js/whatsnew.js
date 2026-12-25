@@ -14,7 +14,7 @@ export const CHANGELOG = [
   ["23.7", "Cores das áreas maiores", ["Configurações: a bolinha de cor de cada área ficou mais fácil de tocar."]],
   ["23.6", "Botões mais fáceis de tocar", ["No toque, links de ação e os botões do Status semanal ficaram maiores."]],
   ["23.5", "Voltar ao topo", ["Em telas longas aparece um botão ↑ para voltar ao começo."]],
-  ["23.4", "Índice em Aprender e Estudos", ["Aprender, Referências e Plano de estudo ganharam atalhos no topo."]],
+  ["23.4", "Índice nas Referências", ["Referências ganhou atalhos no topo para cada item."]],
   ["23.3", "Índice nas Configurações", ["Configurações: atalhos no topo para cada grupo de ajustes."]],
   ["23.2", "Índice na Marca pessoal", ["Marca pessoal: atalhos no topo levam direto a cada parte."]],
   ["23.1", "Novidades recolhidas", ["Novidades e guia: só as 10 versões mais recentes ficam abertas; as antigas ficam em “Versões anteriores”."]],

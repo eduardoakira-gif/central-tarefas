@@ -85,10 +85,10 @@ add('history', () => {
   return group('Seu dia de entrega', `<p>Você conclui mais ${i === 0 || i === 6 ? 'no' : 'na'} <b>${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][i]}</b> (${c[i]} de ${l.length}).</p>`);
 });
 const view = (v) => document.querySelector(`section.view[data-view="${v}"]`);
-function index(v) {
+function index(v, sel = 'h2') {
   const sec = view(v);
   if (!sec) return;
-  const hs = [...sec.querySelectorAll('h2')].filter((h) => h.offsetParent && !h.closest('.x-box, dialog'));
+  const hs = [...sec.querySelectorAll(sel)].filter((h) => h.offsetParent && !h.closest('.x-box, dialog'));
   let nav = sec.querySelector('.x-index');
   if (hs.length < 4) { if (nav) nav.remove(); return; }
   const sig = hs.map((h) => h.textContent).join('|');
@@ -100,7 +100,7 @@ function index(v) {
 }
 add('brand', () => { index('brand'); return ''; });
 add('settings', () => { index('settings'); return ''; });
-['learn', 'refs', 'study'].forEach((v) => add(v, () => { index(v); return ''; }));
+add('refs', () => { index('refs', 'h3'); return ''; });
 const up = document.createElement('button');
 up.type = 'button'; up.className = 'x-up'; up.hidden = true; up.textContent = '↑'; up.setAttribute('aria-label', 'Voltar ao topo');
 up.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
