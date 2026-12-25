@@ -986,6 +986,12 @@ function bookEta(s) {
   return `<p class="muted lf-small">📅 No ritmo de 2 semanas, você termina “${esc(b.title)}” em cerca de <b>${Math.ceil((b.pages - (b.read || 0)) / rate)} dias</b>.</p>`;
 }
 
+function medMonth() {
+  const m = monthOf(V.date);
+  const t = days().filter((x) => monthOf(x.date) === m).reduce((a, x) => a + (x.medMin || 0), 0);
+  return t ? `<p class="muted lf-small">Neste mês: <b>${t} min</b> de meditação.</p>` : '';
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -1113,6 +1119,7 @@ function renderToday() {
       ${bar((d.medMin || 0) / s.medGoal, 'is-violet')}
       <div class="lf-chips">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="lf-chip" data-lf="medmode" data-v="${k}" aria-pressed="${(s.medMode || 'box') === k}">${m.n}</button>`).join('')}</div>
       <div class="lf-row">${[3, 5, 10, 15, 20].map((n) => `<button type="button" class="btn btn-sm${n === s.medGoal ? ' btn-primary' : ''}" data-lf="timer" data-v="${n}">▶ ${n}</button>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-lf="add" data-f="medMin" data-v="5" title="Registrar sem timer">+5 min</button></div>
+      ${medMonth()}
     </section>
     <section class="card lf-card" data-card="estudo">
       <h3>🎓 Estudos</h3>
