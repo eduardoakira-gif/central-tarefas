@@ -83,7 +83,7 @@ async function rememberKey(key) {
 }
 function forgetKey() {
   KEY = null;
-  PLAIN.clear();
+  PLAIN.clear(); dirty();
   try { localStorage.removeItem(keyName()); sessionStorage.removeItem(keyName()); } catch {}
 }
 let restoring = false;
@@ -112,7 +112,11 @@ const encrypted = () => { const m = meta(); return !!(m && m.salt && m.check); }
 const locked = () => encrypted() && !KEY;
 let decrypting = false;
 
+let ITEMS = null; // cache: refeito só quando algo muda
+const dirty = () => { ITEMS = null; };
+let ITEMS_REF = null, ITEMS_LEN = -1;
 function items() {
+  if (ITEMS && ITEMS_REF === Sync.life && ITEMS_LEN === (Sync.life || []).length) return ITEMS;
   const out = [];
   let missing = false;
   for (const x of Sync.life || []) {
@@ -124,6 +128,7 @@ function items() {
     } else out.push(Object.assign({}, x.data || {}, { id: x.id, type: x.type, date: x.date, createdAt: x.createdAt, updatedAt: x.updatedAt }));
   }
   if (missing && KEY && !decP) decryptAll();
+  ITEMS = out; ITEMS_REF = Sync.life; ITEMS_LEN = (Sync.life || []).length;
   return out;
 }
 let decP = null;
@@ -140,9 +145,9 @@ async function decryptRun() {
     if (c && c.u === x.updatedAt) continue;
     try {
       const v = await unseal(x.enc);
-      PLAIN.set(x.id, { u: x.updatedAt, v: Object.assign({}, v, { id: x.id, createdAt: x.createdAt, updatedAt: x.updatedAt }) });
+      (dirty(), PLAIN).set(x.id, { u: x.updatedAt, v: Object.assign({}, v, { id: x.id, createdAt: x.createdAt, updatedAt: x.updatedAt }) });
     } catch {
-      PLAIN.set(x.id, { u: x.updatedAt, v: { id: x.id, type: 'ilegivel' } });
+      (dirty(), PLAIN).set(x.id, { u: x.updatedAt, v: { id: x.id, type: 'ilegivel' } });
     }
   }
   decrypting = false;
@@ -158,16 +163,19 @@ async function save(rec) {
   delete fields.id; delete fields.createdAt; delete fields.updatedAt;
   let item;
   if (encrypted()) {
-    PLAIN.set(rec.id, { u: now, v: Object.assign({}, rec, { createdAt, updatedAt: now }) });
+    (dirty(), PLAIN).set(rec.id, { u: now, v: Object.assign({}, rec, { createdAt, updatedAt: now }) });
     item = { id: rec.id, type: 'x', createdAt, updatedAt: now, enc: await seal(fields) };
   } else {
     const data = Object.assign({}, fields);
     delete data.type; delete data.date;
     item = { id: rec.id, type: rec.type, date: rec.date || null, data, createdAt, updatedAt: now };
   }
-  await Sync.upsert('life', C.normalizeLife(item));
+  const p = Sync.upsert('life', C.normalizeLife(item));
+  dirty();
+  await p;
+  dirty();
 }
-const removeItem = (id) => { PLAIN.delete(id); return Sync.remove('life', id); };
+const removeItem = (id) => { PLAIN.delete(id); const p = Sync.remove('life', id); dirty(); return p.then(() => dirty()); };
 
 const DEFAULTS = { waterGoal: 2500, cup: 250, sleepGoal: 8, weightGoal: null, height: null, readGoal: 20, medGoal: 10, exGoal: 30, book: '' };
 const settings = () => Object.assign({}, DEFAULTS, items().find((x) => x.type === 'settings') || {});
@@ -2259,10 +2267,12 @@ async function rekey(newKey, newMeta) {
     if (newKey) ups.push({ id: rec.id, type: 'x', createdAt: rec.createdAt || now, updatedAt: now, enc: await seal(fields, newKey) });
     else { const data = Object.assign({}, fields); delete data.type; delete data.date; ups.push({ id: rec.id, type: rec.type, date: rec.date || null, data, createdAt: rec.createdAt || now, updatedAt: now }); }
   }
-  PLAIN.clear();
+  PLAIN.clear(); dirty();
   if (newKey) await rememberKey(newKey); else forgetKey();
   await Sync.upsert('life', C.normalizeLife(Object.assign({ id: 'life-meta', type: 'meta', createdAt: now, updatedAt: now }, newMeta)));
-  for (const it of ups) await Sync.upsert('life', C.normalizeLife(it));
+  dirty();
+  for (const it of ups) { await Sync.upsert('life', C.normalizeLife(it)); dirty(); }
+  dirty();
 }
 async function setPassword(p) {
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
@@ -2293,6 +2303,7 @@ export function lifeStrip() {
 
 export function initLife(helpers) {
   H = helpers;
+  Sync.onChange(dirty);
   setInterval(() => { try { if (V.el && !V.el.closest('[hidden]') && V.tab === 'hoje' && !locked() && settings().fast) rerender(); } catch {} }, 60000);
   document.addEventListener('focusout', () => {
     if (!V.pending || !V.el) return;
@@ -2433,7 +2444,7 @@ export function initLife(helpers) {
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
     if (a === 'export') return csvDiary();
-    if (a === 'nopass') return Sync.upsert('life', C.normalizeLife({ id: 'life-meta', type: 'meta', updatedAt: new Date().toISOString() }));
+    if (a === 'nopass') { const p = Sync.upsert('life', C.normalizeLife({ id: 'life-meta', type: 'meta', updatedAt: new Date().toISOString() })); dirty(); return p.then(dirty); }
     if (a === 'lock') { forgetKey(); return rerender(); }
     if (a === 'rmpass') {
       if (!(await H.confirmDialog({ title: 'Remover a senha?', message: 'Os dados da Vida pessoal voltam a ficar legíveis para quem abrir a Central.', confirmLabel: 'Remover' }))) return;
