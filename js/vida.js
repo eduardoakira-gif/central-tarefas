@@ -1264,6 +1264,7 @@ function renderFin() {
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
   ${monthFacts(list)}
   ${byWeek(list)}
+  ${byPlace(list)}
   ${payMix(list)}
   ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
@@ -1327,6 +1328,12 @@ function byWeek(list) {
   if (w.filter(Boolean).length < 2) return '';
   const hi = Math.max(...w);
   return box('🗓️ Por semana do mês', w.map((v, i) => (v ? `<div class="lf-catrow"><span>${['1 a 7', '8 a 14', '15 a 21', '22 a 28', '29 ao fim'][i]}</span><div class="lf-bar is-blue"><i style="width:${Math.round((v / hi) * 100)}%"></i></div><b>${brl(v)}</b></div>` : '')).join(''));
+}
+function byPlace(list) {
+  const m = new Map();
+  outs(list).filter((t) => (t.desc || '').trim()).forEach((t) => { const k = t.desc.trim().toLowerCase(); const x = m.get(k) || { name: t.desc.trim(), v: 0, n: 0 }; x.v += t.amount; x.n += 1; m.set(k, x); });
+  const top = [...m.values()].filter((x) => x.n >= 2).sort((a, b) => b.v - a.v).slice(0, 5);
+  return top.length ? box('🔁 Onde você voltou a gastar', top.map((x) => line2(`${esc(x.name)} <small class="muted">${x.n}x</small>`, brl(x.v))).join('')) : '';
 }
 function payMix(list) {
   const out = list.filter((t) => t.kind !== 'in');
