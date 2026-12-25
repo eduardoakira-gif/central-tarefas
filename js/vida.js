@@ -2466,6 +2466,7 @@ function nowVsGoal() {
   const sl = avg(days().filter((x) => x.date > addDays(todayKey(), -7)).map((x) => sleepHours(x.sleepStart, x.sleepEnd)));
   if (ws.length > 2) line += `<div class="lf-row lf-wrap">${[[30, '30 dias'], [90, '90 dias'], [0, 'Tudo']].map(([n, l]) => `<button type="button" class="btn btn-sm ${(V.wRange || 0) === n ? '' : 'btn-ghost'}" data-lf="wrange" data-v="${n}">${l}</button>`).join('')}</div>`;
   return `<section class="card lf-card lf-now"><h3>📍 Onde estou x onde quero chegar</h3>
+    <div class="lf-row lf-wrap"><button type="button" class="btn btn-sm btn-ghost" data-lf="jump" data-v="lfNowW">⚖️ Peso</button><button type="button" class="btn btn-sm btn-ghost" data-lf="jump" data-v="lfSecHab">🔁 Hábitos</button></div>
     ${nextStep(s)}
     <div class="lf-goals">
       <label class="lf-goal"><span>Peso atual</span><span class="lf-row"><input class="input lf-in-num" id="lfNowW" type="text" inputmode="decimal" data-lf-now="weight" value="${input(cur && cur.weight)}" placeholder="0,0"><small>kg</small></span></label>
@@ -2480,7 +2481,7 @@ function nowVsGoal() {
     ${weightList()}
     ${exportRow()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
-    <h4 class="lf-sec">Hábitos</h4>
+    <h4 class="lf-sec" id="lfSecHab">Hábitos</h4>
     ${todayQuick(s)}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
@@ -3085,6 +3086,7 @@ export function initLife(helpers) {
     if (a === 'copyprog') { const ws = weighs(); if (!ws.length) return H.toast('Registre um peso primeiro.'); const f = ws[0], c = ws[ws.length - 1], g = settings().weightGoal; return shareText(`Peso: ${num(c.weight)} kg (${sign(Math.round((c.weight - f.weight) * 10) / 10)} kg desde ${br(f.date)})${g ? ` · meta ${num(g)} kg` : ''}`, H.toast, 'Meu progresso'); }
     if (a === 'delm') { const [k, d] = v.split('|'); if (await H.confirmDialog({ title: `Apagar o registro de ${br(d)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(d, { [k]: null }); rerender(); } return; }
     if (a === 'qwater') { await patchDay(todayKey(), (cur) => ({ water: Math.max(0, (cur.water || 0) + Number(v)) })); return rerender(); }
+    if (a === 'jump') { const t = V.el.querySelector('#' + v); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
