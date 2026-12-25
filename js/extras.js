@@ -137,6 +137,11 @@ add('tasks', () => {
   const l = open().filter((t) => t.estimate && t.estimate <= 15 && t.status !== 'waiting').slice(0, 5);
   return group('⚡ Rápidas (até 15 min)', l.map((t) => link(t, `${t.estimate} min`)).join(''));
 });
+add('tasks', () => {
+  const l = open().filter((t) => t.dueDate === today() && t.estimate);
+  const m = l.reduce((a, t) => a + t.estimate, 0);
+  return m ? group('⏱️ Tempo previsto para hoje', `<p><b>${m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`}</b> em ${l.length} tarefa${l.length > 1 ? 's' : ''} com estimativa.</p>`) : '';
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };

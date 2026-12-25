@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["31.4", "Tempo previsto para hoje", ["Tarefas: soma das estimativas do que vence hoje."]],
   ["31.3", "Tarefas rápidas", ["Tarefas: o que dá para resolver em até 15 minutos, pela estimativa."]],
   ["31.2", "Quase prontas", ["Tarefas: as que estão a um ou dois itens de fechar o checklist."]],
   ["31.1", "Importantes sem data", ["Tarefas: urgentes e de prioridade alta que ainda não têm prazo."]],
