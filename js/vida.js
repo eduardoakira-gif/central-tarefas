@@ -2303,7 +2303,7 @@ function measureRow(k) {
     <label class="lf-goal"><span>Meta</span><span class="lf-row"><input class="input lf-in-num" id="lfNowG-${k}" inputmode="decimal" data-lf-goal="${gk}" value="${val(goal)}"><small>${u}</small></span></label></div>
     ${diff != null && goal && first[k] !== goal ? bar(Math.max(0, Math.min(1, (first[k] - cur[k]) / (first[k] - goal))), 'is-green') : ''}
     ${last != null ? `<p class="muted lf-small">Desde a última medição: ${sign(last)} ${u}.</p>` : ''}
-    ${diff != null || left != null ? `<p class="muted lf-small">${diff != null ? `Desde ${br(first.date)} (${num(first[k])} ${u}): ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))} ${u}.` : ''}${left != null ? (left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam ${num(left)} ${u}.`) : ''}</p>` : ''}`;
+    ${diff != null || left != null ? `<p class="muted lf-small">${diff != null ? `Desde ${br(first.date)} (${num(first[k])} ${u}): ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))} ${u}.` : ''}${left != null ? (left < 0.1 ? ' <b class="lf-in">Meta alcançada!</b>' : ` Faltam ${num(left)} ${u}.`) : ''}</p>` : ''}${measureHist(k, u, l)}`;
 }
 
 /** Média dos últimos 7 dias x meta, comparada com os 7 dias anteriores. */
@@ -2400,6 +2400,10 @@ function booksRow(s) {
   if (!s.booksYear) return '';
   const n = items().filter((x) => x.type === 'book' && String(x.finishedAt || '').startsWith(todayKey().slice(0, 4))).length;
   return `<p class="lf-small">📚 Livros no ano: <b>${n}</b> · meta ${s.booksYear}.</p>`;
+}
+function measureHist(k, u, l) {
+  if (!l.length) return '';
+  return `<details class="lf-past"><summary class="lf-small">Ver registros (${l.length})</summary>${l.slice(-10).reverse().map((x) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x[k])} ${u}</b><button type="button" class="btn btn-sm btn-ghost" data-lf="delm" data-v="${k}|${x.date}" aria-label="Apagar registro de ${br(x.date)}">✕</button></div>`).join('')}</details>`;
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
@@ -3037,6 +3041,7 @@ export function initLife(helpers) {
       return;
     }
     if (a === 'copyprog') { const ws = weighs(); if (!ws.length) return H.toast('Registre um peso primeiro.'); const f = ws[0], c = ws[ws.length - 1], g = settings().weightGoal; return shareText(`Peso: ${num(c.weight)} kg (${sign(Math.round((c.weight - f.weight) * 10) / 10)} kg desde ${br(f.date)})${g ? ` · meta ${num(g)} kg` : ''}`, H.toast, 'Meu progresso'); }
+    if (a === 'delm') { const [k, d] = v.split('|'); if (await H.confirmDialog({ title: `Apagar o registro de ${br(d)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(d, { [k]: null }); rerender(); } return; }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
