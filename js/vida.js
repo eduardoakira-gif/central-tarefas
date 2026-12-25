@@ -1311,6 +1311,10 @@ function monthFacts(list) {
   if (o.length < 3) return '';
   const rows = [];
   rows.push(line2(`${o.length} lançamentos de saída · valor médio`, brl(total(o) / o.length)));
+  const byDay = new Map();
+  o.forEach((t) => byDay.set(t.date, (byDay.get(t.date) || 0) + t.amount));
+  const [bd, bv] = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0];
+  rows.push(line2(`Dia que mais saiu: ${C.fromDateKey(bd).toLocaleDateString('pt-BR')}`, brl(bv)));
   return box('🧮 Números do mês', rows.join(''));
 }
 function payMix(list) {
