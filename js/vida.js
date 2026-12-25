@@ -758,6 +758,16 @@ function weekdayOne() {
   return `<p class="lf-small">📅 Dia mais forte: <b>${WD[best[0]]}</b> (${Math.round(best[1] * 100)}%). Pede mais atenção: <b>${WD[worst[0]]}</b> (${Math.round(worst[1] * 100)}%).</p>`;
 }
 
+function forecast() {
+  const ds = oneDays();
+  const t = todayKey();
+  const rate = ds.filter((d) => d.date > addDays(t, -14)).length / 14;
+  const next = [7, 30, 66, 100, 365].find((k) => k > ds.length);
+  if (!next || rate < 0.2 || ds.length < 3) return '';
+  const when = addDays(t, Math.ceil((next - ds.length) / Math.min(1, rate)));
+  return `<p class="lf-small">🔭 No ritmo das últimas 2 semanas, você chega a <b>${next} dias de 1%</b> por volta de <b>${C.fromDateKey(when).toLocaleDateString('pt-BR')}</b>.</p>`;
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -801,6 +811,7 @@ function renderJourney() {
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${last30()}
     ${weekdayOne()}
+    ${forecast()}
     ${oneCalendar()}
     ${reflectCard()}
     ${oneHistory()}
