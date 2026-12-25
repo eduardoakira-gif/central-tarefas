@@ -2507,3 +2507,4 @@ body.lr-open { overflow: hidden; }
 .lf-dl > summary { cursor: pointer; } .lf-dlrow { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line, #8883); padding: 7px 0; color: inherit; font: inherit; cursor: pointer; }
 .lf-jbox { margin-top: 14px; }
 .lf-fold > summary { cursor: pointer; padding: 2px 0; } .lf-fold .card { box-shadow: none; border: 0; border-top: 1px solid var(--line, #8883); border-radius: 0; padding-left: 0; padding-right: 0; }
+.lf-pr.is-pick { border: 2px solid var(--amber, #e0a800); } .lf-prpick { width: 100%; margin-bottom: 10px; } .lf-form select.input { width: 100%; }

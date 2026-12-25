@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["35.0", "Aba Destravar", ["Vida pessoal: nova aba para vencer a procrastinação, com primeiro passo pequeno, cronômetro de 2, 10 ou 25 minutos e o que você já destravou."]],
   ["34.3", "Cartão do peso mais curto", ["Metas: histórico, prazo, peso antigo e planilha ficam em um bloco fechado."]],
   ["34.2", "Jornada mais limpa", ["Jornada: os detalhes por área, mês e marcos ficam em um bloco fechado."]],
   ["34.1", "Diário mais limpo", ["Diário: listas, humor e palavras ficam em um bloco fechado."]],

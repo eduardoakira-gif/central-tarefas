@@ -898,6 +898,44 @@ function fold(key, title, parts) {
   try { on = localStorage.getItem('ct-fold-' + key) === '1'; } catch {}
   return `<details class="card lf-card lf-fold" data-fold="${key}"${on ? ' open' : ''}><summary><b>${title}</b></summary>${html}</details>`;
 }
+const PROC_WHY = {
+  big: ['É grande demais', 'Não faça tudo: faça só o primeiro pedaço. Se ainda pesar, corte o passo pela metade.'],
+  where: ['Não sei por onde começar', 'O primeiro passo é escrever três coisas que precisam acontecer e escolher a mais fácil.'],
+  boring: ['É chato', 'Combine com algo bom: uma música, um café, e um prêmio quando o cronômetro acabar.'],
+  fear: ['Medo de ficar ruim', 'Faça uma versão ruim de propósito. Rascunho dá para consertar, página em branco não.'],
+  tired: ['Estou sem energia', 'Só 2 minutos. Se depois quiser parar, pode parar: você já começou.'],
+};
+const procs = () => items().filter((x) => x.type === 'proc');
+
+function renderProc() {
+  const all = procs();
+  const open = all.filter((x) => !x.doneAt).sort((a, b) => (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
+  const done = all.filter((x) => x.doneAt).sort((a, b) => b.doneAt.localeCompare(a.doneAt));
+  const week = done.filter((x) => x.doneAt > addDays(todayKey(), -7)).length;
+  const mins = all.reduce((a, x) => a + (x.mins || 0), 0);
+  const age = (x) => { const n = Math.floor((Date.now() - new Date(x.createdAt)) / 864e5); return n < 1 ? 'anotado hoje' : `adiando há ${n} dia${n > 1 ? 's' : ''}`; };
+  return `<section class="card lf-card">
+    <h3>🚀 Destravar</h3>
+    <p class="muted lf-small">Não precisa ter vontade para começar. Escreva o que está adiando, escolha um passo bem pequeno e ligue o cronômetro.</p>
+    <form class="lf-form" data-lf-form="proc">
+      <input class="input" id="lfPrT" name="t" placeholder="O que você está adiando?" maxlength="120" autocomplete="off">
+      <select class="input" id="lfPrW" name="w" aria-label="Por que está travando">${Object.entries(PROC_WHY).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
+      <input class="input" id="lfPrS" name="s" placeholder="Primeiro passo de 2 minutos (ex.: abrir o arquivo)" maxlength="120" autocomplete="off">
+      <button class="btn btn-primary" type="submit">Anotar</button>
+    </form>
+    ${week || mins ? `<p class="lf-small">✅ <b>${week}</b> destravada${week === 1 ? '' : 's'} nos últimos 7 dias · ⏱️ <b>${mins} min</b> de foco no total.</p>` : ''}
+  </section>
+  ${open.length > 1 ? '<button type="button" class="btn lf-prpick" data-lf="prpick">🎲 Não sei qual: escolhe por mim</button>' : ''}
+  ${open.map((x, i) => `<section class="card lf-card lf-pr${x.pick && i === 0 ? ' is-pick' : ''}">
+    <div class="lf-hrow"><b>${esc(x.title)}</b><button type="button" class="btn btn-sm btn-ghost" data-lf="prdel" data-v="${x.id}" aria-label="Apagar">✕</button></div>
+    <p class="muted lf-small">${age(x)} · ${(PROC_WHY[x.why] || PROC_WHY.big)[0]}${x.mins ? ` · ${x.mins} min de foco` : ''}</p>
+    <p class="lf-small">👣 Primeiro passo: <b>${esc(x.step || 'abrir o que você precisa')}</b> <button type="button" class="btn btn-sm btn-ghost" data-lf="prstep" data-v="${x.id}">✏️ trocar</button></p>
+    <p class="lf-small">💡 ${(PROC_WHY[x.why] || PROC_WHY.big)[1]}</p>
+    <div class="lf-row lf-wrap">${[2, 10, 25].map((m) => `<button type="button" class="btn btn-sm${m === 2 ? ' btn-primary' : ''}" data-lf="prgo" data-v="${x.id}" data-m="${m}">▶ ${m} min</button>`).join('')}<button type="button" class="btn btn-sm" data-lf="prdone" data-v="${x.id}">✅ Feito</button></div>
+  </section>`).join('')}
+  ${!open.length ? '<p class="muted lf-small">Nada travado agora. Quando algo começar a ficar para depois, anote aqui.</p>' : ''}
+  ${done.length ? `<details class="card lf-card lf-fold" data-fold="prdone"><summary><b>🏅 O que você já destravou (${done.length})</b></summary>${done.slice(0, 15).map((x) => `<div class="lf-bigrow"><span>${esc(x.title)}</span><small class="muted">${C.fromDateKey(x.doneAt).toLocaleDateString('pt-BR')}</small></div>`).join('')}</details>` : ''}`;
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -963,10 +1001,10 @@ export function renderLife() {
   const m = meta();
   if (!m) return setupScreen();
   const simple = settings().simple !== false;
-  const tabList = simple ? [['hoje', '☀️ Hoje'], ['jornada', '🌱 Jornada 1%'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas']] : [['jornada', '🌱 1%']].concat(TABS);
+  const tabList = simple ? [['hoje', '☀️ Hoje'], ['jornada', '🌱 Jornada 1%'], ['destravar', '🚀 Destravar'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas']] : [['jornada', '🌱 1%'], ['destravar', '🚀 Destravar']].concat(TABS);
   if (simple && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
   const tabs = `<div class="lf-tabs" role="tablist">${tabList.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}<button type="button" class="lf-tab lf-tab-mode" data-lf="simple">${simple ? '☰ Ver tudo' : '✨ Modo simples'}</button></div>`;
-  const body = V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  const body = V.tab === 'destravar' ? renderProc() : V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + body;
 }
 
@@ -1099,6 +1137,7 @@ function renderToday() {
   ${onboard}
   ${ck}
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}</button>`; })()}
+  ${(() => { if (V.date !== todayKey()) return ''; const n = procs().filter((x) => !x.doneAt).length; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="destravar">🚀 ${n ? `<b>${n}</b> coisa${n > 1 ? 's' : ''} esperando você começar. Toque para destravar.` : 'Adiando alguma coisa? Toque para destravar.'}</button>`; })()}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
@@ -2915,10 +2954,10 @@ function openTimer(min, kind = 'med') {
     });
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); finishTimer(false); });
   }
-  const mode = kind === 'study' ? { n: 'Foco', ph: null, tip: `🎓 Foco total por ${min} min${settings().course ? ': ' + settings().course : ''}. Celular longe, uma coisa só.` } : MODES[settings().medMode || 'box'] || MODES.box;
-  timer = { min, start: Date.now(), end: Date.now() + min * 60000, paused: false, left: 0, date: V.date, mode, pausedMs: 0, kind };
+  const mode = kind === 'proc' ? { n: 'Destravar', ph: null, tip: V.procTip || 'Só o primeiro passo.' } : kind === 'study' ? { n: 'Foco', ph: null, tip: `🎓 Foco total por ${min} min${settings().course ? ': ' + settings().course : ''}. Celular longe, uma coisa só.` } : MODES[settings().medMode || 'box'] || MODES.box;
+  timer = { pid: V.procId, min, start: Date.now(), end: Date.now() + min * 60000, paused: false, left: 0, date: V.date, mode, pausedMs: 0, kind };
   dlg.querySelector('#lfTimerSub').textContent = mode.tip;
-  dlg.classList.toggle('is-study', kind === 'study');
+  dlg.classList.toggle('is-study', kind === 'study' || kind === 'proc');
   dlg.classList.toggle('is-free', !mode.ph);
   dlg.classList.remove('is-paused');
   dlg.dataset.phase = '';
@@ -2936,7 +2975,7 @@ function tick() {
   const ph = timer.mode.ph;
   const circle = dlg.querySelector('.lf-breath-c');
   if (!ph) {
-    dlg.querySelector('#lfBreathTxt').textContent = timer.paused ? 'Pausado' : timer.kind === 'study' ? 'Foco' : 'Respire';
+    dlg.querySelector('#lfBreathTxt').textContent = timer.paused ? 'Pausado' : timer.kind === 'study' || timer.kind === 'proc' ? 'Foco' : 'Respire';
   } else if (!timer.paused) {
     const cycle = ph.reduce((a, p) => a + p[0], 0);
     let t = (((Date.now() - timer.start - timer.pausedMs) / 1000) % cycle);
@@ -2967,7 +3006,11 @@ function finishTimer(save_) {
   const remaining = t.paused ? t.left : Math.max(0, t.end - Date.now());
   const done = Math.round((t.min * 60000 - remaining) / 60000);
   const mins = save_ ? Math.max(1, Math.min(t.min, done)) : 0;
-  if (mins) {
+  if (mins && t.kind === 'proc') {
+    const p = procs().find((x) => x.id === t.pid);
+    if (p) save(Object.assign({}, p, { mins: (p.mins || 0) + mins })).then(rerender);
+    H.toast(`🚀 ${mins} min de foco. Você começou, que é a parte difícil.`);
+  } else if (mins) {
     const f = t.kind === 'study' ? 'studyMin' : 'medMin';
     patchDay(t.date, (cur) => ({ [f]: (cur[f] || 0) + mins }));
     H.toast(t.kind === 'study' ? `🎓 ${mins} min de estudo registrados. Faça uma pausa de 5 min.` : `🧘 ${mins} min de meditação registrados.`);
@@ -3261,6 +3304,11 @@ export function initLife(helpers) {
     if (a === 'qword') { V.q = V.q === v ? '' : v; return rerender(); }
     if (a === 'copyweek') { const l = days().filter((x) => x.date > addDays(todayKey(), -7) && (x.win || x.lesson)).sort((p, q) => p.date.localeCompare(q.date)); return shareText(l.map((x) => `${dbr(x.date)}${x.win ? ` · vitória: ${x.win}` : ''}${x.lesson ? ` · aprendi: ${x.lesson}` : ''}`).join('\n'), H.toast, 'Minha semana'); }
     if (a === 'copyone') { const l = jDone().filter((d) => monthOf(d.date) === monthOf(todayKey())); return shareText(l.map((d) => `${jdate(d.date)} · ${d.one.custom || trackName(d.one.t)}`).join('\n'), H.toast, 'Meu 1% do mês'); }
+    if (a === 'prgo') { const p = procs().find((x) => x.id === v); if (!p) return; V.procId = p.id; V.procTip = `Só isto: ${p.step || p.title}. Celular longe, uma coisa só.`; return openTimer(Number(b.dataset.m), 'proc'); }
+    if (a === 'prdone') { const p = procs().find((x) => x.id === v); if (!p) return; await save(Object.assign({}, p, { doneAt: todayKey() })); H.toast('🎉 Destravado. Uma coisa a menos na cabeça.'); return rerender(); }
+    if (a === 'prdel') { if (await H.confirmDialog({ title: 'Apagar esta anotação?', message: 'Ela sai da lista.', confirmLabel: 'Apagar' })) { await removeItem(v); rerender(); } return; }
+    if (a === 'prpick') { const l = procs().filter((x) => !x.doneAt); const p = l[Math.floor(Math.random() * l.length)]; if (!p) return; await save(Object.assign({}, p, { pick: new Date().toISOString() })); H.toast(`🎲 Comece por: ${p.title}`); return rerender(); }
+    if (a === 'prstep') { const p = procs().find((x) => x.id === v); if (!p) return; const t = window.prompt('Qual passo ainda menor dá para fazer agora?', p.step || ''); if (t == null) return; await save(Object.assign({}, p, { step: t.trim().slice(0, 120) })); return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
@@ -3505,6 +3553,7 @@ export function initLife(helpers) {
     if (!f) return;
     e.preventDefault();
     const kind = f.dataset.lfForm;
+    if (kind === 'proc') { const t = f.t.value.trim(); if (!t) return H.toast('Escreva o que você está adiando.'); const rec = { id: 'pr-' + uid(), type: 'proc', title: t, why: f.w.value, step: f.s.value.trim() }; f.reset(); if (document.activeElement) document.activeElement.blur(); await save(rec); H.toast('Anotado. Agora toque em ▶ 2 min.'); return rerender(); }
     if (kind === 'setpass') {
       const p1 = f.p1.value; const p2 = f.p2.value;
       if (p1.length < 6) return H.toast('A senha precisa de pelo menos 6 caracteres.');
