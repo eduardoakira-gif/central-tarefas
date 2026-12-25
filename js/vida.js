@@ -1446,7 +1446,7 @@ function moodWeekday() {
   const rows = names.map((n, i) => [n, avg(l.filter((x) => C.fromDateKey(x.date).getDay() === i).map((x) => x.mood))]).filter((r) => r[1] != null);
   return `<section class="card lf-card"><h3>📆 Humor por dia da semana</h3>${rows.map(([n, v]) => `<div class="lf-catrow"><span>${n}</span><div class="lf-bar is-green"><i style="width:${Math.round((v / 5) * 100)}%"></i></div><b>${num(v)}</b></div>`).join('')}</section>`;
 }
-const STOP = new Set('a o e é de do da dos das em no na um uma para pra com que eu me meu minha foi hoje muito mais não sim se por os as ao à mas como isso esse essa este esta dia ter tive estou está estava fiz fazer depois antes também só já vai vou ser era'.split(' '));
+const STOP = new Set('a o e é de do da dos das em no na um uma para pra com que eu me meu minha foi hoje muito mais não sim se por os as ao à mas como isso esse essa este esta dia ter tive estou está estava fiz fazer depois antes também só já vai vou ser era sobre entre quando onde porque pela pelo'.split(' '));
 function topWords() {
   const c = {};
   thisMonth().forEach((x) => String(x.journal || '').toLowerCase().split(/[^a-zà-ú]+/).filter((w) => w.length > 3 && !STOP.has(w)).forEach((w) => (c[w] = (c[w] || 0) + 1)));
