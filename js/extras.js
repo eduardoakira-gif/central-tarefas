@@ -71,6 +71,11 @@ add('report', () => {
   const oldest = l[ages.indexOf(Math.max(...ages))];
   return group('Idade do que está aberto', `<p>Em média <b>${Math.round(ages.reduce((a, b) => a + b, 0) / ages.length)} dias</b>. A mais antiga:</p>${link(oldest, `${Math.max(...ages)} dias`)}`);
 });
+add('history', () => {
+  const m = {};
+  done().forEach((t) => { const k = C.toDateKey(new Date(t.completedAt)).slice(0, 7); m[k] = (m[k] || 0) + 1; });
+  return group('Concluídas por mês', Object.entries(m).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([k, n]) => `<div class="x-row"><span>${k.slice(5)}/${k.slice(0, 4)}</span><small>${n}</small></div>`).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
