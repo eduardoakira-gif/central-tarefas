@@ -602,6 +602,9 @@ const AVOID = ['Celular na cama', 'Doce', 'Reclamar', 'Redes sociais antes das 1
 const PRAISE = ['Isso! Um degrau de cada vez.', 'Feito é melhor que perfeito.', 'Você está votando em quem quer ser.', 'Pequeno hoje, gigante em um ano.', 'Constância vence intensidade.', 'Mais um dia contando a seu favor.', 'O você de amanhã agradece.', 'É assim que se sobe: 1% por vez.'];
 function celebrate() {
   try {
+    const st0 = settings();
+    if (st0.haptic !== false) { try { navigator.vibrate && navigator.vibrate(30); } catch {} }
+    if (st0.sound) { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [660, 880].forEach((f, i) => { const o = a.createOscillator(); const g = a.createGain(); o.frequency.value = f; o.type = 'sine'; const t0 = a.currentTime + i * 0.12; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + 0.4); }); } catch {} }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = document.createElement('div');
     box.className = 'lf-confetti';
@@ -2040,6 +2043,12 @@ function renderGoals() {
       : `<form class="lf-form" data-lf-form="setpass"><input class="input" type="password" name="p1" autocomplete="new-password" placeholder="Nova senha (mín. 6)" minlength="6" required><input class="input" type="password" name="p2" autocomplete="new-password" placeholder="Repita a senha" minlength="6" required><button class="btn btn-primary" type="submit">Ativar senha</button></form>`}
   </section>
   <section class="card lf-card">
+    <h3>✨ Comemoração</h3>
+    <label class="lf-check"><input type="checkbox" data-lf-toggle="sound" ${s.sound ? 'checked' : ''}> Tocar um som curto ao concluir (1%, metas, rotinas)</label>
+    <label class="lf-check"><input type="checkbox" data-lf-toggle="haptic" ${s.haptic !== false ? 'checked' : ''}> Vibrar de leve ao concluir</label>
+    <label class="lf-check"><input type="checkbox" data-lf-toggle="hello" ${s.hello !== false ? 'checked' : ''}> Mostrar o “bom dia” com o 1% ao abrir de manhã</label>
+  </section>
+  <section class="card lf-card">
     <h3>📦 Seus dados</h3>
     <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button><button type="button" class="btn btn-sm" data-lf="backup">Backup completo (JSON)</button><label class="btn btn-sm">Restaurar backup<input type="file" accept="application/json,.json" data-lf-restore hidden></label></div>
     <p class="muted lf-small">O backup sai legível (sem criptografia): guarde num lugar seguro.</p>
@@ -2657,6 +2666,7 @@ export function initLife(helpers) {
   document.addEventListener('change', async (e) => {
     const el = e.target;
     if (!el.closest || !el.closest('[data-view="life"]')) return;
+    if (el.matches('[data-lf-toggle]')) { const k = el.dataset.lfToggle; await saveSettings({ [k]: el.checked }); if (el.checked && (k === 'sound' || k === 'haptic')) celebrate(); return; }
     if (el.matches('[data-lf-session]')) {
       try { localStorage.setItem('ct-life-session', el.checked ? '1' : '0'); localStorage.removeItem(keyName()); sessionStorage.removeItem(keyName()); } catch {}
       if (KEY) await rememberKey(KEY);
