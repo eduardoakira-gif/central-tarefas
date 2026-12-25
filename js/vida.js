@@ -2339,6 +2339,15 @@ function weightList() {
   const rows = ws.map((x, i) => ({ x, prev: ws[i - 1] })).reverse().slice(0, V.allW ? 60 : 5);
   return `${ws.length > 5 ? `<button type="button" class="btn btn-sm btn-ghost" data-lf="allw">${V.allW ? 'Mostrar só 5' : `Ver histórico (${ws.length})`}</button>` : ''}<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b><small class="muted">${prev ? sign(Math.round((x.weight - prev.weight) * 10) / 10) : 'início'}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="delw" data-v="${x.date}" aria-label="Apagar pesagem de ${br(x.date)}">✕</button></div>`).join('')}</div>`;
 }
+function weightStats() {
+  const ws = weighs();
+  if (ws.length < 2) return '';
+  const out = [];
+  const between = (from, to) => avg(ws.filter((x) => x.date > addDays(todayKey(), -from) && x.date <= addDays(todayKey(), -to)).map((x) => x.weight));
+  const w1 = between(7, 0), w0 = between(14, 7);
+  if (w1 != null) out.push(`Média dos últimos 7 dias: <b>${num(w1)} kg</b>${w0 != null ? ` (${sign(Math.round((w1 - w0) * 10) / 10)} kg contra os 7 anteriores)` : ''}.`);
+  return out.map((t) => `<p class="lf-small">${t}</p>`).join('');
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2371,6 +2380,7 @@ function nowVsGoal() {
     ${line}
     ${pastWeight()}
     ${weightList()}
+    ${weightStats()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
