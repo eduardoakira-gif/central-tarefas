@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["28.4", "Sono contra a semana anterior", ["Metas: seta mostra se você dormiu mais ou menos que na semana anterior."]],
   ["28.3", "Histórico das medidas", ["Metas: veja os 10 últimos registros de cada medida e apague o que foi digitado errado."]],
   ["28.2", "Medidas de outro dia", ["Metas: registre cintura, quadril, braço ou gordura de uma data passada."]],
   ["28.1", "Barra de progresso nas medidas", ["Metas: cintura, quadril, braço e gordura ganham barra de progresso até a meta."]],

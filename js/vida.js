@@ -2408,6 +2408,7 @@ function measureHist(k, u, l) {
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
+  const prevSl = avg(days().filter((x) => x.date > addDays(todayKey(), -14) && x.date <= addDays(todayKey(), -7)).map((x) => sleepHours(x.sleepStart, x.sleepEnd)));
   const ws = days().filter((x) => x.weight).sort((a, b) => a.date.localeCompare(b.date));
   const first = ws[0], cur = ws[ws.length - 1];
   const goal = s.weightGoal;
@@ -2451,7 +2452,7 @@ function nowVsGoal() {
     ${booksRow(s)}
     ${savedRow(s)}
     ${oneRow()}
-    <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
+    <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h${sl != null && prevSl != null && Math.abs(sl - prevSl) >= 0.25 ? ` <span class="${sl > prevSl ? 'lf-in' : 'lf-out'}">${sl > prevSl ? '▲' : '▼'}</span>` : ''}.</p>
   </section>`;
 }
 
