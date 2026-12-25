@@ -834,6 +834,19 @@ function oneCalendar() {
   return `<div class="lf-heat-wrap"><span class="lf-label">Últimas 18 semanas</span><div class="lf-heat">${cols}</div><div class="lf-legend"><span><i class="lf-hl c0"></i>sem 1%</span><span><i class="lf-hl c2"></i>1% feito</span><span><i class="lf-hl c3"></i>1% + bônus</span></div></div>`;
 }
 
+const jDone = () => days().filter((d) => d.one && d.one.done).sort((a, b) => a.date.localeCompare(b.date));
+const jRow = (a, b) => `<div class="lf-bigrow"><span>${a}</span><b>${b}</b></div>`;
+const jBox = (t, body) => `<div class="lf-jbox"><h3>${t}</h3>${body}</div>`;
+const jdate = (k) => C.fromDateKey(k).toLocaleDateString('pt-BR');
+const trackName = (k) => (TRACKS[k] ? TRACKS[k][0] : k);
+function lastPerTrack() {
+  const l = jDone();
+  if (l.length < 3) return '';
+  const last = {};
+  l.forEach((d) => (last[d.one.t] = d.date));
+  const rows = Object.entries(last).filter(([k]) => TRACKS[k]).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => { const n = Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(v)) / 864e5); return jRow(esc(trackName(k)), n === 0 ? 'hoje' : n === 1 ? 'ontem' : `há ${n} dias`); });
+  return jBox('🕰️ Última vez em cada área', rows.join(''));
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -856,6 +869,7 @@ function renderJourney() {
     ${monthVs()}
     ${oneCalendar()}
     ${reflectCard()}
+    ${lastPerTrack()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
