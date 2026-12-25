@@ -702,6 +702,14 @@ function sinceStart() {
   return `<div class="lf-since"><span class="lf-label">🏁 Desde o começo (${C.fromDateKey(all[0].date).toLocaleDateString('pt-BR')} → hoje, ${spanDays} dias)</span>${m.map(([n, a, b, fmt]) => `<div class="lf-vs"><span>${n}</span><small class="muted">${fmt(a)}</small><span>→</span><b class="${b > a ? (n.includes('Peso') ? '' : 'lf-in') : ''}">${fmt(b)}</b></div>`).join('')}</div>`;
 }
 
+function winsWall() {
+  const ym = monthOf(todayKey());
+  const all = [];
+  days().filter((d) => d.date.startsWith(ym)).sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => { (Array.isArray(d.wins) ? d.wins : []).forEach((w) => all.push([d.date, w])); if (d.win) all.push([d.date, d.win]); if (d.bonus) all.push([d.date, '⭐ ' + d.bonus]); });
+  if (!all.length) return '';
+  return `<div class="lf-wall"><span class="lf-label">🏅 Mural de vitórias de ${esc(monthLabel(ym).split(' ')[0])} · ${all.length}</span><div class="lf-wins">${all.slice(0, 40).map(([k, w]) => `<span title="${C.fromDateKey(k).toLocaleDateString('pt-BR')}">✨ ${esc(w)}</span>`).join('')}</div></div>`;
+}
+
 function oneCalendar() {
   const t = todayKey();
   const weeks = 18;
@@ -737,6 +745,7 @@ function renderJourney() {
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${oneCalendar()}
     ${sinceStart()}
+    ${winsWall()}
     <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="shareone">📤 Compartilhar minha evolução</button><button type="button" class="btn btn-sm btn-ghost" data-lf="sharepartner">🤝 Resumo para um parceiro</button></div>
     <div class="lf-chart-foot"><span>dia 1</span><span>${next ? `próximo marco: ${next[1]} (faltam ${next[0] - st.doneDays})` : 'lenda 🏆'}</span><b>+${Math.round((st.mult - 1) * 100)}%</b></div>
     ${(() => {
