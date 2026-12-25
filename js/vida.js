@@ -869,6 +869,12 @@ function perWeek() {
   const span = Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(l[0].date)) / 864e5) + 1;
   return span >= 14 ? jBox('📏 Ritmo desde o começo', `<p class="lf-small">Média de <b>${num((l.length / span) * 7)} dias por semana</b> desde ${jdate(l[0].date)}.</p>`) : '';
 }
+function myActions() {
+  const m = new Map();
+  jDone().filter((d) => d.one.custom).forEach((d) => { const k = d.one.custom.toLowerCase(); const x = m.get(k) || { t: d.one.custom, n: 0 }; x.n += 1; m.set(k, x); });
+  const top = [...m.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+  return top.length ? jBox('✏️ Ações que você mesmo escreveu', top.map((x) => jRow(esc(x.t), `${x.n}x`)).join('')) : '';
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -896,6 +902,7 @@ function renderJourney() {
     ${perMonth()}
     ${marksHit()}
     ${perWeek()}
+    ${myActions()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
