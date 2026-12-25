@@ -2427,7 +2427,7 @@ function todayQuick(s) {
 }
 function readingNow() {
   const l = books().filter((b) => b.status === 'lendo' && b.pages);
-  return l.map((b) => `<div class="lf-reading"><p class="lf-small">📕 <b>${esc(b.title)}</b>: página <input class="input lf-in-num" id="lfBk-${esc(b.id)}" inputmode="numeric" data-lf-bk="${esc(b.id)}" value="${b.read || 0}" aria-label="Página atual"> de ${b.pages}</p>${bar(Math.min(1, (b.read || 0) / b.pages), 'is-green')}</div>`).join('');
+  return l.map((b) => `<div class="lf-reading"><p class="lf-small">📕 <b>${esc(b.title)}</b>: página <input class="input lf-in-num" id="lfBk-${esc(b.id)}" inputmode="numeric" data-lf-bk="${esc(b.id)}" value="${b.read || 0}" aria-label="Página atual"> de ${b.pages}${(() => { const p = avg(days().filter((x) => x.date > addDays(todayKey(), -7)).map((x) => x.readPages || null)); const left = b.pages - (b.read || 0); return p && left > 0 ? ` · cerca de ${Math.ceil(left / p)} dias de leitura` : ''; })()}</p>${bar(Math.min(1, (b.read || 0) / b.pages), 'is-green')}</div>`).join('');
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
