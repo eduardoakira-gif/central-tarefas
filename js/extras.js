@@ -59,6 +59,11 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-x="summary"]')) return;
   shareText(summaryText(), (m) => { const b = e.target.closest('button'); b.textContent = m; }, 'Resumo da semana');
 });
+add('report', () => {
+  const m = {};
+  open().filter((t) => t.dueDate && t.dueDate < today()).forEach((t) => (m[t.area] = (m[t.area] || 0) + 1));
+  return group('Onde estão os atrasos', Object.entries(m).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<div class="x-row"><span>${esc(areaName(a))}</span><small>${n}</small></div>`).join(''));
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
