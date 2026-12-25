@@ -158,6 +158,16 @@ add('report', () => {
   open().forEach((t) => (t.tags || []).forEach((g) => (m[g] = (m[g] || 0) + 1)));
   return group('Abertas por etiqueta', Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g, n]) => `<div class="x-row"><span>#${esc(g)}</span><small>${n}</small></div>`).join(''));
 });
+add('team', () => {
+  const w = open().filter((t) => t.status === 'waiting' && t.waitingFor && t.waitingSince && daysAgo(t.waitingSince) >= 3);
+  return w.length ? group('Para cobrar', '<button type="button" class="btn btn-sm" data-x="chase">📋 Copiar lista de cobranças</button>') : '';
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-x="chase"]');
+  if (!b) return;
+  const l = open().filter((t) => t.status === 'waiting' && t.waitingFor && t.waitingSince && daysAgo(t.waitingSince) >= 3).sort((a, b) => a.waitingSince.localeCompare(b.waitingSince));
+  shareText(['Pendências que estou aguardando:', ...l.map((t) => `• ${t.waitingFor}: ${t.title} (há ${daysAgo(t.waitingSince)} dias)`)].join('\n'), (m) => { b.textContent = m; }, 'Cobranças');
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
