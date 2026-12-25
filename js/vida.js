@@ -1198,6 +1198,7 @@ function renderDiary() {
   ${diaryList('les', '💡 O que você aprendeu', fieldList('lesson'))}
   ${diaryList('int', '🎯 Intenções recentes', fieldList('intent'))}
   ${diaryList('top', '😄 Seus melhores dias', days().filter((x) => x.mood === 5).sort((a, b) => b.date.localeCompare(a.date)).map((x) => [x.date, x.win || (x.journal || '').slice(0, 80) || (x.tags || []).join(', ') || 'Humor no máximo']))}
+  ${monthWriting()}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1419,6 +1420,13 @@ function diaryList(key, title, entries) {
   return `<details class="card lf-card lf-dl" data-k="${key}"${V['dl' + key] ? ' open' : ''}><summary><b>${title}</b> <small class="muted">(${entries.length})</small></summary>${entries.slice(0, 12).map(([d, t]) => `<button type="button" class="lf-dlrow" data-lf="goto" data-v="${d}"><small>${dbr(d)}</small><span>${esc(t)}</span></button>`).join('')}</details>`;
 }
 const fieldList = (f) => days().filter((x) => x[f]).sort((a, b) => b.date.localeCompare(a.date)).map((x) => [x.date, x[f]]);
+function monthWriting() {
+  const l = thisMonth().filter((x) => x.journal);
+  if (l.length < 2) return '';
+  const w = l.reduce((a, x) => a + nWords(x.journal), 0);
+  const top = l.slice().sort((a, b) => nWords(b.journal) - nWords(a.journal))[0];
+  return `<p class="muted lf-small">📝 No mês: <b>${w}</b> palavras · média de ${Math.round(w / l.length)} por dia escrito · mais longo em <button type="button" class="btn btn-sm btn-ghost" data-lf="goto" data-v="${top.date}">${dbr(top.date)}</button></p>`;
+}
 function monthTags() {
   const m = monthOf(todayKey());
   const c = {};
