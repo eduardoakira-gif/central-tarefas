@@ -1768,7 +1768,9 @@ function renderHabits() {
   const keys = Array.from({ length: 35 }, (_, i) => addDays(todayKey(), i - 34));
   const streakH = (id) => streak((x) => !!(x.habits || {})[id]);
   const pct = (id) => Math.round((keys.slice(-30).filter((k) => ((map.get(k) || {}).habits || {})[id]).length / 30) * 100);
+  const doneN = list.filter((h) => (d.habits || {})[h.id]).length;
   return `${dateNav()}
+  ${list.length ? `<div class="lf-score card"><div class="lf-ring" style="--p:${Math.round((doneN / list.length) * 100)}"><span>${doneN}/${list.length}</span></div><div><strong>${doneN === list.length ? 'Todos feitos! 🔥' : `Faltam ${list.length - doneN}`}</strong><p class="muted">Hábitos de ${esc(dayLabel(V.date).toLowerCase())}.</p></div></div>` : ''}
   ${renderChallenges()}
   <div class="card lf-insight lf-atomic">⚛️ <b>Método dos hábitos atômicos:</b> comece pela versão de 2 minutos, amarre o hábito a algo que você já faz (“depois de…”) e lembre de quem você quer ser. Falhou um dia? Tudo bem. <b>Só não falhe duas vezes.</b></div>
   ${list.length ? `<div class="lf-hlist">${list.map((h) => { const st = habitStats(h, V.date); return `<section class="card lf-card lf-hcard${st.risk ? ' is-risk' : ''}">
