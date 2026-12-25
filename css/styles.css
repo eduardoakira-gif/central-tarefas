@@ -2450,3 +2450,6 @@ body.lr-open { overflow: hidden; }
 .lf-wall { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
 .lf-gratline summary { cursor: pointer; }
 .lf-gratline[open] { gap: 6px; }
+.lf-daychips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
+.lf-daychips span { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; color: var(--text-2); }
+.lf-daychips span.on { border-color: color-mix(in srgb, var(--green) 50%, var(--border)); background: var(--green-soft); color: var(--text); }

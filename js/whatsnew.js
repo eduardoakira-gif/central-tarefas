@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["15.8", "Seu dia em um olhar", ["Topo do Hoje: o resumo do dia em bolinhas (1%, água, humor, hábitos e vitórias), que ficam verdes conforme você cumpre."]],
   ["15.7", "Linha do tempo da gratidão", ["Diário: todas as coisas boas que você anotou, em ordem, num só lugar."]],
   ["15.6", "Mural de vitórias", ["Jornada 1%: todas as vitórias do mês num mural (pequenas vitórias, vitória do dia e bônus). Para lembrar, nos dias difíceis, de tudo que já deu certo."]],
   ["15.5", "Pausa sem culpa", ["Viagem, doença ou férias? Na Jornada 1%, pause a sequência por 3, 7 ou 14 dias. Os dias de pausa não quebram a corrente."]],
