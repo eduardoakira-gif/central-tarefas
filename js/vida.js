@@ -571,6 +571,37 @@ function celebrate() {
 }
 const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 
+async function doOne(date) {
+  const s = settings(); const st = onePct(); const cur = todayOne(s, date); const lvl = st.lv[cur.t];
+  await patchDay(date, { one: { t: cur.t, done: true, lv: lvl, custom: cur.custom || null } });
+  const after = onePct();
+  H.toast(after.lv[cur.t] > lvl ? `🆙 Subiu de nível em ${TRACKS[cur.t][0]}!` : `🌱 +1% feito! ${praise()}`);
+  celebrate();
+}
+let helloShown = false;
+function maybeHello() {
+  if (helloShown) return;
+  const h = new Date().getHours();
+  if (h < 5 || h >= 13) return;
+  const key = 'ct-1pct-hello:' + todayKey();
+  try { if (localStorage.getItem(key)) return; } catch {}
+  const s = settings();
+  if (s.hello === false) return;
+  const one = todayOne(s, todayKey());
+  if (one.done) return;
+  helloShown = true;
+  try { localStorage.setItem(key, '1'); } catch {}
+  const st = onePct();
+  const [tn, steps] = TRACKS[one.t];
+  const act = one.custom || steps[st.lv[one.t]];
+  const pl = plantOf(st.doneDays);
+  const plan = day(todayKey()).plan1;
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="lfHello" class="dialog lf-hello"><div class="lf-hello-in"><span class="lf-plant">${pl[1]}</span><p class="muted">Bom dia! ${st.streakN ? `${st.streakN} dia${st.streakN > 1 ? 's' : ''} seguidos. ` : ''}Seu 1% de hoje (${tn}):</p><h2>${esc(act)}</h2>${plan ? `<p class="lf-small">📍 Você planejou: <b>${esc(plan)}</b></p>` : ''}<div class="lf-row lf-center"><button type="button" class="btn btn-primary" data-hello="done">Feito agora ✓</button><button type="button" class="btn" data-hello="later">Faço mais tarde</button></div><button type="button" class="btn btn-sm btn-ghost" data-hello="off">Não mostrar mais este aviso</button></div></dialog>`);
+  const dlg = document.getElementById('lfHello');
+  dlg.addEventListener('click', async (e) => { const b = e.target.closest('[data-hello]'); if (!b) return; dlg.close(); dlg.remove(); if (b.dataset.hello === 'done') await doOne(todayKey()); if (b.dataset.hello === 'off') { await saveSettings({ hello: false }); H.toast('Ok, o aviso de bom dia foi desligado.'); } });
+  dlg.showModal();
+}
+
 function onePctCard(s, d) {
   const st = onePct();
   const one = todayOne(s, V.date);
@@ -2187,6 +2218,7 @@ export function lifeStrip() {
     const sc = Math.round(dayScore(d, s) * 100);
     const hs = habitsOf(s);
     const hd = hs.filter((h) => (d.habits || {})[h.id]).length;
+    setTimeout(() => { try { maybeHello(); } catch {} }, 900);
     return `<section class="card lf-strip">
       ${(() => { const one = todayOne(s, t); if (one.done) return ''; const st = onePct(); const [, steps] = TRACKS[one.t]; return `<button type="button" class="lf-strip-one" data-lfs="one" title="Seu 1% de hoje">🌱 <b>1%:</b> ${esc(steps[st.lv[one.t]])}</button>`; })()}
       <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>${(() => { const r = readiness(s); return r != null ? `⚡ ${r} · ` : ''; })()}💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
@@ -2206,7 +2238,7 @@ export function initLife(helpers) {
   document.addEventListener('click', async (e) => {
     const sb = e.target.closest('[data-lfs]');
     if (sb && !locked() && (sb.dataset.lfs === 'manha' || sb.dataset.lfs === 'noite')) return openCheckin(sb.dataset.lfs, todayKey());
-    if (sb && !locked() && sb.dataset.lfs === 'one') { const s = settings(); const t = todayKey(); const st = onePct(); const cur = todayOne(s, t); const lvl = st.lv[cur.t]; await patchDay(t, { one: { t: cur.t, done: true, lv: lvl } }); const after = onePct(); H.toast(after.lv[cur.t] > lvl ? `🆙 Subiu de nível em ${TRACKS[cur.t][0]}!` : `🌱 +1% feito! ${praise()}`); celebrate(); return; }
+    if (sb && !locked() && sb.dataset.lfs === 'one') return doOne(todayKey());
     if (sb && !locked()) {
       const s = settings(); const t = todayKey();
       let n = 0;

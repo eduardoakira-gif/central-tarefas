@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ['14.1', 'Vida: bom dia com o seu 1%', ['Na primeira vez que você abre a Central de manhã (até 13h), aparece o seu 1% do dia com a sua planta e a sequência. Um toque marca como feito. Dá para desligar o aviso.']],
   ['14.0', 'Vida: comemore cada passo', ['Confete na tela quando você faz o seu 1%, bate a meta de água ou completa uma rotina. Comemorar torna o hábito prazeroso, e hábito prazeroso se repete.', 'Mensagens de incentivo diferentes a cada 1% feito.']],
   ['13.9', 'Vida: calma e gratidão em um toque', ['1 minuto para respirar: um toque abre a respiração guiada de 1 minuto (bom para ansiedade, cansaço ou dispersão) e conta na meditação.', 'Uma coisa boa de hoje: anote uma gratidão em segundos, até 3 por dia.']],
   ['13.8', 'Vida: semana à vista e ritual de domingo', ['Seu 1% mostra os últimos 7 dias em bolinhas: dá para ver a consistência de relance.', 'Ritual da semana (sábado, domingo ou segunda): em 2 minutos você dá uma nota para a semana, anota o que funcionou e escolhe o 1% da próxima semana, que aparece no topo do Hoje.']],
