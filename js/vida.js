@@ -633,6 +633,25 @@ function onePctCard(s, d) {
     ${isMon && st.lastWeek ? `<p class="muted lf-small">Semana passada: ${st.lastWeek} de 7 dias de 1%. ${st.lastWeek >= 5 ? 'Semana forte!' : 'Esta semana dá para subir.'}</p>` : ''}
   </section>`;
 }
+function sinceStart() {
+  const s = settings();
+  const all = days().sort((a, b) => a.date.localeCompare(b.date));
+  if (all.length < 10) return '';
+  const first = all.slice(0, 7), last = all.slice(-7);
+  const spanDays = Math.round((C.fromDateKey(all[all.length - 1].date) - C.fromDateKey(all[0].date)) / 86400000);
+  if (spanDays < 14) return '';
+  const m = [
+    ['💧 Água/dia', (ds) => avg(ds.map((d) => (d.water ? (d.water * s.cup) / 1000 : null))), (v) => `${num(v, 1)} L`],
+    ['😴 Sono', (ds) => avg(ds.map((d) => sleepHours(d.sleepStart, d.sleepEnd))), (v) => hm(v)],
+    ['🙂 Humor', (ds) => avg(ds.map((d) => d.mood || null)), (v) => `${num(v)}/5`],
+    ['🌱 1% na semana', (ds) => ds.filter((d) => d.one && d.one.done).length, (v) => `${v}/7`],
+    ['🏅 Vitórias', (ds) => ds.reduce((a, d) => a + (Array.isArray(d.wins) ? d.wins.length : 0), 0), (v) => `${v}`],
+    ['⚖️ Peso', (ds) => avg(ds.map((d) => d.weight || null)), (v) => `${num(v)} kg`],
+  ].map(([n, f, fmt]) => [n, f(first), f(last), fmt]).filter(([, a, b]) => a != null && b != null && (a || b));
+  if (!m.length) return '';
+  return `<div class="lf-since"><span class="lf-label">🏁 Desde o começo (${C.fromDateKey(all[0].date).toLocaleDateString('pt-BR')} → hoje, ${spanDays} dias)</span>${m.map(([n, a, b, fmt]) => `<div class="lf-vs"><span>${n}</span><small class="muted">${fmt(a)}</small><span>→</span><b class="${b > a ? (n.includes('Peso') ? '' : 'lf-in') : ''}">${fmt(b)}</b></div>`).join('')}</div>`;
+}
+
 function oneCalendar() {
   const t = todayKey();
   const weeks = 18;
@@ -667,6 +686,7 @@ function renderJourney() {
     <p class="muted lf-small">Melhorar 1% por dia parece nada, mas acumula: em 30 dias são 35% a mais e em um ano, 37 vezes. Uma ação pequena por dia, e ela fica um pouco mais difícil a cada ${REPS} vezes.</p>
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${oneCalendar()}
+    ${sinceStart()}
     <div class="lf-chart-foot"><span>dia 1</span><span>${next ? `próximo marco: ${next[1]} (faltam ${next[0] - st.doneDays})` : 'lenda 🏆'}</span><b>+${Math.round((st.mult - 1) * 100)}%</b></div>
     ${(() => {
       const weak = TRACK_KEYS.map((k) => [k, st.count[k] || 0]).sort((a, b) => a[1] - b[1])[0][0];

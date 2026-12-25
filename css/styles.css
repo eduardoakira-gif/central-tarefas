@@ -2437,3 +2437,4 @@ body.lr-open { overflow: hidden; }
 .lf-heat i.c3, .lf-hl.c3 { background: var(--green); }
 .lf-heat i.cf { background: transparent; }
 .lf-heat i.t { outline: 2px solid var(--text); outline-offset: 1px; }
+.lf-since { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--border); }
