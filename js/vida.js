@@ -2312,6 +2312,15 @@ function avgRow(label, pick, goal, fmt) {
   return `<p class="lf-small">${label}: <b>${fmt(cur)}</b> em média · meta ${fmt(goal)} (${Math.round((cur / goal) * 100)}%)${Math.abs(d) >= 0.05 ? ` <span class="${d > 0 ? 'lf-in' : 'lf-out'}">${d > 0 ? '▲' : '▼'}</span>` : ''}</p>`;
 }
 
+function savedRow(s) {
+  const l = txs().filter((t) => monthOf(t.date) === monthOf(todayKey()));
+  const inc = l.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
+  const out = l.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento').reduce((a, t) => a + t.amount, 0);
+  if (!inc) return '<p class="lf-small">💰 Guardado no mês: <b>lance suas entradas em Finanças</b> para ver.</p>';
+  const pct = Math.round(((inc - out) / inc) * 100);
+  return `<p class="lf-small">💰 Não gasto neste mês: <b>${brl(inc - out)}</b> (${pct}% das entradas)${s.saveGoalPct ? ` · meta ${num(s.saveGoalPct)}% ${pct >= s.saveGoalPct ? '<span class="lf-in">✓</span>' : ''}` : ''}.</p>`;
+}
+
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2347,6 +2356,7 @@ function nowVsGoal() {
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
     ${avgRow('🏃 Movimento', (x) => x.exMin, s.exGoal, (v) => `${num(v, 0)} min`)}
     ${avgRow('🧘 Meditação', (x) => x.medMin, s.medGoal, (v) => `${num(v, 0)} min`)}
+    ${savedRow(s)}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
   </section>`;
 }
