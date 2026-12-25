@@ -1231,6 +1231,7 @@ function renderFin() {
   </div>
   ${finPace(ym, list, inc, out)}
   ${dupWarn(list)}
+  ${dailyAvg(ym, out)}
   ${renderPlan(ym, list)}
   <form class="card lf-card lf-quick" data-lf-form="quick">
     <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
@@ -1348,6 +1349,13 @@ function monthTags() {
   days().filter((x) => monthOf(x.date) === m).forEach((x) => (x.tags || []).forEach((t) => (c[t] = (c[t] || 0) + 1)));
   const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5);
   return top.length ? `<p class="muted lf-small">🏷️ Este mês marcaram: ${top.map(([t, n]) => `<b>${esc(t)}</b> ${n}x`).join(' · ')}</p>` : '';
+}
+
+function dailyAvg(ym, out) {
+  if (!out) return '';
+  const [y, m] = ym.split('-').map(Number);
+  const n = ym === monthOf(todayKey()) ? Number(todayKey().slice(8)) : new Date(y, m, 0).getDate();
+  return `<p class="muted lf-small">📆 Média de saídas: <b>${brl(out / n)}</b> por dia.</p>`;
 }
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
