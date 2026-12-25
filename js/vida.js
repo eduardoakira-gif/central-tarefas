@@ -2344,6 +2344,7 @@ function nowVsGoal() {
     ${line}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
+    ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
     <p class="lf-small">😴 Sono: <b>${sl == null ? 'sem registro nos últimos 7 dias' : `${hm(sl)} de média em 7 dias`}</b> · meta ${num(s.sleepGoal)}h.</p>
   </section>`;
 }
