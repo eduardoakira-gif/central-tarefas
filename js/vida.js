@@ -1202,6 +1202,7 @@ function renderDiary() {
   ${moodVs()}
   ${moodWeekday()}
   ${topWords()}
+  ${weekDigest()}
   ${moodCalendar()}
   ${(() => { const g = []; days().sort((a, b) => b.date.localeCompare(a.date)).forEach((d) => (d.grat || []).filter(Boolean).forEach((x) => g.push([d.date, x]))); return g.length >= 3 ? `<details class="card lf-card lf-gratline"><summary><b>🙏 Linha do tempo da gratidão</b> <span class="muted lf-small">${g.length} coisas boas</span></summary>${g.slice(0, 60).map(([k, x]) => `<div class="lf-upc"><span class="lf-upc-d">${C.fromDateKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span><span>${esc(x)}</span></div>`).join('')}</details>` : ''; })()}
   ${memoryCard()}
@@ -1450,6 +1451,10 @@ function topWords() {
   thisMonth().forEach((x) => String(x.journal || '').toLowerCase().split(/[^a-zà-ú]+/).filter((w) => w.length > 3 && !STOP.has(w)).forEach((w) => (c[w] = (c[w] || 0) + 1)));
   const top = Object.entries(c).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 8);
   return top.length >= 3 ? `<div class="lf-chips">${top.map(([w, n]) => `<button type="button" class="lf-chip" data-lf="qword" data-v="${esc(w)}">${esc(w)} · ${n}</button>`).join('')}</div>` : '';
+}
+function weekDigest() {
+  const l = days().filter((x) => x.date > addDays(todayKey(), -7) && (x.win || x.lesson));
+  return l.length ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="copyweek">📋 Copiar vitórias e aprendizados da semana</button>' : '';
 }
 function monthTags() {
   const m = monthOf(todayKey());
@@ -3197,6 +3202,7 @@ export function initLife(helpers) {
     if (a === 'copyfin') { const l = txs().filter((t) => monthOf(t.date) === V.month); const i = total(l.filter((t) => t.kind === 'in')), o = total(outs(l)); return shareText(`${monthLabel(V.month)}: entradas ${brl(i)}, saídas ${brl(o)}, saldo ${brl(i - o)}`, H.toast, 'Resumo do mês'); }
     if (a === 'pickcat') { V.txcat = V.txcat === v ? '' : v; rerender(); const t = V.el.querySelector('#lfTxq'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (a === 'qword') { V.q = V.q === v ? '' : v; return rerender(); }
+    if (a === 'copyweek') { const l = days().filter((x) => x.date > addDays(todayKey(), -7) && (x.win || x.lesson)).sort((p, q) => p.date.localeCompare(q.date)); return shareText(l.map((x) => `${dbr(x.date)}${x.win ? ` · vitória: ${x.win}` : ''}${x.lesson ? ` · aprendi: ${x.lesson}` : ''}`).join('\n'), H.toast, 'Minha semana'); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
