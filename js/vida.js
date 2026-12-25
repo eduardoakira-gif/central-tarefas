@@ -305,12 +305,13 @@ function parseQuick(text) {
 /** Metas cumpridas no dia (0–1). */
 function dayScore(d, s) {
   const checks = [];
-  checks.push(((d.water || 0) * s.cup) / s.waterGoal);
+  const f = d.light ? 0.5 : 1; // dia leve: metas pela metade
+  checks.push(((d.water || 0) * s.cup) / (s.waterGoal * f));
   const sl = sleepHours(d.sleepStart, d.sleepEnd);
-  checks.push(sl == null ? 0 : sl / s.sleepGoal);
-  checks.push((d.medMin || 0) / s.medGoal);
-  checks.push((d.readPages || 0) / s.readGoal);
-  checks.push((d.exMin || 0) / s.exGoal);
+  checks.push(sl == null ? 0 : sl / (s.sleepGoal * (d.light ? 0.85 : 1)));
+  checks.push((d.medMin || 0) / (s.medGoal * f));
+  checks.push((d.readPages || 0) / (s.readGoal * f));
+  checks.push((d.exMin || 0) / (s.exGoal * f));
   checks.push(d.journal || (d.grat || []).some(Boolean) ? 1 : 0);
   return checks.reduce((a, b) => a + Math.min(1, b), 0) / checks.length;
 }
@@ -659,6 +660,7 @@ function onePctCard(s, d) {
     ${one.done ? (() => { const bi = Math.floor(C.fromDateKey(V.date) / 86400000 + (V.bonusN || 0)) % BONUS.length; return d.bonus ? `<p class="lf-small lf-in">⭐ Bônus feito: ${esc(d.bonus)}</p>` : `<div class="lf-bonus"><span>⭐ Bônus opcional: <b>${esc(BONUS[bi])}</b></span><span class="lf-row"><button type="button" class="btn btn-sm" data-lf="bonus" data-v="${esc(BONUS[bi])}">Feito</button><button type="button" class="btn btn-sm btn-ghost" data-lf="bonusnext" aria-label="Outro bônus">↻</button></span></div>`; })() : ''}
     ${(() => { const av = d.avoid; if (!av) return `<details class="lf-avoid"><summary class="lf-small">🚫 E uma coisa a menos hoje?</summary><div class="lf-chips">${AVOID.map((x) => `<button type="button" class="lf-chip" data-lf="avoid" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></details>`; return `<div class="lf-bonus"><span>🚫 Hoje sem: <b>${esc(av.t)}</b>${av.ok === true ? ' <span class="lf-in">✓ consegui</span>' : av.ok === false ? ' <span class="muted">· amanhã tem outra chance</span>' : ''}</span>${av.ok == null ? `<span class="lf-row"><button type="button" class="btn btn-sm" data-lf="avoidok" data-v="1">Consegui</button><button type="button" class="btn btn-sm btn-ghost" data-lf="avoidok" data-v="0">Não deu</button></span>` : ''}</div>`; })()}
     ${(one.done || new Date().getHours() >= 17) && V.date === todayKey() ? (() => { const tm = day(addDays(todayKey(), 1)); return tm.plan1 ? `<p class="lf-small">🗓️ Amanhã: ${tm.one && tm.one.t ? TRACKS[tm.one.t][0] + ' · ' : ''}<b>${esc(tm.plan1)}</b> <button type="button" class="btn btn-sm btn-ghost" data-lf="unplan">mudar</button></p>` : `<form class="lf-plan1" data-lf-form="plan1"><span class="lf-label">🗓️ Planeje o 1% de amanhã: quando e onde?</span><div class="lf-row"><select class="input lf-bcat" name="t">${TRACK_KEYS.map((k) => `<option value="${k}"${k === todayOne(s, addDays(todayKey(), 1)).t ? ' selected' : ''}>${TRACKS[k][0]}</option>`).join('')}</select><input class="input" name="plan" placeholder="Ex.: às 7h, logo depois do café" maxlength="80" autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">Ok</button></div><small class="muted">Quem decide quando e onde vai fazer tem muito mais chance de fazer.</small></form>`; })() : ''}
+    ${V.date === todayKey() ? (d.light ? `<div class="lf-light">🫶 <span><b>Dia leve ativado.</b> Metas pela metade e a versão mais fácil do 1% já vale. Cuidar de si também é evoluir.</span><button type="button" class="btn btn-sm btn-ghost" data-lf="light" data-v="0">Desativar</button></div>` : `<button type="button" class="btn btn-sm btn-ghost lf-lightbtn" data-lf="light" data-v="1">😮‍💨 Dia difícil? Ativar dia leve</button>`) : ''}
     ${isMon && st.lastWeek ? `<p class="muted lf-small">Semana passada: ${st.lastWeek} de 7 dias de 1%. ${st.lastWeek >= 5 ? 'Semana forte!' : 'Esta semana dá para subir.'}</p>` : ''}
   </section>`;
 }
@@ -2376,6 +2378,7 @@ export function initLife(helpers) {
       return shareText(`🤝 Meu check-in da semana:\n🌱 1% feito em ${done} de ${wk.length} dias\n🏅 ${wins} pequenas vitórias\n🔥 Sequência: ${st.streakN} dias\nMe cobra semana que vem? E você, como foi a sua?`, H.toast, 'Check-in da semana');
     }
     if (a === 'deltrack') { if (!(await H.confirmDialog({ title: 'Remover esta trilha?', message: 'Os dias de 1% feitos nela continuam contando.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ myTracks: (s.myTracks || []).filter((t) => t.id !== v), pctFocus: s.pctFocus === v ? null : s.pctFocus }); }
+    if (a === 'light') { await patchDay(V.date, { light: v === '1' }); return H.toast(v === '1' ? '🫶 Dia leve: faça o mínimo com carinho. Amanhã a gente sobe de novo.' : 'Dia leve desativado.'); }
     if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
     if (a === 'onefocus') { await saveSettings({ pctFocus: v || null, pctFocusUntil: null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }

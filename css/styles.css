@@ -2441,3 +2441,6 @@ body.lr-open { overflow: hidden; }
 .lf-mytrack { padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 12px; }
 .lf-mytrack summary { cursor: pointer; }
 .lf-mytrack form { margin-top: 8px; }
+.lf-light { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #7C5CFF 12%, var(--surface)); font-size: 13px; }
+.lf-light span { flex: 1; }
+.lf-lightbtn { align-self: flex-start; }

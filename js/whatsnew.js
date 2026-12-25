@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["15.1", "Dia leve", ["Dia difícil? Ative o dia leve no seu 1%: as metas do dia caem pela metade e a versão mais fácil já vale. Constância também é saber pegar leve sem desistir."]],
   ["15.0", "Recordes e marcos", ["Sua maior sequência de 1% aparece no cartão, e você ganha um aviso quando bate um novo recorde.", "Marcos especiais aos 10, 25, 50, 100, 200 e 365 dias de 1%."]],
   ['14.9', 'Vida: mais rápida', ['A aba Vida e o cartão da tela inicial ficaram bem mais rápidos: a Central só recalcula seus dados quando algo muda, o que deixa os toques (água, 1%, hábitos) instantâneos mesmo com meses de registros.']],
   ['14.8', 'Vida: versão mini para dias difíceis', ['Depois das 20h, se o 1% ainda não foi feito, aparece a versão mini (o degrau anterior, ainda mais fácil). Ela mantém a sequência viva sem contar para subir de nível. Melhor pequeno do que zero.', 'O cartão da tela inicial avisa à noite: “Ainda dá tempo”.']],
