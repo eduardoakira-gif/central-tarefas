@@ -288,6 +288,13 @@ function parseQuick(text) {
   const instM = String(text).match(/\b(\d{1,2})\s*x\b/i);
   const inst = instM ? Number(instM[1]) : 1;
   if (instM) text = String(text).replace(instM[0], ' ');
+  let when = null;
+  const dm = String(text).match(/\banteontem\b|\bdia (\d{1,2})\b/i);
+  if (dm) {
+    if (!dm[1]) when = addDays(todayKey(), -2);
+    else { const n = Number(dm[1]); const t = todayKey(); let ym = monthOf(t); if (n > Number(t.slice(8))) ym = addMonths(ym, -1); const [y, mo] = ym.split('-').map(Number); if (n >= 1 && n <= new Date(y, mo, 0).getDate()) when = `${ym}-${String(n).padStart(2, '0')}`; }
+    if (when) text = String(text).replace(dm[0], ' ');
+  }
   const m = String(text).match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d])/);
   if (!m) return null;
   const amount = parseNum(m[1].includes(',') ? m[1] : m[1].replace(/\.(?=\d{3}(\D|$))/g, ''));
@@ -297,6 +304,7 @@ function parseQuick(text) {
   const cat = ((kind === 'in' ? KW_IN : KW).find(([re]) => re.test(text)) || [null, 'Outros'])[1];
   let date = todayKey();
   if (/\bontem\b/i.test(text)) date = addDays(date, -1);
+  if (when) date = when;
   const pay = /cr[eé]dito|cart[aã]o|parcel/i.test(text) || inst > 1 ? 'credito' : /\bpix\b/i.test(text) ? 'pix' : /d[eé]bito/i.test(text) ? 'debito' : /dinheiro/i.test(text) ? 'dinheiro' : null;
   const desc2 = rest.replace(/\bontem\b/i, '').replace(/\b(no |em )?(cr[eé]dito|cart[aã]o|pix|d[eé]bito|dinheiro|parcelad[oa])\b/gi, '').replace(/\s+/g, ' ').trim();
   return { amount, kind, cat, desc: desc2.replace(/^./, (c) => c.toUpperCase()).slice(0, 120), date, pay: kind === 'in' ? null : pay, inst: kind === 'in' ? 1 : inst };
@@ -2821,7 +2829,7 @@ export function initLife(helpers) {
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
       rerender();
-      H.toast(r.inst > 1 ? `💳 ${brl(r.amount)} em ${r.inst}x de ${brl(r.amount / r.inst)} (${r.cat}).` : `${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.date !== todayKey() ? ' (ontem)' : ''}.`);
+      H.toast(r.inst > 1 ? `💳 ${brl(r.amount)} em ${r.inst}x de ${brl(r.amount / r.inst)} (${r.cat}).` : `${r.kind === 'in' ? '➕ Entrada' : '➖ Gasto'} de ${brl(r.amount)} em ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.date !== todayKey() ? ` (${C.fromDateKey(r.date).toLocaleDateString('pt-BR')})` : ''}.`);
       return;
     }
     if (kind === 'edittx') {
