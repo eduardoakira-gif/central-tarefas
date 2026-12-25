@@ -2060,7 +2060,7 @@ function renderGoals() {
   </section>
   <section class="card lf-card">
     <h3>📦 Seus dados</h3>
-    <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button><button type="button" class="btn btn-sm" data-lf="backup">Backup completo (JSON)</button><label class="btn btn-sm">Restaurar backup<input type="file" accept="application/json,.json" data-lf-restore hidden></label></div>
+    <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="export">Baixar diário (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvall">Baixar finanças (CSV)</button><button type="button" class="btn btn-sm" data-lf="csvone">Baixar Jornada 1% (CSV)</button><button type="button" class="btn btn-sm" data-lf="backup">Backup completo (JSON)</button><label class="btn btn-sm">Restaurar backup<input type="file" accept="application/json,.json" data-lf-restore hidden></label></div>
     <p class="muted lf-small">O backup sai legível (sem criptografia): guarde num lugar seguro.</p>
   </section>`;
 }
@@ -2464,6 +2464,7 @@ export function initLife(helpers) {
     if (a === 'mintent') { const id = 'mi-' + monthOf(todayKey()); const cur = items().find((x) => x.id === id) || { id, type: 'mintent', date: monthOf(todayKey()) + '-01' }; const txt = prompt('Sua intenção para este mês, em uma frase:', cur.text || ''); if (txt == null) return; await save(Object.assign({}, cur, { text: txt.trim().slice(0, 120) })); return H.toast('🗓️ Intenção do mês definida. Ela fica no topo do Hoje.'); }
     if (a === 'guideoff') return saveSettings({ guideOff: true });
     if (a === 'cup') { const n = Number(v); const s = settings(); let before = 0; await patchDay(V.date, (cur) => { before = cur.water || 0; return { water: before === n ? n - 1 : n }; }); if (before * s.cup < s.waterGoal && n * s.cup >= s.waterGoal && before !== n) { H.toast('💧 Meta de água batida!'); celebrate(); } return; }
+    if (a === 'csvone') { const rows = [['Data', 'Área', 'Ação', 'Nível', 'Mini', 'Como foi', 'Bônus', 'Evitou']]; days().filter((d) => d.one && d.one.done).sort((x, y) => x.date.localeCompare(y.date)).forEach((d) => { const tr = TRACKS[d.one.t]; rows.push([d.date, tr ? tr[0] : d.one.t, d.one.custom || (tr ? tr[1][Math.min(d.one.lv || 0, tr[1].length - 1)] : ''), (d.one.lv || 0) + 1, d.one.mini ? 'sim' : '', d.one.feel || '', d.bonus || '', d.avoid && d.avoid.ok ? d.avoid.t : '']); }); return downloadCsv(`jornada-1-porcento-${todayKey()}.csv`, rows); }
     if (a === 'tipnext') { V.tipN = (V.tipN || 0) + 1; return rerender(); }
     if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
