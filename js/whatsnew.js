@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["23.2", "Índice na Marca pessoal", ["Marca pessoal: atalhos no topo levam direto a cada parte."]],
   ["23.1", "Novidades recolhidas", ["Novidades e guia: só as 10 versões mais recentes ficam abertas; as antigas ficam em “Versões anteriores”."]],
   ["23.0", "Calculadora dentro da tela", ["Growth: os campos da calculadora A/B não passam mais da largura do celular."]],
   ["22.9", "Seu dia de entrega", ["Histórico: em qual dia da semana você mais conclui (a partir de 10 tarefas)."]],

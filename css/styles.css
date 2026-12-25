@@ -2483,3 +2483,7 @@ body.lr-open { overflow: hidden; }
 .view[data-view="growth"] form input, .view[data-view="growth"] .card input { min-width: 0; max-width: 100%; }
 .view[data-view="growth"] .card { min-width: 0; }
 .view[data-view="growth"] [class*="ab"] { min-width: 0; flex-wrap: wrap; }
+.x-index { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; max-width: 100%; }
+.x-index .chip { flex: 0 0 auto; }
+.x-fold { border-bottom: 1px solid var(--border); padding: 10px 0; }
+.x-fold > summary { cursor: pointer; font-weight: 600; }

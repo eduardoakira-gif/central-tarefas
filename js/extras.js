@@ -85,6 +85,20 @@ add('history', () => {
   return group('Seu dia de entrega', `<p>Você conclui mais ${i === 0 || i === 6 ? 'no' : 'na'} <b>${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][i]}</b> (${c[i]} de ${l.length}).</p>`);
 });
 const view = (v) => document.querySelector(`section.view[data-view="${v}"]`);
+function index(v) {
+  const sec = view(v);
+  if (!sec) return;
+  const hs = [...sec.querySelectorAll('h2')].filter((h) => h.offsetParent && !h.closest('.x-box, dialog'));
+  let nav = sec.querySelector('.x-index');
+  if (hs.length < 4) { if (nav) nav.remove(); return; }
+  const sig = hs.map((h) => h.textContent).join('|');
+  if (nav && nav.dataset.sig === sig) return;
+  if (!nav) { nav = document.createElement('nav'); nav.className = 'x-index'; nav.setAttribute('aria-label', 'Ir para'); const head = sec.querySelector('.page-head'); if (head) head.after(nav); else sec.prepend(nav); }
+  nav.dataset.sig = sig;
+  nav.textContent = '';
+  hs.forEach((h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = h.firstChild && h.firstChild.textContent.trim() || h.textContent.trim(); b.addEventListener('click', () => { h.style.scrollMarginTop = '70px'; h.scrollIntoView({ behavior: 'smooth' }); }); nav.append(b); });
+}
+add('brand', () => { index('brand'); return ''; });
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
