@@ -1035,6 +1035,7 @@ function renderDiary() {
     .filter((x) => !q || [x.journal, x.win, x.lesson].concat(x.grat || []).join(' ').toLowerCase().includes(q))
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
   return `${dateNav()}
+  ${writeStats()}
   <section class="card lf-card lf-diary">
     <h3>✍️ Como foi ${esc(dayLabel(V.date).toLowerCase())}?</h3>
     <div class="lf-prompt">💭 <span>${esc(promptOf(V.date))}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="useprompt">Responder</button></div>
@@ -1169,6 +1170,13 @@ function catMoves(ym, byCat) {
   return rows.length ? `<section class="card lf-card"><h3>🔀 O que mudou</h3><p class="muted lf-small">Contra ${isNow ? 'o mesmo período do ' : ''}mês anterior.</p>${rows.map(([c, d]) => `<div class="lf-bigrow"><span>${esc(c)}</span><b class="${d > 0 ? 'lf-out' : 'lf-in'}">${d > 0 ? '▲' : '▼'} ${brl(Math.abs(d))}</b></div>`).join('')}</section>` : '';
 }
 function wordsTxt(t) { const n = String(t || '').trim().split(/\s+/).filter(Boolean).length; return n ? `${n} palavra${n > 1 ? 's' : ''}` : ''; }
+
+function writeStats() {
+  const m = monthOf(todayKey());
+  const n = days().filter((x) => x.journal && monthOf(x.date) === m).length;
+  const seq = streak((x) => !!x.journal);
+  return n || seq ? `<p class="muted lf-small">✍️ ${seq} dia${seq === 1 ? '' : 's'} seguido${seq === 1 ? '' : 's'} escrevendo · ${n} neste mês</p>` : '';
+}
 
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
 function finPace(ym, list, inc, out) {
