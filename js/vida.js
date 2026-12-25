@@ -2422,7 +2422,8 @@ function hitRow(s) {
 function todayQuick(s) {
   const d = day(todayKey());
   const f = [['readPages', '📖 Páginas hoje'], ['exMin', '🏃 Minutos de movimento'], ['medMin', '🧘 Minutos de meditação']];
-  return `<div class="lf-today">${f.map(([k, l]) => `<label class="lf-small">${l}<input class="input lf-in-num" id="lfQ-${k}" inputmode="numeric" data-lf-quick="${k}" value="${d[k] || ''}" placeholder="0"></label>`).join('')}</div>`;
+  const cups = d.water || 0;
+  return `<div class="lf-row lf-wrap"><span class="lf-small">💧 Hoje: <b>${num((cups * s.cup) / 1000)} L</b></span><button type="button" class="btn btn-sm" data-lf="qwater" data-v="1">+ 1 copo</button>${cups ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="qwater" data-v="-1">− 1</button>' : ''}</div><div class="lf-today">${f.map(([k, l]) => `<label class="lf-small">${l}<input class="input lf-in-num" id="lfQ-${k}" inputmode="numeric" data-lf-quick="${k}" value="${d[k] || ''}" placeholder="0"></label>`).join('')}</div>`;
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
@@ -3067,6 +3068,7 @@ export function initLife(helpers) {
     }
     if (a === 'copyprog') { const ws = weighs(); if (!ws.length) return H.toast('Registre um peso primeiro.'); const f = ws[0], c = ws[ws.length - 1], g = settings().weightGoal; return shareText(`Peso: ${num(c.weight)} kg (${sign(Math.round((c.weight - f.weight) * 10) / 10)} kg desde ${br(f.date)})${g ? ` · meta ${num(g)} kg` : ''}`, H.toast, 'Meu progresso'); }
     if (a === 'delm') { const [k, d] = v.split('|'); if (await H.confirmDialog({ title: `Apagar o registro de ${br(d)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(d, { [k]: null }); rerender(); } return; }
+    if (a === 'qwater') { await patchDay(todayKey(), (cur) => ({ water: Math.max(0, (cur.water || 0) + Number(v)) })); return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
