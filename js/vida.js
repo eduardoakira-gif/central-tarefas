@@ -768,6 +768,12 @@ function forecast() {
   return `<p class="lf-small">🔭 No ritmo das últimas 2 semanas, você chega a <b>${next} dias de 1%</b> por volta de <b>${C.fromDateKey(when).toLocaleDateString('pt-BR')}</b>.</p>`;
 }
 
+function feelMix() {
+  const l = oneDays().filter((d) => d.one.feel).slice(-30);
+  if (l.length < 5) return '';
+  return `<p class="lf-small">🎚️ Nos últimos ${l.length} passos avaliados: ${[['facil', '😌 fácil'], ['ok', '🙂 ok'], ['dificil', '😓 difícil']].map(([k, n]) => `${n} <b>${l.filter((d) => d.one.feel === k).length}</b>`).join(' · ')}.</p>`;
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -812,6 +818,7 @@ function renderJourney() {
     ${last30()}
     ${weekdayOne()}
     ${forecast()}
+    ${feelMix()}
     ${oneCalendar()}
     ${reflectCard()}
     ${oneHistory()}
