@@ -858,6 +858,11 @@ function perMonth() {
   if (m.size < 2) return '';
   return jBox('📆 Dias de 1% por mês', [...m.entries()].slice(-6).map(([k, n]) => `<div class="lf-catrow"><span>${k.slice(5)}/${k.slice(2, 4)}</span><div class="lf-bar is-green"><i style="width:${Math.round((n / 31) * 100)}%"></i></div><b>${n}</b></div>`).join(''));
 }
+function marksHit() {
+  const l = jDone();
+  const rows = [1, 7, 30, 66, 100, 365].filter((n) => l.length >= n).map((n) => jRow(n === 1 ? 'Primeiro dia' : `${n}º dia`, jdate(l[n - 1].date)));
+  return rows.length > 1 ? jBox('🏁 Quando você chegou', rows.join('')) : '';
+}
 function renderJourney() {
   const s = settings();
   const st = onePct();
@@ -883,6 +888,7 @@ function renderJourney() {
     ${lastPerTrack()}
     ${miniShare()}
     ${perMonth()}
+    ${marksHit()}
     ${oneHistory()}
     ${sinceStart()}
     ${winsWall()}
