@@ -860,7 +860,7 @@ function renderToday() {
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
   const simpleMode = s.simple !== false;
   const hidden = simpleMode ? CARDS.map(([k]) => k).filter((k) => !['agua', 'humor', 'habitos', 'vsme', 'wins', 'ritual', 'calma', 'grat1', 'dica'].includes(k)).concat(['energia', 'agenda', 'rotina', 'estudo', 'pessoas']) : Array.isArray(s.hideCards) ? s.hideCards : [];
-  const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}${simpleMode ? '[data-view="life"] .lf-minigoals,[data-view="life"] .lf-big3mini,[data-view="life"] .lf-customize,[data-view="life"] .lf-insight:not(.lf-ppl),[data-view="life"] .lf-score{display:none!important}' : ''}</style>` : '';
+  const css = hidden.length ? `<style>${hidden.map((k) => `[data-view="life"] [data-card="${k}"]`).join(',')}{display:none!important}${simpleMode ? '[data-view="life"] .lf-minigoals,[data-view="life"] .lf-big3mini,[data-view="life"] .lf-customize,[data-view="life"] .lf-insight:not(.lf-ppl),[data-view="life"] .lf-score{display:none!important}' + ['1pct', 'humor', 'agua', 'habitos', 'wins', 'grat1', 'diario1', 'ritual', 'vsme', 'dica', 'calma'].map((k, i) => `[data-view="life"] [data-card="${k}"]{order:${i}}`).join('') : ''}</style>` : '';
   const hasSettings = items().some((x) => x.type === 'settings');
   const onboard = !hasSettings ? `<form class="card lf-card lf-onboard" data-lf-form="onboard">
     <h3>👋 Primeiros passos: suas metas</h3>
