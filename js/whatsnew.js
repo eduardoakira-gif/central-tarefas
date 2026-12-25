@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["28.2", "Medidas de outro dia", ["Metas: registre cintura, quadril, braço ou gordura de uma data passada."]],
   ["28.1", "Barra de progresso nas medidas", ["Metas: cintura, quadril, braço e gordura ganham barra de progresso até a meta."]],
   ["28.0", "Mudança desde a última medição", ["Metas: cada medida do corpo mostra quanto mudou desde o registro anterior."]],
   ["27.9", "Peso atual x meta no Hoje", ["Hoje: linha com peso atual, meta e quanto falta; toque para abrir Metas. Só aparece se houver meta."]],

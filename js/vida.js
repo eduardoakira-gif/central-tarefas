@@ -2335,7 +2335,7 @@ const weighs = () => days().filter((x) => x.weight).sort((a, b) => a.date.locale
 const sign = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + num(Math.abs(d));
 const gap = (a, b) => Math.round((C.fromDateKey(b) - C.fromDateKey(a)) / 864e5);
 function pastWeight() {
-  return `<details class="lf-past"${V.pastOpen ? ' open' : ''}><summary class="lf-small"><b>Registrar peso de outro dia</b></summary><div class="lf-row lf-wrap"><input class="input" type="date" id="lfPastD" max="${todayKey()}" aria-label="Data"><input class="input lf-in-num" id="lfPastW" inputmode="decimal" placeholder="kg" aria-label="Peso em kg"><button type="button" class="btn btn-sm" data-lf="pastw">Salvar</button></div></details>`;
+  return `<details class="lf-past"${V.pastOpen ? ' open' : ''}><summary class="lf-small"><b>Registrar peso ou medida de outro dia</b></summary><div class="lf-row lf-wrap"><select class="input" id="lfPastK" aria-label="O que registrar"><option value="weight">Peso (kg)</option><option value="waist">Cintura (cm)</option><option value="hip">Quadril (cm)</option><option value="arm">Braço (cm)</option><option value="fat">Gordura (%)</option></select><input class="input" type="date" id="lfPastD" max="${todayKey()}" aria-label="Data"><input class="input lf-in-num" id="lfPastW" inputmode="decimal" placeholder="valor" aria-label="Valor"><button type="button" class="btn btn-sm" data-lf="pastw">Salvar</button></div></details>`;
 }
 function weightList() {
   const ws = weighs();
@@ -3021,7 +3021,7 @@ export function initLife(helpers) {
     if (a === 'samesleep') { const y = day(addDays(V.date, -1)); return patchDay(V.date, { sleepStart: y.sleepStart, sleepEnd: y.sleepEnd }); }
     if (a === 'usefocus') { const t = day(addDays(V.date, -1)).intent; if (t) await patchDay(V.date, { focus: t }); return; }
     if (a === 'copyday') return shareText(day(V.date).journal || '', H.toast, 'Meu diário');
-    if (a === 'pastw') { const d = V.el.querySelector('#lfPastD').value, w = parseNum(V.el.querySelector('#lfPastW').value); if (!d || d > todayKey()) return H.toast('Escolha uma data até hoje.'); if (!w || w < 20 || w > 400) return H.toast('Digite um peso em kg, como 82,5.'); V.pastOpen = true; await patchDay(d, { weight: Math.round(w * 10) / 10 }); H.toast('⚖️ Peso registrado em ' + br(d) + '.'); return rerender(); }
+    if (a === 'pastw') { const k = V.el.querySelector('#lfPastK').value, d = V.el.querySelector('#lfPastD').value, w = parseNum(V.el.querySelector('#lfPastW').value); if (!d || d > todayKey()) return H.toast('Escolha uma data até hoje.'); const [lo, hi] = k === 'weight' ? [20, 400] : [1, 300]; if (!w || w < lo || w > hi) return H.toast('Digite um número válido.'); V.pastOpen = true; await patchDay(d, { [k]: Math.round(w * 10) / 10 }); H.toast('✅ Registrado em ' + br(d) + '.'); return rerender(); }
     if (a === 'delw') { if (await H.confirmDialog({ title: `Apagar o peso de ${br(v)}?`, message: 'Os outros registros do dia continuam.', confirmLabel: 'Apagar' })) { await patchDay(v, { weight: null }); rerender(); } return; }
     if (a === 'allw') { V.allW = !V.allW; return rerender(); }
     if (a === 'wrange') { V.wRange = Number(v); return rerender(); }
