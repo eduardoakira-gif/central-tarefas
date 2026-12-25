@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ['14.6', 'Vida: compartilhe e tenha um parceiro', ['Jornada 1%: “Compartilhar minha evolução” manda um resumo (dias de 1%, sequência e % de melhora) pelo WhatsApp ou onde quiser.', '“Resumo para um parceiro”: um check-in da semana para mandar a um amigo que te cobre. Ter alguém acompanhando aumenta muito a chance de manter o hábito.']],
   ['14.5', 'Vida: desde o começo', ['Jornada 1%: compara a sua primeira semana registrada com a última (água, sono, humor, dias de 1%, vitórias e peso). É o “antes e depois” da sua evolução.']],
   ['14.4', 'Vida: calendário do 1%', ['Jornada 1%: calendário das últimas 18 semanas, um quadradinho por dia. Verde claro é 1% feito e verde forte é 1% com bônus ou com “uma coisa a menos” cumprida. Dá para ver a constância crescendo.']],
   ['14.3', 'Vida: bônus e uma coisa a menos', ['Bônus opcional: depois do seu 1%, aparece um mini desafio extra (tomar 10 min de sol, mandar um áudio carinhoso…). Fez? Ganha XP e confete. Não curtiu? Troque por outro.', 'Uma coisa a menos: escolha algo para evitar hoje (celular na cama, doce, reclamar, delivery…) e à noite marque se conseguiu. Tirar 1% do que atrapalha também é evoluir.']],

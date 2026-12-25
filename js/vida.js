@@ -9,7 +9,7 @@
  * link da central só veem texto embaralhado.
  */
 import { Sync } from './sync.js';
-import { esc, downloadCsv } from './ui.js';
+import { esc, downloadCsv, shareText } from './ui.js';
 import { micButton } from './myday.js';
 import { askAssistant } from './assistant.js';
 
@@ -687,6 +687,7 @@ function renderJourney() {
     <svg class="lf-chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Curva do 1%"><path d="${goalPts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${pts.length ? `<path d="M0,${Hh - 6} ${pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${oneCalendar()}
     ${sinceStart()}
+    <div class="lf-row"><button type="button" class="btn btn-sm" data-lf="shareone">📤 Compartilhar minha evolução</button><button type="button" class="btn btn-sm btn-ghost" data-lf="sharepartner">🤝 Resumo para um parceiro</button></div>
     <div class="lf-chart-foot"><span>dia 1</span><span>${next ? `próximo marco: ${next[1]} (faltam ${next[0] - st.doneDays})` : 'lenda 🏆'}</span><b>+${Math.round((st.mult - 1) * 100)}%</b></div>
     ${(() => {
       const weak = TRACK_KEYS.map((k) => [k, st.count[k] || 0]).sort((a, b) => a[1] - b[1])[0][0];
@@ -2337,6 +2338,15 @@ export function initLife(helpers) {
     if (a === 'bonusnext') { V.bonusN = (V.bonusN || 0) + 1; return rerender(); }
     if (a === 'avoid') return patchDay(V.date, { avoid: { t: v, ok: null } });
     if (a === 'avoidok') { await patchDay(V.date, (cur) => ({ avoid: Object.assign({}, cur.avoid || {}, { ok: v === '1' }) })); if (v === '1') { H.toast('🚫 Uma coisa a menos. Isso também é 1%.'); celebrate(); } return; }
+    if (a === 'shareone' || a === 'sharepartner') {
+      const st = onePct(); const pl = plantOf(st.doneDays);
+      if (a === 'shareone') return shareText(`${pl[1]} ${st.doneDays} dias melhorando 1% por dia!\n🔥 Sequência: ${st.streakN} dias\n📈 Hoje estou ${Math.round((st.mult - 1) * 100)}% melhor que no dia 1.\nPequeno todo dia, gigante em um ano. #1porcentoaodia`, H.toast, 'Minha evolução 1%');
+      const mon = mondayOf(todayKey());
+      const wk = Array.from({ length: 7 }, (_, i) => day(addDays(mon, i))).filter((x) => x.date <= todayKey());
+      const done = wk.filter((x) => x.one && x.one.done).length;
+      const wins = wk.reduce((s2, x) => s2 + (Array.isArray(x.wins) ? x.wins.length : 0), 0);
+      return shareText(`🤝 Meu check-in da semana:\n🌱 1% feito em ${done} de ${wk.length} dias\n🏅 ${wins} pequenas vitórias\n🔥 Sequência: ${st.streakN} dias\nMe cobra semana que vem? E você, como foi a sua?`, H.toast, 'Check-in da semana');
+    }
     if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
     if (a === 'onefocus') { await saveSettings({ pctFocus: v || null, pctFocusUntil: null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }
