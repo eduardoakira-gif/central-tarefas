@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["26.9", "Marco da metade", ["Metas: aviso quando você passa da metade do caminho."]],
   ["26.8", "Previsão da meta", ["Metas: estimativa de quando chega na meta, só quando o ritmo está indo na direção dela."]],
   ["26.7", "Ritmo semanal", ["Metas: ritmo médio das últimas 4 semanas, quando há pelo menos 14 dias de registros."]],
   ["26.6", "Menor e maior peso", ["Metas: menor e maior peso já registrados."]],

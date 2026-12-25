@@ -2357,6 +2357,10 @@ function weightStats() {
     const eta = addDays(todayKey(), Math.ceil(((goal - last) / pace) * 7));
     if (gap(todayKey(), eta) <= 730) out.push(`Nesse ritmo, você chega na meta por volta de <b>${br(eta)}</b> (estimativa).`);
   }
+  if (goal) {
+    const half = (ws[0].weight + goal) / 2;
+    if (ws[0].weight !== goal && (goal < ws[0].weight ? last <= half : last >= half)) out.push('🏁 Você já passou da metade do caminho.');
+  }
   return out.map((t) => `<p class="lf-small">${t}</p>`).join('');
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
