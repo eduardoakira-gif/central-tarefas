@@ -1265,6 +1265,7 @@ function renderFin() {
   ${monthFacts(list)}
   ${byWeek(list)}
   ${byPlace(list)}
+  ${incomeMix(list)}
   ${payMix(list)}
   ${rollSuggestion(ym, byCat, settings())}
   ${renderBudget(ym, byCat)}
@@ -1334,6 +1335,12 @@ function byPlace(list) {
   outs(list).filter((t) => (t.desc || '').trim()).forEach((t) => { const k = t.desc.trim().toLowerCase(); const x = m.get(k) || { name: t.desc.trim(), v: 0, n: 0 }; x.v += t.amount; x.n += 1; m.set(k, x); });
   const top = [...m.values()].filter((x) => x.n >= 2).sort((a, b) => b.v - a.v).slice(0, 5);
   return top.length ? box('🔁 Onde você voltou a gastar', top.map((x) => line2(`${esc(x.name)} <small class="muted">${x.n}x</small>`, brl(x.v))).join('')) : '';
+}
+function incomeMix(list) {
+  const m = {};
+  list.filter((t) => t.kind === 'in').forEach((t) => (m[t.cat || 'Outros'] = (m[t.cat || 'Outros'] || 0) + t.amount));
+  const rows = Object.entries(m).sort((a, b) => b[1] - a[1]);
+  return rows.length > 1 ? box('💵 De onde veio o dinheiro', rows.map(([c, v]) => line2(esc(c), brl(v))).join('')) : '';
 }
 function payMix(list) {
   const out = list.filter((t) => t.kind !== 'in');
