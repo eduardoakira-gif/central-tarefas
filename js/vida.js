@@ -355,6 +355,21 @@ function wakeMin(s) {
 }
 const CURVE = [[0, 35], [1.5, 62], [3, 88], [5, 86], [7.5, 55], [8.5, 57], [10.5, 80], [12, 72], [14, 45], [16, 25]];
 function energyAt(h) { if (h <= 0) return CURVE[0][1]; for (let i = 1; i < CURVE.length; i++) { const [x1, y1] = CURVE[i]; const [x0, y0] = CURVE[i - 1]; if (h <= x1) return y0 + ((y1 - y0) * (h - x0)) / (x1 - x0); } return CURVE[CURVE.length - 1][1]; }
+function bedInfo(s) {
+  const w = wakeMin(s);
+  const bed = ((w.m - sleepNeed(s) * 60) % 1440 + 1440) % 1440;
+  const now = new Date(); const nm = now.getHours() * 60 + now.getMinutes();
+  let diff = bed - nm; if (diff < -180) diff += 1440;
+  return { bed, diff };
+}
+function bedLine(s) {
+  const h = new Date().getHours();
+  if (h < 19 && h > 3) return '';
+  const b = bedInfo(s);
+  if (b.diff > 240) return '';
+  return b.diff > 0 ? `🛏️ Deitar em ${hm(b.diff / 60)} (às ${fmtMin(b.bed)}) para ${num(sleepNeed(s))}h de sono` : `🛏️ Já passou da sua hora de deitar (${fmtMin(b.bed)}). Cada 15 min contam.`;
+}
+
 function energyCard(s) {
   const r = readiness(s);
   const { debt, n } = sleepDebt(s);
@@ -838,7 +853,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
-  ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${(() => { const pw = items().find((x) => x.id === 'w-' + addDays(mondayOf(todayKey()), -7)) || {}; return pw.next1 && new Date().getDay() !== 0 ? `<small class="muted">1% da semana: <b>${esc(pw.next1)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
+  ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${bedLine(s) ? `<small class="muted">${bedLine(s)}</small>` : ''}${(() => { const pw = items().find((x) => x.id === 'w-' + addDays(mondayOf(todayKey()), -7)) || {}; return pw.next1 && new Date().getDay() !== 0 ? `<small class="muted">1% da semana: <b>${esc(pw.next1)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const l = items().find((x) => x.type === 'letter' && !x.read && x.openAt <= todayKey()); return l ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="proposito">💌 <b>Chegou uma carta do seu passado</b>, escrita em ${C.fromDateKey(l.writtenAt).toLocaleDateString('pt-BR')}. Toque para ler.</button>` : ''; })()}
   ${V.date === todayKey() ? upcoming(s) : ''}
   <div class="lf-score card">
@@ -2309,6 +2324,7 @@ export function lifeStrip() {
       ${(() => { const one = todayOne(s, t); if (one.done) return ''; const st = onePct(); const [, steps] = TRACKS[one.t]; const late = new Date().getHours() >= 20; return `<button type="button" class="lf-strip-one" data-lfs="one" title="Seu 1% de hoje">${late ? '🌙 <b>Ainda dá tempo:</b>' : '🌱 <b>1%:</b>'} ${esc(one.custom || steps[st.lv[one.t]])}</button>`; })()}
       <a href="#/vida" class="lf-strip-main"><span class="lf-ring lf-ring-sm" style="--p:${sc}"><span>${sc}%</span></span><span><strong>Vida hoje</strong><small>${(() => { const r = readiness(s); return r != null ? `⚡ ${r} · ` : ''; })()}💧 ${num(((d.water || 0) * s.cup) / 1000, 2)}/${num(s.waterGoal / 1000, 1)} L · 🧘 ${d.medMin || 0}/${s.medGoal} · 📖 ${d.readPages || 0}/${s.readGoal}${hs.length ? ` · ✅ ${hd}/${hs.length}` : ''}</small></span></a>
       ${(() => { const h = new Date().getHours(); if (h < 15 && !d.ckMorning) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="manha">☀️ Check-in</button>'; if (h >= 19 && !d.ckNight) return '<button type="button" class="btn btn-sm btn-primary" data-lfs="noite">🌙 Fechar o dia</button>'; return ''; })()}
+      ${bedLine(s) ? `<span class="lf-strip-bed">${bedLine(s)}</span>` : ''}
       ${(() => { const h = new Date().getHours(); const exp = Math.max(0, Math.min(1, (h - 7) / 14)); const behind = (d.water || 0) * s.cup < s.waterGoal * exp * 0.7 && h >= 10; return `<button type="button" class="btn btn-sm${behind ? ' btn-primary' : ''}" data-lfs="water" title="${behind ? 'Você está atrás na água' : ''}">${behind ? '💧 Beber água' : '+1 💧'}</button>`; })()}
     </section>`;
   } catch { return ''; }

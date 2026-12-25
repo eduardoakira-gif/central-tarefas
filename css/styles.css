@@ -2444,3 +2444,4 @@ body.lr-open { overflow: hidden; }
 .lf-light { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #7C5CFF 12%, var(--surface)); font-size: 13px; }
 .lf-light span { flex: 1; }
 .lf-lightbtn { align-self: flex-start; }
+.lf-strip-bed { flex: 1 1 100%; font-size: 12px; color: var(--text-2); }
