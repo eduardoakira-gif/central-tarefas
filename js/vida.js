@@ -967,6 +967,7 @@ function renderProc() {
       <input class="input" id="lfPrT" name="t" placeholder="O que você está adiando?" maxlength="120" autocomplete="off">
       <select class="input" id="lfPrW" name="w" aria-label="Por que está travando">${Object.entries(PROC_WHY).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
       <input class="input" id="lfPrS" name="s" placeholder="Primeiro passo de 2 minutos (ex.: abrir o arquivo)" maxlength="120" autocomplete="off">
+      <div class="lf-chips">${['Abrir o arquivo', 'Escrever só o título', 'Listar 3 itens', 'Mandar uma mensagem', 'Separar o material'].map((t) => `<button type="button" class="lf-chip" data-lf="prsug" data-v="${t}">${t}</button>`).join('')}</div>
       <button class="btn btn-primary" type="submit">Anotar</button>
     </form>
     ${week || mins ? `<p class="lf-small">✅ <b>${week}</b> destravada${week === 1 ? '' : 's'} nos últimos 7 dias · ⏱️ <b>${mins} min</b> de foco no total.</p>` : ''}
@@ -3365,6 +3366,7 @@ export function initLife(helpers) {
     if (a === 'prstuck') { V.stuck = V.stuck === v ? null : v; return rerender(); }
     if (a === 'prpull') { const p = procs().find((x) => x.id === v); if (!p) return; V.stuck = null; await save(Object.assign({}, p, { stuck: (p.stuck || []).concat(b.dataset.k).slice(-30) })); H.toast('Anotado. Agora corte o passo pela metade e tente 2 minutos.'); return rerender(); }
     if (a === 'prwork') { const t = (Sync.tasks || []).find((x) => x.id === v); if (!t) return; await save({ id: 'pr-' + uid(), type: 'proc', title: String(t.title).slice(0, 120), why: 'big', step: '', taskId: t.id }); H.toast('Entrou na lista. Toque em ✏️ para definir o primeiro passo.'); return rerender(); }
+    if (a === 'prsug') { const i = V.el.querySelector('#lfPrS'); if (i) i.value = v; return; }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
