@@ -2498,3 +2498,4 @@ body.lr-open { overflow: hidden; }
 .ab-grid > *, .ab-sample > * { min-width: 0; }
 .lf-meas > summary { cursor: pointer; } .lf-nowrow { margin-top: 8px; }
 .lf-now .lf-goals { grid-template-columns: 1fr 1fr; gap: 10px; }
+.lf-wrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--line, #8883); font-size: 13px; } .lf-past { margin: 8px 0; } .lf-past .input { width: auto; max-width: 150px; margin-top: 6px; }

@@ -2333,6 +2333,12 @@ const gap = (a, b) => Math.round((C.fromDateKey(b) - C.fromDateKey(a)) / 864e5);
 function pastWeight() {
   return `<details class="lf-past"${V.pastOpen ? ' open' : ''}><summary class="lf-small"><b>Registrar peso de outro dia</b></summary><div class="lf-row lf-wrap"><input class="input" type="date" id="lfPastD" max="${todayKey()}" aria-label="Data"><input class="input lf-in-num" id="lfPastW" inputmode="decimal" placeholder="kg" aria-label="Peso em kg"><button type="button" class="btn btn-sm" data-lf="pastw">Salvar</button></div></details>`;
 }
+function weightList() {
+  const ws = weighs();
+  if (!ws.length) return '';
+  const rows = ws.map((x, i) => ({ x, prev: ws[i - 1] })).reverse().slice(0, V.allW ? 60 : 5);
+  return `<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b></div>`).join('')}</div>`;
+}
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 function nowVsGoal() {
   const s = settings();
@@ -2364,6 +2370,7 @@ function nowVsGoal() {
     </div>
     ${line}
     ${pastWeight()}
+    ${weightList()}
     ${`<details class="lf-meas"${V.measOpen ? ' open' : ''}><summary class="lf-small"><b>Medidas do corpo</b> (opcional)</summary>${measureRow('waist')}${measureRow('hip')}${measureRow('arm')}${measureRow('fat')}</details>`}
     ${avgRow('💧 Água', (x) => ((x.water || 0) * settings().cup) / 1000, s.waterGoal / 1000, (v) => `${num(v)} L`)}
     ${avgRow('📖 Leitura', (x) => x.readPages, s.readGoal, (v) => `${num(v, 0)} págs`)}
