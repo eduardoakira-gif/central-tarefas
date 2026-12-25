@@ -774,6 +774,13 @@ function feelMix() {
   return `<p class="lf-small">🎚️ Nos últimos ${l.length} passos avaliados: ${[['facil', '😌 fácil'], ['ok', '🙂 ok'], ['dificil', '😓 difícil']].map(([k, n]) => `${n} <b>${l.filter((d) => d.one.feel === k).length}</b>`).join(' · ')}.</p>`;
 }
 
+function comebacks() {
+  const ds = oneDays();
+  let n = 0;
+  for (let i = 1; i < ds.length; i++) if (addDays(ds[i - 1].date, 1) < ds[i].date) n++;
+  return n ? `<p class="lf-small">💪 Você já voltou <b>${n} vez${n > 1 ? 'es' : ''}</b> depois de parar. Voltar também conta.</p>` : '';
+}
+
 function winsWall() {
   const ym = monthOf(todayKey());
   const all = [];
@@ -819,6 +826,7 @@ function renderJourney() {
     ${weekdayOne()}
     ${forecast()}
     ${feelMix()}
+    ${comebacks()}
     ${oneCalendar()}
     ${reflectCard()}
     ${oneHistory()}
