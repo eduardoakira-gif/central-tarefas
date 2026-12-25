@@ -1104,6 +1104,7 @@ function renderFin() {
   </form>
   ${renderCard()}
   ${cats.length ? `<section class="card lf-card"><h3>Para onde foi o dinheiro</h3>${cats.map(([c, v]) => `<div class="lf-catrow"><span>${esc(c)}</span><div class="lf-bar is-red"><i style="width:${Math.round((v / max) * 100)}%"></i></div><b>${brl(v)}</b><small class="muted">${out ? Math.round((v / out) * 100) : 0}%</small></div>`).join('')}</section>` : ''}
+  ${catMoves(ym, byCat)}
   ${(() => {
     const months = Array.from({ length: 6 }, (_, i) => addMonths(ym, i - 5));
     const all = txs();
@@ -1156,6 +1157,15 @@ function payMix(list) {
   const rows = PAYS.map(([k, n]) => [n, out.filter((t) => t.pay === k).reduce((a, t) => a + t.amount, 0)]).filter(([, v]) => v > 0);
   if (rows.length < 2) return '';
   return `<section class="card lf-card"><h3>💳 Como você pagou</h3>${rows.sort((a, b) => b[1] - a[1]).map(([n, v]) => `<div class="lf-catrow"><span>${n}</span><div class="lf-bar is-blue"><i style="width:${Math.round((v / tot) * 100)}%"></i></div><b>${brl(v)}</b></div>`).join('')}</section>`;
+}
+function catMoves(ym, byCat) {
+  const prev = {};
+  const isNow = ym === monthOf(todayKey());
+  const lim = isNow ? Number(todayKey().slice(8)) : 31;
+  txs().filter((t) => t.kind !== 'in' && monthOf(t.date) === addMonths(ym, -1) && Number(t.date.slice(8)) <= lim).forEach((t) => (prev[t.cat || 'Outros'] = (prev[t.cat || 'Outros'] || 0) + t.amount));
+  if (!Object.keys(prev).length) return '';
+  const rows = [...new Set([...Object.keys(prev), ...Object.keys(byCat)])].map((c) => [c, (byCat[c] || 0) - (prev[c] || 0)]).filter(([, d]) => Math.abs(d) >= 1).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
+  return rows.length ? `<section class="card lf-card"><h3>🔀 O que mudou</h3><p class="muted lf-small">Contra ${isNow ? 'o mesmo período do ' : ''}mês anterior.</p>${rows.map(([c, d]) => `<div class="lf-bigrow"><span>${esc(c)}</span><b class="${d > 0 ? 'lf-out' : 'lf-in'}">${d > 0 ? '▲' : '▼'} ${brl(Math.abs(d))}</b></div>`).join('')}</section>` : '';
 }
 /** Ritmo do mês: quanto dá para gastar por dia e dias sem gasto. */
 function finPace(ym, list, inc, out) {
