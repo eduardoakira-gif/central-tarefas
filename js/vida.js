@@ -2310,10 +2310,11 @@ function measureRow(k) {
 function avgRow(label, pick, goal, fmt) {
   const span = (from, to) => avg(days().filter((x) => x.date > addDays(todayKey(), -from) && x.date <= addDays(todayKey(), -to)).map((x) => pick(x) || null));
   const cur = span(7, 0);
+  const n = days().filter((x) => x.date > addDays(todayKey(), -7) && x.date <= todayKey() && pick(x)).length;
   if (cur == null) return `<p class="lf-small">${label}: <b>sem registro nos últimos 7 dias</b> · meta ${fmt(goal)}.</p>`;
   const prev = span(14, 7);
   const d = prev == null ? 0 : cur - prev;
-  return `<p class="lf-small">${label}: <b>${fmt(cur)}</b> em média · meta ${fmt(goal)} (${Math.round((cur / goal) * 100)}%)${Math.abs(d) >= 0.05 ? ` <span class="${d > 0 ? 'lf-in' : 'lf-out'}">${d > 0 ? '▲' : '▼'}</span>` : ''}</p>`;
+  return `<p class="lf-small">${label}: <b>${fmt(cur)}</b> em média · meta ${fmt(goal)} (${Math.round((cur / goal) * 100)}%) · ${n} de 7 dias${Math.abs(d) >= 0.05 ? ` <span class="${d > 0 ? 'lf-in' : 'lf-out'}">${d > 0 ? '▲' : '▼'}</span>` : ''}</p>`;
 }
 
 function savedRow(s) {

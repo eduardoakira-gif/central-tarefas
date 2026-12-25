@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["28.6", "Quantos dias registrados", ["Metas: água, leitura, movimento e meditação mostram em quantos dos 7 dias houve registro."]],
   ["28.5", "Dinheiro contra o mês passado", ["Metas: mostra quanto não foi gasto no mês anterior, quando há entradas lançadas."]],
   ["28.4", "Sono contra a semana anterior", ["Metas: seta mostra se você dormiu mais ou menos que na semana anterior."]],
   ["28.3", "Histórico das medidas", ["Metas: veja os 10 últimos registros de cada medida e apague o que foi digitado errado."]],
