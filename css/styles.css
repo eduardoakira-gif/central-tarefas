@@ -2438,3 +2438,6 @@ body.lr-open { overflow: hidden; }
 .lf-heat i.cf { background: transparent; }
 .lf-heat i.t { outline: 2px solid var(--text); outline-offset: 1px; }
 .lf-since { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.lf-mytrack { padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 12px; }
+.lf-mytrack summary { cursor: pointer; }
+.lf-mytrack form { margin-top: 8px; }

@@ -472,10 +472,18 @@ const TRACKS = {
   relacoes: ['❤️ Relações', ['Mandar uma mensagem para alguém querido', 'Elogiar alguém de verdade', 'Agradecer alguém pessoalmente', 'Ligar para alguém da família', 'Conversar sem olhar o celular', 'Ajudar alguém sem pedirem', 'Perguntar “como você está, de verdade?”', 'Marcar um encontro com um amigo', 'Escrever um bilhete para alguém', 'Passar 1 hora de qualidade com quem você ama']],
   ordem: ['🧹 Organização', ['Arrumar a cama', 'Guardar 5 coisas fora do lugar', 'Lavar a louça logo depois de comer', 'Planejar amanhã em 3 linhas', 'Limpar a mesa de trabalho', 'Organizar uma gaveta', 'Apagar 20 fotos ou arquivos inúteis', 'Preparar a roupa de amanhã', 'Doar uma coisa que não usa', '15 minutos de faxina rápida']],
 };
+const BASE_TRACKS = Object.keys(TRACKS);
 const TRACK_KEYS = Object.keys(TRACKS);
+/** Trilhas criadas pelo usuário entram junto das fixas. */
+function syncTracks(s) {
+  Object.keys(TRACKS).forEach((k) => { if (!BASE_TRACKS.includes(k)) delete TRACKS[k]; });
+  (Array.isArray(s.myTracks) ? s.myTracks : []).forEach((t) => { if (t && t.id && Array.isArray(t.steps) && t.steps.length) TRACKS[t.id] = [`${t.emoji || '⭐'} ${t.name}`, t.steps]; });
+  TRACK_KEYS.splice(0, TRACK_KEYS.length, ...Object.keys(TRACKS));
+}
 const REPS = 3; // vezes para subir de nível
 function onePct() {
   const s = settings();
+  syncTracks(s);
   const lv = Object.assign({}, s.pctLevels || {});
   const ds = days().filter((d) => d.one && d.one.done).sort((a, b) => a.date.localeCompare(b.date));
   const doneDays = ds.length;
@@ -500,8 +508,9 @@ function onePct() {
   return { lv, count, doneDays, streakN, freezes, lastWeek, mult: Math.pow(1.01, doneDays), first: ds[0] };
 }
 function todayOne(s, date) {
+  syncTracks(s);
   const d = day(date);
-  if (d.one && d.one.t) return d.one;
+  if (d.one && d.one.t && TRACKS[d.one.t]) return d.one;
   const focus = s.pctFocus && TRACKS[s.pctFocus] && (!s.pctFocusUntil || s.pctFocusUntil >= date) ? s.pctFocus : null;
   const t = focus || TRACK_KEYS[(Math.floor(C.fromDateKey(date) / 86400000)) % TRACK_KEYS.length];
   return { t, done: false };
@@ -696,6 +705,12 @@ function renderJourney() {
     })()}
     <div class="lf-tracks">${TRACK_KEYS.map((k) => { const [n2, steps] = TRACKS[k]; const l = st.lv[k]; return `<div class="lf-track${s.pctFocus === k ? ' is-focus' : ''}"><div class="lf-hrow"><b>${n2}</b><small class="muted">nível ${l + 1}/${steps.length}</small></div>${bar((l + ((st.count[k] || 0) % REPS) / REPS) / steps.length, 'is-green')}<small>${(st.count[k] || 0) >= REPS ? `Começou com “${esc(steps[0])}” → hoje: <b>${esc(steps[l])}</b>` : `Agora: <b>${esc(steps[l])}</b>`}</small><button type="button" class="btn btn-sm ${s.pctFocus === k ? 'btn-primary' : 'btn-ghost'}" data-lf="onefocus" data-v="${k}">${s.pctFocus === k ? 'Foco atual ✓' : 'Focar nesta área'}</button></div>`; }).join('')}</div>
     ${s.pctFocus ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="onefocus" data-v="">Voltar a alternar as áreas todo dia</button>' : ''}
+    <details class="lf-mytrack"><summary class="lf-small"><b>➕ Criar minha própria trilha 1%</b> (ex.: inglês, violão, corrida)</summary>
+      <form class="lf-form" data-lf-form="mytrack"><div class="lf-row"><input class="input lf-emoji" name="emoji" placeholder="🎸" maxlength="4"><input class="input" name="name" placeholder="Nome da trilha (ex.: Violão)" maxlength="30" required autocomplete="off" autocapitalize="words"></div>
+      <textarea class="input" name="steps" rows="5" placeholder="Um degrau por linha, do mais fácil ao mais difícil. Ex.:\nPegar o violão por 1 minuto\nTocar 1 acorde\nPraticar 5 minutos\nAprender uma música simples\nPraticar 20 minutos" required></textarea>
+      <button class="btn btn-sm btn-primary" type="submit">Criar trilha</button></form>
+      ${(s.myTracks || []).map((t) => `<div class="lf-bigrow"><span>${esc(t.emoji || '⭐')} ${esc(t.name)}<small class="muted">${t.steps.length} degraus</small></span><button type="button" class="icon-btn" data-lf="deltrack" data-v="${esc(t.id)}" aria-label="Remover trilha">×</button></div>`).join('')}
+    </details>
     <div class="lf-rewards"><h3>🎁 Seus prêmios</h3><p class="muted lf-small">Recompense o progresso: escolha algo que você gosta para cada marco de dias de 1%. Hábito que dá prazer, repete.</p>
       ${rewardsOf(s).map((r) => `<div class="lf-bigrow"><span>${st.doneDays >= r.at ? '✅' : '🎁'} ${r.at} dias: <b>${esc(r.txt)}</b>${st.doneDays >= r.at ? '<small class="lf-in">conquistado!</small>' : `<small class="muted">faltam ${r.at - st.doneDays}</small>`}</span><button type="button" class="icon-btn" data-lf="delreward" data-v="${r.at}" aria-label="Remover prêmio">×</button></div>`).join('')}
       <form class="lf-row" data-lf-form="reward"><select class="input lf-bcat" name="at">${[7, 14, 30, 60, 100, 365].map((n) => `<option value="${n}">${n} dias</option>`).join('')}</select><input class="input" name="txt" placeholder="Ex.: um açaí, um jogo novo, um dia de folga" maxlength="60" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm btn-primary" type="submit">+</button></form>
@@ -2347,6 +2362,7 @@ export function initLife(helpers) {
       const wins = wk.reduce((s2, x) => s2 + (Array.isArray(x.wins) ? x.wins.length : 0), 0);
       return shareText(`🤝 Meu check-in da semana:\n🌱 1% feito em ${done} de ${wk.length} dias\n🏅 ${wins} pequenas vitórias\n🔥 Sequência: ${st.streakN} dias\nMe cobra semana que vem? E você, como foi a sua?`, H.toast, 'Check-in da semana');
     }
+    if (a === 'deltrack') { if (!(await H.confirmDialog({ title: 'Remover esta trilha?', message: 'Os dias de 1% feitos nela continuam contando.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ myTracks: (s.myTracks || []).filter((t) => t.id !== v), pctFocus: s.pctFocus === v ? null : s.pctFocus }); }
     if (a === 'unplan') { const tk = addDays(todayKey(), 1); return save(Object.assign({}, day(tk), { plan1: null, one: null })); }
     if (a === 'delreward') { const s = settings(); return saveSettings({ rewards: rewardsOf(s).filter((r) => String(r.at) !== String(v)) }); }
     if (a === 'onefocus') { await saveSettings({ pctFocus: v || null, pctFocusUntil: null }); return H.toast(v ? `Foco em ${TRACKS[v][0]}: o 1% de cada dia vem dessa área.` : 'As áreas voltam a alternar todo dia.'); }
@@ -2684,6 +2700,15 @@ export function initLife(helpers) {
       await save(Object.assign({}, t, f.pay ? { pay: f.pay.value || null } : {}, { amount: Math.round(amount * 100) / 100, cat: f.cat.value, desc: f.desc.value.trim().slice(0, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : t.date }));
       rerender();
       return H.toast('Lançamento atualizado.');
+    }
+    if (kind === 'mytrack') {
+      const name = f.name.value.trim(); const steps = f.steps.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 20).map((x) => x.slice(0, 80));
+      if (!name || steps.length < 2) return H.toast('Dê um nome e pelo menos 2 degraus (um por linha).');
+      const s = settings(); const id = 'my' + uid().slice(0, 6);
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await saveSettings({ myTracks: (s.myTracks || []).concat({ id, name: name.slice(0, 30), emoji: f.emoji.value.trim() || '⭐', steps }), pctFocus: id, pctFocusUntil: addDays(todayKey(), 6) });
+      rerender();
+      return H.toast(`⭐ Trilha ${name} criada. Seu 1% dos próximos 7 dias vem dela.`);
     }
     if (kind === 'plan1') {
       const tk = addDays(todayKey(), 1);
