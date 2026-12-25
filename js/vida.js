@@ -1542,6 +1542,8 @@ function renderWeek() {
   const w = items().find((x) => x.type === 'week' && x.id === 'w-' + mon) || {};
   const isNow = mon === mondayOf(todayKey());
   const cmpTxt = (a, b, f) => (a != null && b != null && Math.abs(a - b) > 0.05 ? ` <span class="${a > b ? 'lf-in' : 'lf-out'}">${a > b ? '▲' : '▼'} ${f(Math.abs(a - b))}</span>` : '');
+  const wkOne = ds.filter((d) => d.one && d.one.done).length;
+  const wkOnePrev = pds.filter((d) => d.one && d.one.done).length;
   return `<div class="lf-datenav">
     <button type="button" class="icon-btn" data-lf="wprev" aria-label="Semana anterior">‹</button>
     <strong>Semana de ${C.fromDateKey(keys[0]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a ${C.fromDateKey(keys[6]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</strong>
@@ -1550,6 +1552,7 @@ function renderWeek() {
   ${(() => { const b3 = (w.big3 || [{}, {}, {}]).concat([{}, {}, {}]).slice(0, 3); return `<section class="card lf-card lf-big3"><h3>⭐ 3 grandes da semana</h3><p class="muted lf-small">As três coisas pessoais que fariam esta semana valer a pena.</p>${b3.map((x, i) => `<div class="lf-row"><button type="button" class="lf-check-btn lf-check-sm" data-lf="big3" data-v="${i}" aria-pressed="${!!x.done}">${x.done ? '✓' : ''}</button><input class="input" id="lfB3${i}" data-lf-big3="${i}" value="${esc(x.t || '')}" placeholder="${['Ex.: jantar com a família sem celular', 'Ex.: correr 3 vezes', 'Ex.: terminar o módulo do curso'][i]}" maxlength="80" autocapitalize="sentences"></div>`).join('')}</section>`; })()}
   <div class="lf-week">${ds.map((d) => { const sc = map.has(d.date) ? dayScore(d, s) : 0; return `<button type="button" class="lf-wday${d.date === todayKey() ? ' is-today' : ''}" data-lf="gotohoje" data-v="${d.date}" style="--p:${Math.round(sc * 100)}"><span>${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span><i></i><b>${d.mood ? MOODS[d.mood - 1] : '·'}</b></button>`; }).join('')}</div>
   <div class="lf-stats">
+    <div class="card stat"><span class="stat-label">Dias de 1%</span><span class="stat-num">${wkOne}/7${wkOne !== wkOnePrev ? ` <span class="${wkOne > wkOnePrev ? 'lf-in' : 'lf-out'}">${wkOne > wkOnePrev ? '▲' : '▼'} ${Math.abs(wkOne - wkOnePrev)}</span>` : ''}</span><span class="stat-sub">vs semana anterior</span></div>
     <div class="card stat"><span class="stat-label">Sono médio</span><span class="stat-num">${hm(sl)}${cmpTxt(sl, slP, hm)}</span><span class="stat-sub">vs semana anterior</span></div>
     <div class="card stat"><span class="stat-label">Água</span><span class="stat-num">${num(water)} L</span><span class="stat-sub">${num(water / 7)} L/dia</span></div>
     <div class="card stat"><span class="stat-label">Meditação</span><span class="stat-num">${med} min</span></div>
