@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["31.1", "Importantes sem data", ["Tarefas: urgentes e de prioridade alta que ainda não têm prazo."]],
   ["31.0", "Vence amanhã", ["Tarefas: no cartão do fim da tela, o que vence amanhã."]],
   ["30.9", "Tocar na categoria filtra", ["Finanças: toque em uma categoria para ver só os lançamentos dela."]],
   ["30.8", "Copiar resumo do mês", ["Finanças: copie entradas, saídas e saldo do mês em uma linha."]],
