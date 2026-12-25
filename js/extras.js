@@ -76,6 +76,14 @@ add('history', () => {
   done().forEach((t) => { const k = C.toDateKey(new Date(t.completedAt)).slice(0, 7); m[k] = (m[k] || 0) + 1; });
   return group('Concluídas por mês', Object.entries(m).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([k, n]) => `<div class="x-row"><span>${k.slice(5)}/${k.slice(0, 4)}</span><small>${n}</small></div>`).join(''));
 });
+add('history', () => {
+  const l = done();
+  if (l.length < 10) return '';
+  const c = [0, 0, 0, 0, 0, 0, 0];
+  l.forEach((t) => c[new Date(t.completedAt).getDay()]++);
+  const i = c.indexOf(Math.max(...c));
+  return group('Seu dia de entrega', `<p>Você conclui mais ${i === 0 || i === 6 ? 'no' : 'na'} <b>${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][i]}</b> (${c[i]} de ${l.length}).</p>`);
+});
 // FIM DAS FERRAMENTAS
 
 const isOpen = (v) => { try { return localStorage.getItem('ct-x-' + v) === '1'; } catch { return false; } };
