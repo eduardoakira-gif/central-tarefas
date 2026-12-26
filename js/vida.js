@@ -999,6 +999,8 @@ function motivation() {
   const near = [[(d.water || 0) * s.cup, s.waterGoal, (l) => `${Math.ceil(l / s.cup)} copo(s) de água`], [d.readPages || 0, s.readGoal, (l) => `${l} página(s)`], [d.exMin || 0, s.exGoal, (l) => `${l} min de movimento`], [d.medMin || 0, s.medGoal, (l) => `${l} min de meditação`]]
     .filter(([v, g]) => g && v < g && v / g >= 0.5).sort((x, y) => y[0] / y[1] - x[0] / x[1])[0];
   if (near) parts.push(`<p class="lf-small"><b>🏁 Quase lá:</b> faltam <b>${near[2](near[1] - near[0])}</b> para fechar uma meta de hoje.</p>`);
+  const votes = days().filter((x) => monthOf(x.date) === monthOf(todayKey()) && x.one && x.one.done).length;
+  parts.push(`${s.identity ? `<p class="lf-small"><b>🪞 Quero ser alguém que ${esc(s.identity)}.</b>${votes ? ` Este mês você já deu <b>${votes}</b> prova(s) disso no 1%.` : ' Um passo pequeno hoje já é uma prova.'}</p>` : ''}<details class="lf-ident"><summary class="lf-small">✏️ ${s.identity ? 'Mudar a frase' : 'Quem você quer ser?'}</summary><label class="lf-small">Quero ser alguém que…<input class="input" id="lfIdent" data-lf-identity value="${esc(s.identity || '')}" placeholder="termina o que começa" maxlength="80"></label></details>`);
   return parts.length ? `<section class="card lf-card lf-mot"><h3>🔥 Motivação de hoje</h3>${parts.join('')}</section>` : '';
 }
 function renderProc() {
@@ -3628,6 +3630,7 @@ export function initLife(helpers) {
     if (el.matches('[data-lf-quick]')) { const v = el.value.trim() ? parseNum(el.value) : 0; if (v == null || v < 0 || v > 1500) return H.toast('Digite um número válido.'); await patchDay(todayKey(), { [el.dataset.lfQuick]: Math.round(v) || null }); return H.toast('✅ Registrado no dia de hoje.'); }
     if (el.matches('[data-lf-bk]')) { const bk = books().find((b) => b.id === el.dataset.lfBk), n = parseNum(el.value); if (!bk || n == null || n < 0 || n > bk.pages) return H.toast('Digite uma página válida.'); await save(Object.assign({}, bk, { read: Math.round(n) })); return H.toast('📕 Página atualizada.'); }
     if (el.matches('[data-lf-pr]')) { const p = procs().find((x) => x.id === el.dataset.v); if (p) { V.prep = p.id; await save(Object.assign({}, p, { [el.dataset.lfPr]: el.value.trim().slice(0, 120) })); } return; }
+    if (el.matches('[data-lf-identity]')) { await saveSettings({ identity: el.value.trim().slice(0, 80) }); el.blur(); return rerender(); }
     if (el.matches('[data-lf-now]')) {
       const k = el.dataset.lfNow;
       const v = parseNum(el.value);
