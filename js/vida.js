@@ -995,6 +995,10 @@ function motivation() {
   const now = C.fromDateKey(todayKey());
   const fresh = now.getDate() === 1 ? 'Mês novo' : now.getDay() === 1 ? 'Semana nova' : now.getMonth() === 11 && now.getDate() >= 26 ? 'Fim de ano' : '';
   if (fresh) parts.push(`<p class="lf-small"><b>🌅 ${fresh}.</b> Datas de virada ajudam a recomeçar. O que ficou para trás não conta hoje.</p>`);
+  const d = day(todayKey()), s = settings();
+  const near = [[(d.water || 0) * s.cup, s.waterGoal, (l) => `${Math.ceil(l / s.cup)} copo(s) de água`], [d.readPages || 0, s.readGoal, (l) => `${l} página(s)`], [d.exMin || 0, s.exGoal, (l) => `${l} min de movimento`], [d.medMin || 0, s.medGoal, (l) => `${l} min de meditação`]]
+    .filter(([v, g]) => g && v < g && v / g >= 0.5).sort((x, y) => y[0] / y[1] - x[0] / x[1])[0];
+  if (near) parts.push(`<p class="lf-small"><b>🏁 Quase lá:</b> faltam <b>${near[2](near[1] - near[0])}</b> para fechar uma meta de hoje.</p>`);
   return parts.length ? `<section class="card lf-card lf-mot"><h3>🔥 Motivação de hoje</h3>${parts.join('')}</section>` : '';
 }
 function renderProc() {
