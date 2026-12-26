@@ -992,6 +992,9 @@ function motivation() {
   const parts = [];
   const cooling = drift();
   if (cooling.length) parts.push(`<div class="lf-drift"><p class="lf-small"><b>🐸 Sapo fervendo:</b> isto caiu aos poucos nas últimas 2 semanas. Escolha só um para trazer de volta.</p>${cooling.map((x) => `<p class="lf-small">${x}</p>`).join('')}</div>`);
+  const now = C.fromDateKey(todayKey());
+  const fresh = now.getDate() === 1 ? 'Mês novo' : now.getDay() === 1 ? 'Semana nova' : now.getMonth() === 11 && now.getDate() >= 26 ? 'Fim de ano' : '';
+  if (fresh) parts.push(`<p class="lf-small"><b>🌅 ${fresh}.</b> Datas de virada ajudam a recomeçar. O que ficou para trás não conta hoje.</p>`);
   return parts.length ? `<section class="card lf-card lf-mot"><h3>🔥 Motivação de hoje</h3>${parts.join('')}</section>` : '';
 }
 function renderProc() {
