@@ -1016,7 +1016,7 @@ function renderProc() {
   ${procNow(all)}
   ${open.length > 1 ? '<button type="button" class="btn lf-prpick" data-lf="prpick">🎲 Não sei qual: escolhe por mim</button>' : ''}
   ${open.map((x, i) => `<section class="card lf-card lf-pr${x.pick && i === 0 ? ' is-pick' : ''}">
-    <div class="lf-hrow"><b>${esc(x.title)}</b><button type="button" class="btn btn-sm btn-ghost" data-lf="prdel" data-v="${x.id}" aria-label="Apagar">✕</button></div>
+    <div class="lf-hrow"><b>${x.frog === todayKey() ? '🐸 ' : ''}${esc(x.title)}</b><button type="button" class="btn btn-sm btn-ghost" data-lf="prfrog" data-v="${x.id}">${x.frog === todayKey() ? 'Sapo de hoje' : '🐸 Marcar'}</button><button type="button" class="btn btn-sm btn-ghost" data-lf="prdel" data-v="${x.id}" aria-label="Apagar">✕</button></div>
     <p class="muted lf-small">${age(x)} · ${(PROC_WHY[x.why] || PROC_WHY.big)[0]}${x.mins ? ` · ${x.mins} min de foco` : ''}</p>
     <p class="lf-small">👣 Primeiro passo: <b>${esc(x.step || 'abrir o que você precisa')}</b> <button type="button" class="btn btn-sm btn-ghost" data-lf="prstep" data-v="${x.id}">✏️ trocar</button></p>
     <p class="lf-small">💡 ${(PROC_WHY[x.why] || PROC_WHY.big)[1]}</p>
@@ -1233,7 +1233,7 @@ function renderToday() {
   ${ck}
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const n = procs().filter((x) => !x.doneAt).length; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="destravar">🚀 ${n ? `<b>${n}</b> coisa${n > 1 ? 's' : ''} esperando você começar. Toque para destravar.` : 'Adiando alguma coisa? Toque para destravar.'}</button>`; })()}
-  ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">▶ 2 min em: ${esc(p.title)}</button>` : ''; })()}
+  ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
   ${V.date === todayKey() ? motivation() : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
@@ -3411,6 +3411,7 @@ export function initLife(helpers) {
     if (a === 'prpull') { const p = procs().find((x) => x.id === v); if (!p) return; V.stuck = null; await save(Object.assign({}, p, { stuck: (p.stuck || []).concat(b.dataset.k).slice(-30) })); H.toast('Anotado. Agora corte o passo pela metade e tente 2 minutos.'); return rerender(); }
     if (a === 'prwork') { const t = (Sync.tasks || []).find((x) => x.id === v); if (!t) return; await save({ id: 'pr-' + uid(), type: 'proc', title: String(t.title).slice(0, 120), why: 'big', step: '', taskId: t.id }); H.toast('Entrou na lista. Toque em ✏️ para definir o primeiro passo.'); return rerender(); }
     if (a === 'prsug') { const i = V.el.querySelector('#lfPrS'); if (i) i.value = v; return; }
+    if (a === 'prfrog') { for (const x of procs().filter((q) => !q.doneAt && (q.id === v || q.frog))) await save(Object.assign({}, x, { frog: x.id === v && x.frog !== todayKey() ? todayKey() : null })); return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);

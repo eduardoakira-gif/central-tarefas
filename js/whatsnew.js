@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["38.1", "Coma o sapo", ["Destravar: marque a tarefa mais chata como o sapo do dia; ela vai para o botão do Hoje."]],
   ["38.0", "Alerta do sapo fervendo", ["Hoje: mostra o que piorou aos poucos nas últimas 2 semanas, comparado com as 2 anteriores."]],
   ["37.3", "Começar direto do Hoje", ["Hoje: um botão liga o cronômetro de 2 minutos na primeira coisa da lista."]],
   ["37.2", "Foco da semana", ["Destravar: minutos de foco por dia e dias seguidos começando algo."]],
