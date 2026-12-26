@@ -963,6 +963,37 @@ function procWeek(all) {
   for (let k = by[todayKey()] ? todayKey() : addDays(todayKey(), -1); by[k]; k = addDays(k, -1)) seq++;
   return `<section class="card lf-card"><h3>⏱️ Seu foco nos últimos 7 dias</h3>${seq > 1 ? `<p class="lf-small">🔥 <b>${seq} dias seguidos</b> começando alguma coisa.</p>` : ''}${ks.map((k) => `<div class="lf-catrow"><span>${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][C.fromDateKey(k).getDay()]}</span><div class="lf-bar is-green"><i style="width:${Math.round(((by[k] || 0) / hi) * 100)}%"></i></div><b>${by[k] || 0}m</b></div>`).join('')}</section>`;
 }
+/** Sapo fervendo: o que piorou aos poucos, comparando 14 dias com os 14 anteriores. */
+function drift() {
+  const t = todayKey();
+  const win = (from, to) => days().filter((x) => x.date > addDays(t, -from) && x.date <= addDays(t, -to));
+  const a = win(14, 0), b = win(28, 14), out = [];
+  const check = (label, pick, fmt) => {
+    const x = a.map(pick).filter(Boolean), y = b.map(pick).filter(Boolean);
+    if (x.length < 4 || y.length < 4) return;
+    const m = avg(x), n = avg(y);
+    if (m < n * 0.9) out.push(`${label}: de ${fmt(n)} para <b>${fmt(m)}</b>`);
+  };
+  check('😴 Sono', (d) => sleepHours(d.sleepStart, d.sleepEnd), hm);
+  check('💧 Água', (d) => ((d.water || 0) * settings().cup) / 1000, (v) => `${num(v)} L`);
+  check('🏃 Movimento', (d) => d.exMin, (v) => `${num(v, 0)} min`);
+  check('📖 Leitura', (d) => d.readPages, (v) => `${num(v, 0)} págs`);
+  const c = a.filter((d) => d.one && d.one.done).length, p = b.filter((d) => d.one && d.one.done).length;
+  if (p >= 4 && c <= p - 3) out.push(`🌱 Dias de 1%: de ${p} para <b>${c}</b>`);
+  const spent = (from, to) => txs().filter((x) => x.kind !== 'in' && x.cat !== 'Investimento' && x.date > addDays(t, -from) && x.date <= addDays(t, -to));
+  const s1 = spent(14, 0), s0 = spent(28, 14);
+  if (s1.length >= 3 && s0.length >= 3) {
+    const m = s1.reduce((z, x) => z + x.amount, 0), n = s0.reduce((z, x) => z + x.amount, 0);
+    if (m > n * 1.2) out.push(`💸 Gastos: de ${brl(n)} para <b>${brl(m)}</b>`);
+  }
+  return out;
+}
+function motivation() {
+  const parts = [];
+  const cooling = drift();
+  if (cooling.length) parts.push(`<div class="lf-drift"><p class="lf-small"><b>🐸 Sapo fervendo:</b> isto caiu aos poucos nas últimas 2 semanas. Escolha só um para trazer de volta.</p>${cooling.map((x) => `<p class="lf-small">${x}</p>`).join('')}</div>`);
+  return parts.length ? `<section class="card lf-card lf-mot"><h3>🔥 Motivação de hoje</h3>${parts.join('')}</section>` : '';
+}
 function renderProc() {
   const all = procs();
   const open = all.filter((x) => !x.doneAt).sort((a, b) => (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
@@ -1203,6 +1234,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const n = procs().filter((x) => !x.doneAt).length; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="destravar">🚀 ${n ? `<b>${n}</b> coisa${n > 1 ? 's' : ''} esperando você começar. Toque para destravar.` : 'Adiando alguma coisa? Toque para destravar.'}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">▶ 2 min em: ${esc(p.title)}</button>` : ''; })()}
+  ${V.date === todayKey() ? motivation() : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}

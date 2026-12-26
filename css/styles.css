@@ -2511,3 +2511,4 @@ body.lr-open { overflow: hidden; }
 .lf-prep { margin: 8px 0; } .lf-prep > summary { cursor: pointer; } .lf-prep label { display: block; margin-top: 8px; } .lf-prep .input { width: 100%; margin-top: 4px; } .lf-envck { display: flex !important; gap: 8px; align-items: center; }
 .lf-prep .input { box-sizing: border-box; max-width: 100%; } .lf-light.lf-stuck { display: block; }
 .lf-prpick { white-space: normal; text-align: left; }
+.lf-mot p { margin: 6px 0; } .lf-mot .input { width: 100%; box-sizing: border-box; margin-top: 4px; } .lf-mot summary { cursor: pointer; }
