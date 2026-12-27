@@ -2512,3 +2512,4 @@ body.lr-open { overflow: hidden; }
 .lf-prep .input { box-sizing: border-box; max-width: 100%; } .lf-light.lf-stuck { display: block; }
 .lf-prpick { white-space: normal; text-align: left; }
 .lf-mot p { margin: 6px 0; } .lf-mot .input { width: 100%; box-sizing: border-box; margin-top: 4px; } .lf-mot summary { cursor: pointer; }
+.ph-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; margin: 8px 0; } .ph-slot { display: flex; flex-direction: column; gap: 6px; } .ph-card img { width: 100%; border-radius: 10px; display: block; } .ph-empty { aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line, #8886); border-radius: 10px; font-size: 24px; opacity: .6; } .ph-grid .input { width: 100%; }

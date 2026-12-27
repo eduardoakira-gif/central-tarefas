@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["39.0", "Fotos do corpo mês a mês", ["Metas: envie foto de frente e de lado todo mês e compare lado a lado. As fotos ficam só no seu aparelho."]],
   ["38.5", "As ideias por trás", ["Hoje: explicação curta de cada teoria, dizendo o que é metáfora."]],
   ["38.4", "Quem você quer ser", ["Hoje: escreva quem quer ser e veja as provas do mês no 1%."]],
   ["38.3", "Quase lá", ["Hoje: aponta a meta mais perto de fechar (quanto mais perto, mais dá vontade de terminar)."]],
