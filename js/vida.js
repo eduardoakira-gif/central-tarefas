@@ -9,6 +9,7 @@
  * link da central só veem texto embaralhado.
  */
 import { photoCard } from './photos.js';
+import { runToday, runPlan } from './run.js';
 import { Sync } from './sync.js';
 import { esc, downloadCsv, shareText } from './ui.js';
 import { micButton } from './myday.js';
@@ -1245,6 +1246,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const n = procs().filter((x) => !x.doneAt).length; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="destravar">🚀 ${n ? `<b>${n}</b> coisa${n > 1 ? 's' : ''} esperando você começar. Toque para destravar.` : 'Adiando alguma coisa? Toque para destravar.'}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
+  ${V.date === todayKey() ? runToday(runCtx()) : ''}
   ${V.date === todayKey() ? motivation() : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
@@ -2758,6 +2760,7 @@ function nextStep(s) {
   return `<p class="lf-small lf-todo">${todo.length ? `Falta hoje: <b>${todo.join(', ')}</b>.` : '🎉 <b>Tudo em dia hoje.</b>'}</p>`;
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
+const runCtx = () => ({ today: todayKey, rerender, day, patchDay, settings, saveSettings, toast: H.toast });
 function bodyPhotos() {
   return photoCard({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
 }
@@ -2829,7 +2832,7 @@ function renderPeriodGoals() {
     </section>`;
   })() : '';
   const hs = habitsOf(s);
-  return `${nowVsGoal()}${bodyPhotos()}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
+  return `${runPlan(runCtx())}${nowVsGoal()}${bodyPhotos()}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
   <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>
   ${daily}
   ${list.length ? `<div class="lf-pggrid">${list.map((g) => goalCard(g, r)).join('')}</div>` : `<p class="muted">${p === 'd' ? 'Crie metas extras para todo dia (ex.: gastar até R$ 100, sem açúcar).' : `Nenhuma meta ${({ w: 'da semana', m: 'do mês', y: 'do ano' })[p]} ainda. Comece por uma sugestão:`}</p>`}
@@ -2868,7 +2871,7 @@ function renderGoals() {
   const s = settings();
   const field = (k, label, unit, step = 1) => `<label class="lf-goal"><span>${label}</span><span class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-goal="${k}" value="${s[k] != null ? esc(String(s[k]).replace('.', ',')) : ''}" data-step="${step}"> <small>${unit}</small></span></label>`;
   const enc = encrypted();
-  return `${nowVsGoal()}${bodyPhotos()}<section class="card lf-card">
+  return `${runPlan(runCtx())}${nowVsGoal()}${bodyPhotos()}<section class="card lf-card">
     <h3>👤 Corpo</h3>
     <div class="lf-goals">
       ${field('weightGoal', 'Peso meta', 'kg')}
