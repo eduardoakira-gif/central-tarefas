@@ -2524,4 +2524,4 @@ body.lr-open { overflow: hidden; }
 .debt-done > summary { cursor: pointer; margin: 8px 0; font-size: 14px; }
 .debt-rate { margin-top: 4px; } .debt-rate span { font-size: 12px; opacity: .65; }
 .year-step{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}.year-step-new summary{cursor:pointer;font-size:.85rem;padding:8px 0}
-.year-if{margin:4px 0}.year-if-form{display:grid;gap:8px;padding-bottom:6px}
+.year-if{margin:4px 0}.year-if .icon-btn{display:inline-flex;vertical-align:middle}.year-if-form{display:grid;gap:8px;padding-bottom:6px}
