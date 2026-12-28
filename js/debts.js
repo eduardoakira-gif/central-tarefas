@@ -36,12 +36,15 @@ function debtsCard() {
   const month = ctx.settings().debtMonth || 0;
   const next = debts.find((d) => left(d) > 0);
   const months = month && owe ? Math.ceil(owe / month) : 0;
+  const ym = ctx.today().slice(0, 7);
+  const thisMonth = debts.reduce((t, d) => t + (d.pays || []).filter((p) => p.d.startsWith(ym)).reduce((a, p) => a + p.v, 0), 0);
   return `<section class="card lf-card debt-card">
     <h3>💸 Quitar dívidas</h3>
     ${debts.length ? `<p class="lf-small">Falta <b>${ctx.brl(owe)}</b> de ${ctx.brl(total)} · <b>${Math.round(((total - owe) / total) * 100)}%</b> quitado</p>${bar(((total - owe) / total) * 100)}
     ${debts.map((d) => `<div class="debt-item"><div class="debt-head"><b>${esc(d.name)}</b><span>${left(d) ? `falta ${ctx.brl(left(d))}` : '✅ quitada'}</span></div>${bar((paid(d) / d.total) * 100)}
       ${left(d) ? `<form class="lf-row" data-debt-pay="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor pago" autocomplete="off"><button class="btn btn-sm" type="submit">Paguei</button></form>` : ''}
       <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div></div>`).join('')}
+    <p class="lf-small debt-month">Este mês você pagou <b>${ctx.brl(thisMonth)}</b>${month ? ` de ${ctx.brl(month)}${thisMonth >= month ? ' ✅' : ` · faltam ${ctx.brl(month - thisMonth)}`}` : ''}</p>${month ? bar((thisMonth / month) * 100) : ''}
     <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
     ${months ? `<p class="lf-small">Nesse ritmo você zera em <b>${months} ${months > 1 ? 'meses' : 'mês'}</b> (por volta de ${monthName(months)}), sem contar juros.</p>` : owe ? `<p class="muted lf-small">Para zerar em 12 meses: ${ctx.brl(owe / 12)} por mês. Em 24: ${ctx.brl(owe / 24)}. Sem contar juros.</p>` : ''}
     ${next ? `<p class="muted lf-small">Ordem da lista: da menor para a maior (bola de neve). Comece por <b>${esc(next.name)}</b>. Se alguma cobra juros altos, ela deve ir na frente.</p>` : ''}` : '<p class="muted lf-small">Nenhuma dívida cadastrada.</p>'}
