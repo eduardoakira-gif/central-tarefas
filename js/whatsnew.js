@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["62.0", "Prioridades da semana no Hoje", ["Os 3 grandes da semana aparecem no Hoje do modo simples; no começo da semana, um atalho para escolhê-los."]],
   ["61.0", "Revisão da semana à mão", ["A aba Semana voltou ao modo simples e, de sexta a domingo, o Hoje chama para a revisão de 5 minutos."]],
   ["60.0", "Plano para o dia difícil", ["Cada meta pode ter um plano se-então: o que fazer quando o obstáculo aparecer."]],
   ["59.0", "Próximo passo nas metas", ["Cada meta de 2027 pode ter um próximo passo pequeno; marque como feito e defina o seguinte."]],
