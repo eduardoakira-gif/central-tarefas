@@ -1245,6 +1245,7 @@ function renderToday() {
   ${missing(s, d)}
   ${onboard}
   ${onboard ? '' : startList()}
+  ${onboard ? '' : quickAdd()}
   ${ck}
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}${weightEta().date ? ` · previsão ${br(weightEta().date)}` : ''}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
@@ -1946,6 +1947,16 @@ function habitWeek(hs, keys, map) {
     return `<div class="hw-row"><span class="hw-name">${esc(h.emoji || '✅')} ${esc(h.name)} <small class="muted">${n}/7</small></span>${keys.map((k, i) => { const on = ((map.get(k) || {}).habits || {})[h.id]; return `<button type="button" class="hw-day${on ? ' is-on' : ''}" data-lf="gotohoje" data-v="${k}"${k > t ? ' disabled' : ''} aria-label="${esc(h.name)}, ${esc(dayLabel(k))}${on ? ', feito' : ''}">${on ? '✓' : dow[i]}</button>`; }).join('')}</div>`;
   }).join('');
   return `<section class="card lf-card habit-week"><h3>✅ Hábitos na semana</h3>${rows}<p class="muted lf-small">Toque num dia para marcar.</p></section>`;
+}
+
+/** Gasto e peso direto do Hoje, usando os mesmos registros das abas. */
+function quickAdd() {
+  if (V.date !== todayKey()) return '';
+  const w = day(todayKey()).weight;
+  return `<details class="card lf-card quick-add"><summary>➕ Registro rápido: gasto ou peso</summary>
+    <form data-lf-form="quick"><div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="uber 23,50 pix" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div><p class="muted lf-small" id="lfQuickPv" aria-live="polite"></p></form>
+    <label class="lf-goal"><span>⚖️ Peso de hoje</span><span class="lf-row"><input class="input lf-in-num" id="lfQW" inputmode="decimal" data-lf-now="weight" value="${w ? esc(String(w).replace('.', ',')) : ''}" placeholder="0,0"><small>kg</small></span></label>
+  </details>`;
 }
 
 function renderWeek() {
