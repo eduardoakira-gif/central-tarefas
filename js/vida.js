@@ -1252,7 +1252,7 @@ function renderToday() {
   ${V.date === todayKey() ? motivation() : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
-  ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
+  ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp" data-meta-go="rotina">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? (() => { const id = 'mi-' + monthOf(todayKey()); const mi = items().find((x) => x.id === id); return mi && mi.text ? `<div class="lf-month"><span>🗓️ <b>${esc(monthLabel(monthOf(todayKey())).split(' ')[0])}:</b> ${esc(mi.text)}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="mintent">✎</button></div>` : `<button type="button" class="btn btn-sm btn-ghost lf-lightbtn" data-lf="mintent">🗓️ Qual é a sua intenção para ${esc(monthLabel(monthOf(todayKey())).split(' ')[0].toLowerCase())}? (uma frase)</button>`; })() : ''}
   ${V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(s.why && new Date().getDate() % 2 === 0 ? 'Lembre do seu porquê: ' + s.why : affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${bedLine(s) ? `<small class="muted">${bedLine(s)}</small>` : ''}${(() => { const pw = items().find((x) => x.id === 'w-' + addDays(mondayOf(todayKey()), -7)) || {}; return pw.next1 && new Date().getDay() !== 0 ? `<small class="muted">1% da semana: <b>${esc(pw.next1)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : ''}
@@ -2820,6 +2820,21 @@ function nowVsGoal() {
   </section>`;
 }
 
+const META_SECS = [['ano', '🌟 2027'], ['rotina', '📅 Rotina'], ['corrida', '🏃 Corrida'], ['corpo', '⚖️ Corpo']];
+function metaSec() {
+  let k = null;
+  try { k = localStorage.getItem('ct-meta-sec'); } catch {}
+  return META_SECS.some(([x]) => x === k) ? k : 'ano';
+}
+document.addEventListener('click', (e) => {
+  const go = e.target.closest?.('[data-meta-go]');
+  if (go) { try { localStorage.setItem('ct-meta-sec', go.dataset.metaGo); } catch {} return; }
+  const b = e.target.closest?.('[data-meta-sec]');
+  if (!b) return;
+  try { localStorage.setItem('ct-meta-sec', b.dataset.metaSec); } catch {}
+  document.activeElement?.blur();
+  rerender();
+}, true);
 function renderPeriodGoals() {
   const s = settings();
   const p = V.gp;
@@ -2835,7 +2850,12 @@ function renderPeriodGoals() {
     </section>`;
   })() : '';
   const hs = habitsOf(s);
-  return `${yearCard(debtCtx())}${debtsSummary(debtCtx())}${runPlan(runCtx())}${nowVsGoal()}${bodyPhotos()}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
+  const sec = metaSec();
+  const nav = `<div class="lf-tabs lf-subtabs meta-nav" role="tablist">${META_SECS.map(([k, n]) => `<button type="button" class="lf-tab" data-meta-sec="${k}" aria-selected="${sec === k}">${n}</button>`).join('')}</div>`;
+  if (sec === 'ano') return `${nav}${yearCard(debtCtx())}${debtsSummary(debtCtx())}`;
+  if (sec === 'corrida') return `${nav}${runPlan(runCtx()) || '<p class="muted">O desafio de janeiro já terminou.</p>'}`;
+  if (sec === 'corpo') return `${nav}${nowVsGoal()}${bodyPhotos()}`;
+  return `${nav}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
   <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>
   ${daily}
   ${list.length ? `<div class="lf-pggrid">${list.map((g) => goalCard(g, r)).join('')}</div>` : `<p class="muted">${p === 'd' ? 'Crie metas extras para todo dia (ex.: gastar até R$ 100, sem açúcar).' : `Nenhuma meta ${({ w: 'da semana', m: 'do mês', y: 'do ano' })[p]} ainda. Comece por uma sugestão:`}</p>`}

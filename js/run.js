@@ -21,7 +21,7 @@ export function runToday(c) {
   if (t < '2026-12-25' || t > '2027-01-31') return '';
   if (t < key(0)) {
     const n = Math.round((new Date(`${key(0)}T12:00:00`) - new Date(`${t}T12:00:00`)) / 864e5);
-    return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">🏃 Desafio de corrida começa em <b>${n} dia${n > 1 ? 's' : ''}</b>. Toque para ver o plano.</button>`;
+    return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp" data-meta-go="corrida">🏃 Desafio de corrida começa em <b>${n} dia${n > 1 ? 's' : ''}</b>. Toque para ver o plano.</button>`;
   }
   const i = Number(t.slice(8)) - 1;
   const x = totals();
