@@ -2848,6 +2848,10 @@ document.addEventListener('click', (e) => {
   document.activeElement?.blur();
   rerender();
 }, true);
+document.addEventListener('click', (e) => {
+  if (!e.target.closest?.('[data-jump="photos"]')) return;
+  document.getElementById('lfPhotosTop')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 function renderPeriodGoals() {
   const s = settings();
   const p = V.gp;
@@ -2867,7 +2871,7 @@ function renderPeriodGoals() {
   const nav = `<div class="lf-tabs lf-subtabs meta-nav" role="tablist">${META_SECS.map(([k, n]) => `<button type="button" class="lf-tab" data-meta-sec="${k}" aria-selected="${sec === k}">${n}</button>`).join('')}</div>`;
   if (sec === 'ano') return `${nav}${yearCard(debtCtx())}${debtsSummary(debtCtx())}`;
   if (sec === 'corrida') return `${nav}${runPlan(runCtx()) || '<p class="muted">O desafio de janeiro já terminou.</p>'}`;
-  if (sec === 'corpo') return `${nav}${nowVsGoal()}${bodyPhotos()}`;
+  if (sec === 'corpo') return `${nav}<div class="lf-row lf-wrap"><button type="button" class="btn btn-sm btn-ghost" data-jump="photos">📸 Ir para as fotos</button></div>${nowVsGoal()}<div id="lfPhotosTop"></div>${bodyPhotos()}`;
   return `${nav}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
   <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>
   ${daily}

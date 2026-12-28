@@ -2519,3 +2519,4 @@ body.lr-open { overflow: hidden; }
 .meta-nav { position: sticky; top: 0; z-index: 2; }
 .debt-fix summary { font-size: 12px; opacity: .6; text-align: right; cursor: pointer; } .debt-fix form { justify-content: flex-end; margin-top: 6px; }
 .year-more summary { cursor: pointer; font-size: 14px; opacity: .75; margin: 8px 0; }
+#lfPhotosTop + * { scroll-margin-top: 110px; }
