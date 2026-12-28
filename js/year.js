@@ -42,6 +42,12 @@ function stepBlock(g) {
   return `<details class="year-step-new"><summary>${g.steps ? `👣 ${g.steps} passo${g.steps > 1 ? 's' : ''} dado${g.steps > 1 ? 's' : ''} · definir o próximo` : '👣 Definir o próximo passo'}</summary><form class="lf-row" data-y-step="${g.key}"><input class="input" name="t" placeholder="algo que dá para fazer esta semana" maxlength="90" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">Salvar</button></form></details>`;
 }
 
+/** Plano se-então (intenção de implementação): decidir antes o que fazer quando o obstáculo aparecer. */
+function ifBlock(g) {
+  if (g.if && g.then) return `<p class="lf-small year-if">🧭 <b>Se</b> ${esc(g.if)}, <b>então</b> ${esc(g.then)} <button type="button" class="icon-btn" data-y="noif:${g.key}" aria-label="Apagar plano">×</button></p>`;
+  return `<details class="year-step-new year-if-new"><summary>🧭 Plano para o dia difícil</summary><form class="year-if-form" data-y-if="${g.key}"><input class="input" name="i" placeholder="Se… (ex.: chegar cansado)" maxlength="80" required autocomplete="off"><input class="input" name="t" placeholder="então vou… (ex.: fazer só 10 minutos)" maxlength="80" required autocomplete="off"><button class="btn btn-sm" type="submit">Salvar plano</button></form></details>`;
+}
+
 /** Depois de 3 metas escolhidas, as sugestões ficam recolhidas para não poluir. */
 function sugBlock(n, open) {
   if (!open.length) return '';
@@ -58,7 +64,7 @@ export function yearCard(c) {
     <h3>🌟 Minhas metas de ${YEAR}</h3>
     ${goals.length ? `<p class="lf-small"><b>${done} de ${goals.length}</b> concluídas</p>` : ''}
     ${goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)).map((g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
-      ${p < 100 ? stepBlock(g) : ''}
+      ${p < 100 ? stepBlock(g) + ifBlock(g) : ''}
       <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; }).join('')}
     ${sugBlock(goals.length, open)}
     <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">+ Meta</button></form>
@@ -73,8 +79,15 @@ async function save(patch) {
 }
 
 document.addEventListener('submit', (e) => {
-  if (!ctx || !e.target.matches?.('[data-y-form],[data-y-step]')) return;
+  if (!ctx || !e.target.matches?.('[data-y-form],[data-y-step],[data-y-if]')) return;
   e.preventDefault();
+  const plan = e.target.dataset.yIf;
+  if (plan) {
+    const { i, t } = e.target.elements;
+    const cond = i.value.trim().replace(/^se\s+/i, '').slice(0, 80);
+    const act = t.value.trim().replace(/^ent[aã]o\s+/i, '').slice(0, 80);
+    return void (cond && act && save({ goals2027: mine().map((g) => (g.key === plan ? { ...g, if: cond, then: act } : g)) }));
+  }
   const key = e.target.dataset.yStep;
   if (key) {
     const next = e.target.elements.t.value.trim().slice(0, 90);
@@ -98,6 +111,7 @@ document.addEventListener('click', async (e) => {
     await save({ goals2027: mine().map((g) => (g.key === k ? { ...g, next: '', steps: (g.steps || 0) + 1 } : g)) });
     return ctx.toast?.('👣 Passo dado. Qual é o próximo?');
   }
+  if (a === 'noif') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, if: '', then: '' } : g)) });
   if (a === 'up') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, pct: g.pct >= 100 ? 0 : g.pct + 10 } : g)) });
   if (await ctx.confirm('Remover esta meta?')) await save({ goals2027: mine().filter((g) => g.key !== k) });
 });
