@@ -36,6 +36,13 @@ function progress(g) {
   return null;
 }
 
+/** Depois de 3 metas escolhidas, as sugestões ficam recolhidas para não poluir. */
+function sugBlock(n, open) {
+  if (!open.length) return '';
+  const rows = open.map(([k, i, t]) => `<div class="year-sug"><span>${i} ${esc(t)}</span><button type="button" class="btn btn-sm" data-y="add:${k}">Quero</button><button type="button" class="icon-btn" data-y="no:${k}" aria-label="Dispensar">×</button></div>`).join('');
+  return n >= 3 ? `<details class="year-more"><summary>Ver ${open.length} sugestões</summary>${rows}</details>` : `<p class="lf-label">Sugestões para você avaliar</p>${rows}`;
+}
+
 export function yearCard(c) {
   ctx = c;
   const goals = mine();
@@ -44,9 +51,9 @@ export function yearCard(c) {
   return `<section class="card lf-card year-card">
     <h3>🌟 Minhas metas de ${YEAR}</h3>
     ${goals.length ? `<p class="lf-small"><b>${done} de ${goals.length}</b> concluídas</p>` : ''}
-    ${goals.map((g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
+    ${goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)).map((g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
       <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; }).join('')}
-    ${open.length ? `<p class="lf-label">Sugestões para você avaliar</p>${open.map(([k, i, t]) => `<div class="year-sug"><span>${i} ${esc(t)}</span><button type="button" class="btn btn-sm" data-y="add:${k}">Quero</button><button type="button" class="icon-btn" data-y="no:${k}" aria-label="Dispensar">×</button></div>`).join('')}` : ''}
+    ${sugBlock(goals.length, open)}
     <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">+ Meta</button></form>
     ${no().length ? '<div class="debt-links"><button type="button" data-y="back:">Trazer as dispensadas de volta</button></div>' : ''}
   </section>`;

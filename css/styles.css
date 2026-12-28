@@ -2518,3 +2518,4 @@ body.lr-open { overflow: hidden; }
 .year-sug { display: flex; align-items: center; gap: 8px; margin: 8px 0; } .year-sug span { flex: 1; font-size: 14px; }
 .meta-nav { position: sticky; top: 0; z-index: 2; }
 .debt-fix summary { font-size: 12px; opacity: .6; text-align: right; cursor: pointer; } .debt-fix form { justify-content: flex-end; margin-top: 6px; }
+.year-more summary { cursor: pointer; font-size: 14px; opacity: .75; margin: 8px 0; }
