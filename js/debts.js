@@ -82,8 +82,8 @@ export function debtsSummary(c) {
 }
 
 async function save(patch) {
-  document.activeElement?.blur();
   await ctx.saveSettings(patch);
+  document.activeElement?.blur();
   ctx.rerender();
 }
 
