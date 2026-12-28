@@ -11,7 +11,7 @@
 import { photoCard, photoDue } from './photos.js';
 import { runToday, runPlan, runTotals } from './run.js';
 import { debtsSection, debtsSummary, debtToday, debtsForMonth, reserveCard } from './debts.js';
-import { yearCard } from './year.js';
+import { yearCard, reviewDue } from './year.js';
 import { Sync } from './sync.js';
 import { esc, downloadCsv, shareText } from './ui.js';
 import { micButton } from './myday.js';
@@ -1224,7 +1224,8 @@ function medMonth() {
 /** Lembretes de dinheiro, foto e backup num só lugar, para o Hoje não ficar comprido. */
 function noticeFold() {
   const today = V.date === todayKey();
-  const list = [today ? debtToday(debtCtx()) : '', budgetToday(), closeMonth(), today ? photoDue(photoCtx()) : '', backupDue()].filter(Boolean);
+  const review = today && reviewDue(debtCtx()) ? '<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp" data-meta-go="ano">🔍 <b>Revisar as metas do mês</b>: 5 minutos para ver o que mudar.</button>' : '';
+  const list = [review, today ? debtToday(debtCtx()) : '', budgetToday(), closeMonth(), today ? photoDue(photoCtx()) : '', backupDue()].filter(Boolean);
   return fold('avisos', `🔔 Avisos (${list.length})`, list);
 }
 

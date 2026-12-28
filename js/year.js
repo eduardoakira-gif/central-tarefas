@@ -71,6 +71,28 @@ function sugBlock(n, open) {
   return n >= 3 ? `<details class="year-more"><summary>Ver ${open.length} sugestões</summary>${rows}</details>` : `<p class="lf-label">Sugestões para você avaliar</p>${rows}`;
 }
 
+const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const monthName = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' });
+
+/** Nos 7 primeiros dias do mês (a partir de fevereiro de 2027), se ainda não revisou. */
+export function reviewDue(c) {
+  ctx = c;
+  const ym = thisMonth();
+  return mine().length > 0 && ym >= `${YEAR}-02` && new Date().getDate() <= 7 && ctx.settings().goalsReview !== ym;
+}
+
+/** Revisão mensal: olhar cada meta, anotar o que muda e guardar o histórico. */
+function reviewBlock(goals) {
+  if (!goals.length) return '';
+  const due = reviewDue(ctx);
+  const notes = ctx.settings().goalsNotes || {};
+  const past = Object.keys(notes).sort().reverse().slice(0, 6);
+  const rows = goals.map((g) => `<p class="lf-small year-rev-row"><span>${g.icon} ${esc(g.text)}</span><b>${Math.min(100, Math.round(progress(g) ?? g.pct))}%</b></p>`).join('');
+  return `<details class="year-review"${due ? ' open' : ''}><summary>🔍 ${due ? `Hora da revisão de ${monthName(thisMonth())}` : 'Revisão do mês'}</summary>${rows}
+    <form class="year-if-form" data-y-review><textarea class="input" name="n" rows="3" maxlength="300" placeholder="O que funcionou? O que você vai mudar?" required>${esc(notes[thisMonth()] || '')}</textarea><button class="btn btn-sm btn-primary" type="submit">Salvar revisão</button></form>
+    ${past.map((m) => `<p class="lf-small muted"><b>${monthName(m)} de ${m.slice(0, 4)}:</b> ${esc(notes[m])}</p>`).join('')}</details>`;
+}
+
 export function yearCard(c) {
   ctx = c;
   const goals = mine();
@@ -82,6 +104,7 @@ export function yearCard(c) {
     ${byArea(goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)), (g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
       ${p < 100 ? stepBlock(g) + ifBlock(g) : ''}
       <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}${areaOf(g) ? '' : `<select class="input year-area" data-y-area="${g.key}" aria-label="Área desta meta"><option value="">Escolher área</option>${areaOpts()}</select>`}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; })}
+    ${reviewBlock(goals)}
     ${sugBlock(goals.length, open)}
     <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><select class="input year-area" name="a" aria-label="Área da nova meta"><option value="">Área</option>${areaOpts()}</select><button class="btn btn-sm" type="submit">+ Meta</button></form>
     ${no().length ? '<div class="debt-links"><button type="button" data-y="back:">Trazer as dispensadas de volta</button></div>' : ''}
@@ -95,8 +118,14 @@ async function save(patch) {
 }
 
 document.addEventListener('submit', (e) => {
-  if (!ctx || !e.target.matches?.('[data-y-form],[data-y-step],[data-y-if]')) return;
+  if (!ctx || !e.target.matches?.('[data-y-form],[data-y-step],[data-y-if],[data-y-review]')) return;
   e.preventDefault();
+  if (e.target.matches('[data-y-review]')) {
+    const n = e.target.elements.n.value.trim().slice(0, 300);
+    if (!n) return;
+    const ym = thisMonth();
+    return void save({ goalsReview: ym, goalsNotes: { ...(ctx.settings().goalsNotes || {}), [ym]: n } }).then(() => ctx.toast?.('🔍 Revisão salva'));
+  }
   const plan = e.target.dataset.yIf;
   if (plan) {
     const { i, t } = e.target.elements;
