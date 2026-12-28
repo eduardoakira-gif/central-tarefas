@@ -58,7 +58,6 @@ document.addEventListener('click', async (e) => {
   if (!ctx || !e.target.closest) return;
   const h = e.target.closest('[data-run-mode]');
   if (h) { await ctx.saveSettings({ runMode: h.dataset.runMode }); return ctx.rerender(); }
-  if (h) { await ctx.saveSettings({ runHalf: h.dataset.runHalf === '1' }); return ctx.rerender(); }
   const b = e.target.closest('[data-run]');
   if (!b) return;
   const i = Number(b.dataset.run);
