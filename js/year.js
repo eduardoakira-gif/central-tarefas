@@ -162,6 +162,10 @@ document.addEventListener('click', async (e) => {
     return ctx.toast?.('👣 Passo dado. Qual é o próximo?');
   }
   if (a === 'noif') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, if: '', then: '' } : g)) });
+  if (a === 'up') {
+    const g = mine().find((x) => x.key === k);
+    if (g && g.pct < 100 && g.pct + 10 >= 100) { ctx.toast?.(`🎉 Meta de ${YEAR} concluída: ${g.text}`); ctx.celebrate?.(); }
+  }
   if (a === 'up') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, pct: g.pct >= 100 ? 0 : g.pct + 10 } : g)) });
   if (await ctx.confirm('Remover esta meta?')) await save({ goals2027: mine().filter((g) => g.key !== k) });
 });

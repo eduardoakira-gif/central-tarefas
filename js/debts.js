@@ -176,7 +176,9 @@ document.addEventListener('submit', (e) => {
   const v = money(e.target.elements.v.value);
   if (!v) return;
   const r = ctx.settings().reserve || {};
-  ctx.toast(`🛟 ${ctx.brl(v)} guardados`);
+  const had = (r.deps || []).reduce((t, d) => t + d.v, 0);
+  if (r.goal && had < r.goal && had + v >= r.goal) { ctx.toast('🎉 Reserva completa! Você conseguiu.'); ctx.celebrate?.(); }
+  else ctx.toast(`🛟 ${ctx.brl(v)} guardados`);
   save({ reserve: { ...r, deps: (r.deps || []).concat({ d: ctx.today(), v }) } });
 });
 document.addEventListener('change', (e) => {
@@ -213,10 +215,11 @@ document.addEventListener('submit', (e) => {
   if (f.dataset.debtPay) {
     const v = money(f.elements.v.value);
     if (!v) return;
-    ctx.toast(`💪 ${ctx.brl(v)} a menos`);
     const debt = list('debts').find((d) => d.id === f.dataset.debtPay);
     if (!debt || !left(debt)) return;
     const pay = { d: ctx.today(), v: Math.min(v, left(debt)) };
+    if (pay.v >= left(debt)) { ctx.toast(`🎉 ${debt.name} quitada!`); ctx.celebrate?.(); }
+    else ctx.toast(`💪 ${ctx.brl(pay.v)} a menos`);
     if (ctx.settings().debtAsTx) {
       pay.tx = `tx-debt-${uid()}`;
       ctx.addTx({ id: pay.tx, type: 'tx', date: pay.d, kind: 'out', amount: pay.v, cat: 'Contas', desc: `Dívida: ${debt.name}`, debtId: debt.id });
@@ -255,7 +258,10 @@ document.addEventListener('change', (e) => {
   const card = list('cards').find((c) => c.id === t.dataset.cardLimit);
   const to = money(t.value);
   if (!card || card.limit === to) return;
-  if (to > card.limit) ctx.toast(`🎉 ${ctx.brl(to - card.limit)} a mais de limite`);
+  const goal = ctx.settings().limitGoal || 0;
+  const before = list('cards').reduce((s, c) => s + c.limit, 0);
+  if (goal && before < goal && before - card.limit + to >= goal) { ctx.toast('🎉 Meta de limite batida!'); ctx.celebrate?.(); }
+  else if (to > card.limit) ctx.toast(`🎉 ${ctx.brl(to - card.limit)} a mais de limite`);
   save({ cards: list('cards').map((c) => (c.id === card.id ? { ...c, limit: to } : c)), limitLog: list('limitLog').concat({ d: ctx.today(), name: card.name, from: card.limit, to }).slice(-50) });
 });
 

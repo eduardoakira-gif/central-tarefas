@@ -2936,7 +2936,7 @@ function nextStep(s) {
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 const runCtx = () => ({ today: todayKey, rerender, day, patchDay, settings, saveSettings, toast: H.toast });
-const debtCtx = () => ({ addTx: save, delTx: removeItem, today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog });
+const debtCtx = () => ({ addTx: save, delTx: removeItem, today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog, celebrate });
 const photoCtx = () => ({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
 function bodyPhotos() {
   return photoCard(photoCtx());
@@ -3729,10 +3729,11 @@ export function initLife(helpers) {
       const hit = gl.target && cur >= gl.target && (gl.current || 0) < gl.target;
       await save(Object.assign({}, gl, { current: cur, log }));
       if (gl.kind === 'money' && n > 0 && (await H.confirmDialog({ title: 'Lançar nas finanças também?', message: `Registrar ${brl(n)} como saída em Investimento (“${gl.title}”) no mês atual.`, confirmLabel: 'Lançar', danger: false }))) await save({ id: 'tx-' + uid(), type: 'tx', date: todayKey(), amount: Math.abs(n), kind: 'out', cat: 'Investimento', desc: gl.title, goalId: gl.id });
+      if (hit) celebrate();
       H.toast(hit ? `🎉 Meta atingida: ${gl.title}!` : `+${gl.kind === 'money' ? brl(n) : num(n)} em ${gl.title}`);
       return;
     }
-    if (a === 'gdone' && gl) { await save(Object.assign({}, gl, { done: true, doneAt: todayKey() })); H.toast(`🏆 Objetivo conquistado: ${gl.title}!`); return; }
+    if (a === 'gdone' && gl) { await save(Object.assign({}, gl, { done: true, doneAt: todayKey() })); H.toast(`🏆 Objetivo conquistado: ${gl.title}!`); celebrate(); return; }
     if (a === 'delgoal' && gl) { if (await H.confirmDialog({ title: `Apagar “${gl.title}”?`, message: 'Não dá para desfazer.', confirmLabel: 'Apagar' })) await removeItem(gl.id); return; }
     if (a === 'backup') {
       const data = { app: 'central-vida', version: 1, exportedAt: new Date().toISOString(), items: items().filter((x) => x.type !== 'ilegivel') };
