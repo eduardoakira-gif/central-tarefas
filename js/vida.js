@@ -8,7 +8,7 @@
  * (AES-GCM, chave derivada da senha com PBKDF2): o servidor e quem tiver o
  * link da central só veem texto embaralhado.
  */
-import { photoCard } from './photos.js';
+import { photoCard, photoDue } from './photos.js';
 import { runToday, runPlan, runTotals } from './run.js';
 import { debtsSection, debtsSummary, debtToday, debtsForMonth, reserveCard } from './debts.js';
 import { yearCard } from './year.js';
@@ -1251,6 +1251,7 @@ function renderToday() {
   ${V.date === todayKey() ? debtToday(debtCtx()) : ''}
   ${budgetToday()}
   ${closeMonth()}
+  ${V.date === todayKey() ? photoDue(photoCtx()) : ''}
   ${V.date === todayKey() ? runToday(runCtx()) : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); if (!b3.length) return [1, 2].includes(C.fromDateKey(V.date).getDay()) ? '<button type="button" class="card lf-cta big3-new" data-lf="tab" data-v="semana">⭐ Escolher as 3 prioridades da semana →</button>' : ''; return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
@@ -2888,8 +2889,9 @@ function nextStep(s) {
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 const runCtx = () => ({ today: todayKey, rerender, day, patchDay, settings, saveSettings, toast: H.toast });
 const debtCtx = () => ({ addTx: save, delTx: removeItem, today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog });
+const photoCtx = () => ({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
 function bodyPhotos() {
-  return photoCard({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
+  return photoCard(photoCtx());
 }
 function nowVsGoal() {
   const s = settings();

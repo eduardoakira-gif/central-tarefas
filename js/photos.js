@@ -73,6 +73,19 @@ export function photoCard(c) {
   </section>`;
 }
 
+/** Lembrete no Hoje: só para quem já começou a registrar fotos e ainda não fez as do mês. */
+export function photoDue(c) {
+  ctx = c;
+  if (!cache) { if (!loading) load(); return ''; }
+  if (!cache.length) return '';
+  const cur = cache.find((x) => x.m === thisMonth());
+  if (cur?.front && cur?.side) return '';
+  return `<button type="button" class="card lf-insight lf-ppl photo-due" data-lf="tab" data-v="metasp" data-meta-go="corpo" data-ph-go>📸 Faltam as fotos do corpo de <b>${label(thisMonth())}</b> →</button>`;
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('[data-ph-go]')) setTimeout(() => document.querySelector('.ph-card')?.scrollIntoView({ block: 'start' }), 300);
+});
+
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (!el.matches || !ctx) return;
