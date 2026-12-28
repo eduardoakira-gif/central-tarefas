@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["79.0", "Metas de 2027 por área", ["As metas ficam separadas em Dinheiro, Corpo, Mente, Carreira e Relações, com o placar de cada área."]],
   ["78.0", "Hoje mais organizado", ["Avisos de dinheiro, foto e backup ficam juntos; o registro rápido desce de manhã e sobe à noite."]],
   ["77.0", "O que fazer em cada aba", ["Cada aba da Vida pessoal ganhou uma frase curta explicando para que serve."]],
   ["76.0", "Lembrete de backup", ["Depois de duas semanas de registros, o Hoje lembra de baixar o backup a cada mês."]],

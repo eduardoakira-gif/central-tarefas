@@ -37,6 +37,21 @@ function progress(g) {
   return null;
 }
 
+const AREAS = [['dinheiro', '💰 Dinheiro'], ['corpo', '💪 Corpo'], ['mente', '🧠 Mente'], ['carreira', '🚀 Carreira'], ['relacoes', '❤️ Relações'], ['outras', '🎯 Outras']];
+const SUG_AREA = { debts: 'dinheiro', limit: 'dinheiro', reserve: 'dinheiro', budget: 'dinheiro', run: 'corpo', train: 'corpo', sleep: 'corpo', books: 'mente', course: 'carreira', people: 'relacoes' };
+const areaOf = (g) => g.area || SUG_AREA[g.key] || '';
+const areaOpts = () => AREAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+
+/** Metas separadas por área, com quantas já foram concluídas em cada uma. */
+function byArea(list, card) {
+  return AREAS.map(([k, n]) => {
+    const l = list.filter((g) => (areaOf(g) || 'outras') === k);
+    if (!l.length) return '';
+    const ok = l.filter((g) => (progress(g) ?? g.pct) >= 100).length;
+    return `<p class="lf-label year-group">${n} <small>${ok}/${l.length}</small></p>${l.map(card).join('')}`;
+  }).join('');
+}
+
 /** Um próximo passo pequeno por meta; "Feito" limpa o campo para o seguinte. */
 function stepBlock(g) {
   if (g.next) return `<div class="year-step"><span>👣 <small class="muted">Próximo passo</small> ${esc(g.next)}</span><button type="button" class="btn btn-sm" data-y="did:${g.key}">Feito</button></div>`;
@@ -64,11 +79,11 @@ export function yearCard(c) {
   return `<section class="card lf-card year-card">
     <h3>🌟 Minhas metas de ${YEAR}</h3>
     ${goals.length ? `<p class="lf-small"><b>${done} de ${goals.length}</b> concluídas</p>` : ''}
-    ${goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)).map((g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
+    ${byArea(goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)), (g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
       ${p < 100 ? stepBlock(g) + ifBlock(g) : ''}
-      <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; }).join('')}
+      <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}${areaOf(g) ? '' : `<select class="input year-area" data-y-area="${g.key}" aria-label="Área desta meta"><option value="">Escolher área</option>${areaOpts()}</select>`}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; })}
     ${sugBlock(goals.length, open)}
-    <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">+ Meta</button></form>
+    <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><select class="input year-area" name="a" aria-label="Área da nova meta"><option value="">Área</option>${areaOpts()}</select><button class="btn btn-sm" type="submit">+ Meta</button></form>
     ${no().length ? '<div class="debt-links"><button type="button" data-y="back:">Trazer as dispensadas de volta</button></div>' : ''}
   </section>`;
 }
@@ -95,7 +110,12 @@ document.addEventListener('submit', (e) => {
     return void (next && save({ goals2027: mine().map((g) => (g.key === key ? { ...g, next } : g)) }));
   }
   const text = e.target.elements.t.value.trim().slice(0, 90);
-  if (text) save({ goals2027: mine().concat({ key: `my${Date.now().toString(36)}`, icon: '🎯', text, pct: 0 }) });
+  if (text) save({ goals2027: mine().concat({ key: `my${Date.now().toString(36)}`, icon: '🎯', text, pct: 0, area: e.target.elements.a.value }) });
+});
+
+document.addEventListener('change', (e) => {
+  const key = ctx && e.target.dataset?.yArea;
+  if (key && e.target.value) save({ goals2027: mine().map((g) => (g.key === key ? { ...g, area: e.target.value } : g)) });
 });
 
 document.addEventListener('click', async (e) => {
