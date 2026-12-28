@@ -1458,6 +1458,12 @@ function renderFin() {
     <button type="button" class="icon-btn" data-lf="mnext" aria-label="Próximo mês" ${isNow ? 'disabled' : ''}>›</button>
     <button type="button" class="btn btn-sm" data-lf="csv">Baixar CSV</button>
   </div>
+  <form class="card lf-card lf-quick" data-lf-form="quick">
+    <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
+    ${requick()}
+    <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 pix · tv 3000 10x · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
+    <p class="muted lf-small" id="lfQuickPv" aria-live="polite"></p>
+  </form>
   <div class="lf-stats">
     <div class="card stat"><span class="stat-label">Entradas</span><span class="stat-num lf-in">${brl(inc)}</span></div>
     <div class="card stat"><span class="stat-label">Saídas</span><span class="stat-num lf-out">${brl(out)}</span><span class="stat-sub">${prevOut ? `${out > prevOut ? '▲' : '▼'} ${Math.abs(Math.round(((out - prevOut) / prevOut) * 100))}% vs mês anterior` : '&nbsp;'}</span></div>
@@ -1468,12 +1474,6 @@ function renderFin() {
   ${dailyAvg(ym, out)}
   ${fixedShare(inc)}
   ${renderPlan(ym, list)}
-  <form class="card lf-card lf-quick" data-lf-form="quick">
-    <span class="lf-label">⚡ Lançamento rápido: escreva ou fale</span>
-    ${requick()}
-    <div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="Ex.: uber 23,50 pix · tv 3000 10x · recebi 1500 freela" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div>
-    <p class="muted lf-small" id="lfQuickPv" aria-live="polite"></p>
-  </form>
   <form class="card lf-card lf-txform" data-lf-form="tx">
     <div class="lf-seg"><button type="button" data-lf="kind" data-v="out" aria-pressed="${V.kind === 'out'}">Saída</button><button type="button" data-lf="kind" data-v="in" aria-pressed="${V.kind === 'in'}">Entrada</button></div>
     <input class="input" name="amount" inputmode="decimal" placeholder="Valor (R$)" required autocomplete="off">
