@@ -1253,6 +1253,7 @@ function renderToday() {
   ${budgetToday()}
   ${closeMonth()}
   ${V.date === todayKey() ? photoDue(photoCtx()) : ''}
+  ${backupDue()}
   ${V.date === todayKey() ? runToday(runCtx()) : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); if (!b3.length) return [1, 2].includes(C.fromDateKey(V.date).getDay()) ? '<button type="button" class="card lf-cta big3-new" data-lf="tab" data-v="semana">⭐ Escolher as 3 prioridades da semana →</button>' : ''; return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
@@ -3043,6 +3044,20 @@ function backupInfo() {
   const n = Math.round((C.fromDateKey(todayKey()) - C.fromDateKey(k)) / 86400000);
   return `<p class="lf-small">💾 Último backup neste aparelho: ${C.fromDateKey(k).toLocaleDateString('pt-BR')}${n > 30 ? ' · <b>já faz mais de um mês, vale baixar outro</b>' : ''}.</p>`;
 }
+
+/** Lembra do backup no Hoje: depois de 2 semanas de registros, a cada 30 dias. */
+function backupDue() {
+  if (V.date !== todayKey() || days().length < 14) return '';
+  const age = (key) => { try { const k = localStorage.getItem(key); return k ? gap(k, todayKey()) : Infinity; } catch { return 0; } };
+  if (age('ct-life-backup') <= 30 || age('ct-backup-later') < 7) return '';
+  return `<section class="card lf-card backup-due"><p class="lf-small">💾 Faça uma cópia dos seus registros. ${age('ct-life-backup') === Infinity ? 'Ainda não há backup neste aparelho.' : 'O último foi há mais de um mês.'} As fotos do corpo não entram.</p><div class="lf-row lf-wrap"><button type="button" class="btn btn-sm btn-primary" data-lf="backup">Baixar backup</button><button type="button" class="btn btn-sm btn-ghost" data-backup-later>Depois</button></div></section>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-backup-later]');
+  if (!b) return;
+  try { localStorage.setItem('ct-backup-later', todayKey()); } catch {}
+  b.closest('.backup-due').remove();
+});
 
 function renderGoals() {
   const s = settings();
