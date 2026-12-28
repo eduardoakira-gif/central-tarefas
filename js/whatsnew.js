@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["53.0", "Todas as abas à vista", ["Na Vida pessoal, as abas passam para uma segunda linha em vez de ficarem escondidas para o lado."]],
   ["52.0", "Lançamento rápido no topo", ["Em Finanças, o campo para anotar um gasto vem logo no começo, antes dos resumos."]],
   ["51.0", "Lembrete de pagamento das dívidas", ["Informe o dia em que costuma pagar: a partir dele, o Hoje mostra quanto falta no mês."]],
   ["50.0", "Atalho para as fotos do corpo", ["Em Metas, parte Corpo: um toque leva direto às fotos do mês."]],
