@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["83.0", "Toque e leitura", ["Botões só com emoji e campos sem rótulo agora têm nome para o leitor de tela; alvos de toque pequenos ficaram maiores."]],
   ["82.0", "Progresso vazio com um passo", ["Sem registros, a aba Progresso diz o que fazer primeiro e leva direto ao Hoje."]],
   ["81.0", "Comemorar meta batida", ["Confete quando você quita uma dívida, completa a reserva, bate a meta de limite ou conclui uma meta."]],
   ["80.0", "Revisão mensal das metas", ["Na aba Metas, a revisão do mês mostra cada meta e guarda o que você decidiu mudar. A partir de fevereiro, o Hoje lembra nos primeiros dias."]],

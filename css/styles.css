@@ -2537,3 +2537,4 @@ body.lr-open { overflow: hidden; }
 [data-view="life"] .lf-fold[data-fold="avisos"] > .card{margin:10px 0 0}
 .year-group{margin:14px 0 2px} .year-area{width:auto;max-width:11em;flex:0 1 auto}
 .year-review{margin:12px 0} .year-review summary{cursor:pointer;font-weight:600} .year-rev-row{display:flex;justify-content:space-between;gap:8px;margin:6px 0}
+.lf-check-sm{width:36px;height:36px} [data-view="life"] summary{min-height:32px;align-content:center}

@@ -1133,6 +1133,35 @@ export function renderLife() {
   return tabs + (TAB_HINTS[V.tab] ? `<p class="muted lf-small tab-hint">${TAB_HINTS[V.tab]}</p>` : '') + body;
 }
 
+/** Nomes para o leitor de tela: botões só com emoji ou "+" e campos sem rótulo visível. */
+const DOT_NAMES = {
+  mood: ['Muito mal', 'Mal', 'Normal', 'Bem', 'Muito bem'],
+  energy: ['Sem energia', 'Cansado', 'Normal', 'Disposto', 'A mil'],
+};
+const SELECT_NAMES = { at: 'Dias para ganhar a recompensa', cat: 'Categoria', kind: 'Tipo', len: 'Duração', area: 'Área', every: 'Com que frequência', habitId: 'Hábito', metric: 'O que medir', month: 'Mês', pay: 'Forma de pagamento', rel: 'Relação', status: 'Situação' };
+const A11Y = [
+  ['[data-lf="mealq"]', (e) => e.title],
+  ['[data-lf-current]', () => 'Livro que está lendo'],
+  ['[data-lf-txcat]', () => 'Filtrar por categoria'],
+  ['[data-lf-goal="booksYear"]', () => 'Meta de livros no ano'],
+  ['[data-lf-goal="course"]', () => 'Curso em andamento'],
+  ['select[data-lf-field]', () => 'Escolher opção'],
+  ['select[name]', (e) => SELECT_NAMES[e.name] || 'Escolher opção'],
+  ['input[type="date"]', () => 'Data'],
+  ['.lf-row button[type="submit"]', (e) => (e.textContent.trim() === '+' ? 'Adicionar' : '')],
+];
+function labelFields(root) {
+  root.querySelectorAll('[data-lf="set"][data-f]').forEach((e) => {
+    const name = DOT_NAMES[e.dataset.f]?.[Number(e.dataset.v) - 1];
+    if (name) { e.setAttribute('aria-label', name); e.title = name; }
+  });
+  A11Y.forEach(([sel, label]) => root.querySelectorAll(sel).forEach((e) => {
+    if (e.getAttribute('aria-label') || (e.tagName !== 'BUTTON' && e.closest('label'))) return;
+    const n = label(e);
+    if (n) e.setAttribute('aria-label', n);
+  }));
+}
+
 function setupScreen() {
   return `<div class="card lf-card lf-setup">
     <div class="lf-big">🔒</div>
@@ -2019,7 +2048,7 @@ function renderWeek() {
     <strong>Semana de ${C.fromDateKey(keys[0]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a ${C.fromDateKey(keys[6]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</strong>
     <button type="button" class="icon-btn" data-lf="wnext" aria-label="Próxima semana" ${isNow ? 'disabled' : ''}>›</button>
   </div>
-  ${(() => { const b3 = (w.big3 || [{}, {}, {}]).concat([{}, {}, {}]).slice(0, 3); return `<section class="card lf-card lf-big3"><h3>⭐ 3 grandes da semana</h3><p class="muted lf-small">As três coisas pessoais que fariam esta semana valer a pena.</p>${b3.map((x, i) => `<div class="lf-row"><button type="button" class="lf-check-btn lf-check-sm" data-lf="big3" data-v="${i}" aria-pressed="${!!x.done}">${x.done ? '✓' : ''}</button><input class="input" id="lfB3${i}" data-lf-big3="${i}" value="${esc(x.t || '')}" placeholder="${['Ex.: jantar com a família sem celular', 'Ex.: correr 3 vezes', 'Ex.: terminar o módulo do curso'][i]}" maxlength="80" autocapitalize="sentences"></div>`).join('')}</section>`; })()}
+  ${(() => { const b3 = (w.big3 || [{}, {}, {}]).concat([{}, {}, {}]).slice(0, 3); return `<section class="card lf-card lf-big3"><h3>⭐ 3 grandes da semana</h3><p class="muted lf-small">As três coisas pessoais que fariam esta semana valer a pena.</p>${b3.map((x, i) => `<div class="lf-row"><button type="button" class="lf-check-btn lf-check-sm" data-lf="big3" data-v="${i}" aria-pressed="${!!x.done}" aria-label="Marcar prioridade ${i + 1} como feita">${x.done ? '✓' : ''}</button><input class="input" id="lfB3${i}" data-lf-big3="${i}" value="${esc(x.t || '')}" placeholder="${['Ex.: jantar com a família sem celular', 'Ex.: correr 3 vezes', 'Ex.: terminar o módulo do curso'][i]}" maxlength="80" autocapitalize="sentences"></div>`).join('')}</section>`; })()}
   <div class="lf-week">${ds.map((d) => { const sc = map.has(d.date) ? dayScore(d, s) : 0; return `<button type="button" class="lf-wday${d.date === todayKey() ? ' is-today' : ''}" data-lf="gotohoje" data-v="${d.date}" style="--p:${Math.round(sc * 100)}"><span>${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span><i></i><b>${d.mood ? MOODS[d.mood - 1] : '·'}</b></button>`; }).join('')}</div>
   ${habitWeek(hs, keys, map)}
   <div class="lf-stats">
@@ -3375,6 +3404,7 @@ export function renderLifeInto(el) {
   }
   V.pending = false;
   el.innerHTML = renderLife();
+  labelFields(el);
   if (meta() && !locked()) checkBadges();
 }
 
@@ -3882,8 +3912,8 @@ export function initLife(helpers) {
   });
   document.addEventListener('input', (e) => {
     const el = e.target;
-    if (el.matches && el.matches('[data-lf-txq]')) { V.txq = el.value; clearTimeout(V._tq); V._tq = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfTxq'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
-    if (el.matches && el.matches('[data-lf-search]')) { V.q = el.value; clearTimeout(V._qt); V._qt = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); const s = document.getElementById('lfSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
+    if (el.matches && el.matches('[data-lf-txq]')) { V.txq = el.value; clearTimeout(V._tq); V._tq = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); labelFields(V.el); const s = document.getElementById('lfTxq'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
+    if (el.matches && el.matches('[data-lf-search]')) { V.q = el.value; clearTimeout(V._qt); V._qt = setTimeout(() => { const pos = el.selectionStart; V.pending = false; V.el.innerHTML = renderLife(); labelFields(V.el); const s = document.getElementById('lfSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 250); }
     if (el.id === 'lfQuick') { const pv = document.getElementById('lfQuickPv'); const r = el.value.trim() ? parseQuick(el.value) : null; if (pv) pv.textContent = r ? `Entendi: ${r.kind === 'in' ? 'entrada' : 'saída'} de ${brl(r.amount)} · ${r.cat}${r.pay ? ' · ' + payName(r.pay) : ''}${r.inst > 1 ? ` · ${r.inst}x` : ''} · ${r.date === todayKey() ? 'hoje' : C.fromDateKey(r.date).toLocaleDateString('pt-BR')}` : ''; }
     if (el.id === 'lfJournal') { const w = document.getElementById('lfWc'); if (w) w.textContent = wordsTxt(el.value); }
     if (el.matches && el.matches('[data-lf-pplq]')) { const q = el.value.trim().toLowerCase(); V.el.querySelectorAll('.lf-person').forEach((c) => (c.style.display = !q || c.querySelector('b').textContent.toLowerCase().includes(q) ? '' : 'none')); return; }
