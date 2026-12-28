@@ -5,13 +5,15 @@ let ctx = null;
 
 const key = (i) => `${MONTH}-${String(i + 1).padStart(2, '0')}`;
 const km = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')} km`;
-const target = (i) => (ctx.settings().runHalf ? PLAN[i] / 2 : PLAN[i]);
+const mode = () => ctx.settings().runMode || (ctx.settings().runHalf ? 'leve' : 'cheio');
+// "descanso": os dias de 1 ou 2 km viram folga. "leve": metade de tudo.
+const target = (i) => (mode() === 'leve' ? PLAN[i] / 2 : mode() === 'folga' && PLAN[i] <= 2 ? 0 : PLAN[i]);
 const ran = (i) => ctx.day(key(i)).run || 0;
 
 function totals() {
-  let done = 0, sum = 0, goal = 0;
-  PLAN.forEach((_, i) => { goal += target(i); if (ran(i)) { done++; sum += ran(i); } });
-  return { done, sum, goal };
+  let done = 0, sum = 0, goal = 0, days = 0;
+  PLAN.forEach((_, i) => { goal += target(i); if (target(i)) days++; if (ran(i)) { done++; sum += ran(i); } });
+  return { done, sum, goal, days };
 }
 
 /** Cartão do dia, no Hoje: aparece de 25/12 a 31/01. */
@@ -25,6 +27,7 @@ export function runToday(c) {
   }
   const i = Number(t.slice(8)) - 1;
   const x = totals();
+  if (!target(i) && !ran(i)) return `<section class="card lf-card run-today"><h3>😌 Hoje é descanso</h3><p class="muted lf-small">Dia ${i + 1} de 31 · ${km(x.sum)} de ${km(x.goal)}</p></section>`;
   return `<section class="card lf-card run-today"><h3>🏃 Hoje: ${km(target(i))}</h3>
     <p class="muted lf-small">Dia ${i + 1} de 31 · ${km(x.sum)} de ${km(x.goal)}</p>
     <button type="button" class="btn ${ran(i) ? '' : 'btn-primary'}" data-run="${i}">${ran(i) ? '✅ Feito! Toque para desfazer' : 'Marcar como feito'}</button></section>`;
@@ -36,27 +39,29 @@ export function runPlan(c) {
   const t = ctx.today();
   if (t > '2027-02-28') return '';
   const x = totals();
-  const half = !!ctx.settings().runHalf;
+  const m = mode();
   return `<section class="card lf-card run-card">
     <h3>🏃 Desafio de corrida: janeiro 2027</h3>
-    <p class="lf-small"><b>${x.done} de 31</b> dias · <b>${km(x.sum)}</b> de ${km(x.goal)}</p>
+    <p class="lf-small"><b>${x.done} de ${x.days}</b> dias de corrida · <b>${km(x.sum)}</b> de ${km(x.goal)}</p>
     <div class="lf-bar is-green"><i style="width:${Math.min(100, Math.round((x.sum / x.goal) * 100))}%"></i></div>
-    <div class="lf-row lf-wrap">${[['0', 'Completo'], ['1', 'Leve (metade)']].map(([v, n]) => `<button type="button" class="btn btn-sm ${(half ? '1' : '0') === v ? '' : 'btn-ghost'}" data-run-half="${v}" aria-pressed="${(half ? '1' : '0') === v}">${n}</button>`).join('')}</div>
-    <div class="run-grid">${PLAN.map((_, i) => `<button type="button" class="run-day${ran(i) ? ' is-done' : ''}${key(i) === t ? ' is-today' : ''}" data-run="${i}"${key(i) > t ? ' disabled' : ''} aria-label="${i + 1} de janeiro, ${km(target(i))}${ran(i) ? ', feito' : ''}"><small>${i + 1}</small><b>${String(target(i)).replace('.', ',')}</b></button>`).join('')}</div>
+    <div class="lf-row lf-wrap">${[['cheio', 'Completo'], ['folga', 'Com descanso'], ['leve', 'Metade']].map(([v, n]) => `<button type="button" class="btn btn-sm ${m === v ? '' : 'btn-ghost'}" data-run-mode="${v}" aria-pressed="${m === v}">${n}</button>`).join('')}</div>
+    <div class="run-grid">${PLAN.map((_, i) => `<button type="button" class="run-day${ran(i) ? ' is-done' : ''}${key(i) === t ? ' is-today' : ''}" data-run="${i}"${key(i) > t || (!target(i) && !ran(i)) ? ' disabled' : ''} aria-label="${i + 1} de janeiro, ${km(target(i))}${ran(i) ? ', feito' : ''}"><small>${i + 1}</small><b>${target(i) || !ran(i) ? (target(i) ? String(target(i)).replace('.', ',') : '😌') : String(ran(i)).replace('.', ',')}</b></button>`).join('')}</div>
     <p class="muted lf-small">Valores em km. Toque no dia para marcar. Caminhar um trecho conta.</p>
-    <p class="muted lf-small">⚠️ O plano não tem dia de descanso. Se você não corre com frequência, comece no Leve e pare se sentir dor.</p>
+    <p class="muted lf-small">⚠️ O plano original não tem folga. Se você não corre com frequência, use Com descanso ou Metade, e pare se sentir dor.</p>
   </section>`;
 }
 
 document.addEventListener('click', async (e) => {
   if (!ctx || !e.target.closest) return;
-  const h = e.target.closest('[data-run-half]');
+  const h = e.target.closest('[data-run-mode]');
+  if (h) { await ctx.saveSettings({ runMode: h.dataset.runMode }); return ctx.rerender(); }
   if (h) { await ctx.saveSettings({ runHalf: h.dataset.runHalf === '1' }); return ctx.rerender(); }
   const b = e.target.closest('[data-run]');
   if (!b) return;
   const i = Number(b.dataset.run);
   if (key(i) > ctx.today()) return;
   const was = ran(i);
+  if (!was && !target(i)) return;
   await ctx.patchDay(key(i), { run: was ? null : target(i) });
   if (!was) ctx.toast(`🏃 ${km(target(i))} no dia ${i + 1}. Mais um!`);
   ctx.rerender();
