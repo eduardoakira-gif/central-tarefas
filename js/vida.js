@@ -1255,7 +1255,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? (() => { const id = 'mi-' + monthOf(todayKey()); const mi = items().find((x) => x.id === id); return mi && mi.text ? `<div class="lf-month"><span>🗓️ <b>${esc(monthLabel(monthOf(todayKey())).split(' ')[0])}:</b> ${esc(mi.text)}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="mintent">✎</button></div>` : `<button type="button" class="btn btn-sm btn-ghost lf-lightbtn" data-lf="mintent">🗓️ Qual é a sua intenção para ${esc(monthLabel(monthOf(todayKey())).split(' ')[0].toLowerCase())}? (uma frase)</button>`; })() : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const l = items().find((x) => x.type === 'letter' && !x.read && x.openAt <= todayKey()); return l ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="proposito">💌 <b>Chegou uma carta do seu passado</b>, escrita em ${C.fromDateKey(l.writtenAt).toLocaleDateString('pt-BR')}. Toque para ler.</button>` : ''; })()}
-  ${V.date === todayKey() ? upcoming(s) : ''}
+  ${V.date === todayKey() ? upcoming(s) + (simpleMode ? upcoming(s, true) : '') : ''}
   ${V.date === todayKey() ? fold('hoje', '💬 Motivação e lembretes', [V.date === todayKey() ? motivation() : '', (() => { if (V.date !== todayKey()) return ''; const n = procs().filter((x) => !x.doneAt).length; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="destravar">🚀 ${n ? `<b>${n}</b> coisa${n > 1 ? 's' : ''} esperando você começar. Toque para destravar.` : 'Adiando alguma coisa? Toque para destravar.'}</button>`; })(), V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(s.why && new Date().getDate() % 2 === 0 ? 'Lembre do seu porquê: ' + s.why : affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${bedLine(s) ? `<small class="muted">${bedLine(s)}</small>` : ''}${(() => { const pw = items().find((x) => x.id === 'w-' + addDays(mondayOf(todayKey()), -7)) || {}; return pw.next1 && new Date().getDay() !== 0 ? `<small class="muted">1% da semana: <b>${esc(pw.next1)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : '']) : ''}
   <div class="lf-score card">
     <div class="lf-ring" style="--p:${Math.round(sc * 100)}"><span>${Math.round(sc * 100)}%</span></div>
@@ -2442,14 +2442,14 @@ function nextBirthday(md) {
   return { key: k, in: Math.round((C.fromDateKey(k) - C.fromDateKey(t)) / 86400000) };
 }
 function personDue(p) { const base = p.last || (p.createdAt || '').slice(0, 10) || todayKey(); const ds = daysSince(base); return p.every ? ds - p.every : -1; }
-function upcoming(s) {
+function upcoming(s, billsOnly) {
   const t = todayKey();
   const lim = addDays(t, 7);
   const ev = [];
   const fmt = (k) => (k === t ? 'hoje' : k === addDays(t, 1) ? 'amanhã' : C.fromDateKey(k).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit' }));
   const ym = monthOf(t);
   const paidIds = txs().filter((x) => monthOf(x.date) === ym).map((x) => x.fixedId).filter(Boolean);
-  fixedAll(s).forEach((x) => {
+  fixedAll(s).filter((x) => !billsOnly || x.kind !== 'in').forEach((x) => {
     const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
     let k = `${ym}-${String(Math.min(dim, x.day || 1)).padStart(2, '0')}`;
     let paid = paidIds.includes(x.id);
@@ -2457,6 +2457,11 @@ function upcoming(s) {
     if (!paid && k <= lim) ev.push([k, `${x.kind === 'in' ? '💼' : '📌'} ${x.desc} · ${brl(x.amount)}`]);
   });
   if (s.card && s.card.due) { const dk = addMonthsKey(`${ym}-${String(s.card.due).padStart(2, '0')}`, `${ym}-${String(s.card.due).padStart(2, '0')}` < t ? 1 : 0); if (dk <= lim) ev.push([dk, '💳 Vencimento da fatura do cartão']); }
+  if (billsOnly) {
+    if (!ev.length) return '';
+    ev.sort((a, b) => a[0].localeCompare(b[0]));
+    return `<section class="card lf-card lf-upcoming lf-bills" data-card="contas"><h3>📌 Contas a vencer</h3>${ev.slice(0, 5).map(([k, txt]) => `<div class="lf-upc"><span class="lf-upc-d">${esc(fmt(k))}</span><span>${esc(txt)}</span></div>`).join('')}${ev.length > 5 ? `<small class="muted">e mais ${ev.length - 5}</small>` : ''}<button type="button" class="btn btn-sm" data-lf="tab" data-v="financas" data-fin-go="mes">Abrir Finanças →</button></section>`;
+  }
   people().forEach((p) => { const b = nextBirthday(p.bday); if (b && b.in <= 7) ev.push([b.key, `🎂 Aniversário de ${p.name}`]); });
   goals().filter((g) => !g.done && g.deadline && g.deadline >= t && g.deadline <= lim).forEach((g) => ev.push([g.deadline, `🏔️ Prazo: ${g.title}`]));
   items().filter((x) => x.type === 'chal' && !x.done).forEach((c) => { const end = addDays(c.start, (c.length || 30) - 1); if (end >= t && end <= lim) ev.push([end, `🔥 Último dia do desafio: ${c.title}`]); });
