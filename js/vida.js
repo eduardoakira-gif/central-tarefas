@@ -485,6 +485,22 @@ function streak(test) {
 const TABS = [['hoje', '☀️ Hoje'], ['metasp', '🎯 Metas'], ['habitos', '✅ Hábitos'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['livros', '📚 Livros'], ['objetivos', '🏔️ Objetivos'], ['proposito', '🧭 Propósito'], ['semana', '🗓️ Semana'], ['progresso', '📈 Progresso'], ['pessoas', '❤️ Pessoas'], ['metas', '⚙️ Ajustes']];
 const CARDS = [['dica', '💡 Dica do dia'], ['calma', '🫁 1 minuto para respirar'], ['grat1', '🙏 Uma coisa boa'], ['wins', '🏅 Pequenas vitórias'], ['vsme', '🪞 Você vs você'], ['rotina', '🌅 Rotinas'], ['agua', '💧 Água'], ['sono', '😴 Sono'], ['peso', '⚖️ Peso'], ['medidas', '📏 Medidas'], ['humor', '🙂 Humor'], ['alimentacao', '🍽️ Alimentação'], ['marcadores', '🥗 Marcadores de comida'], ['jejum', '⏳ Jejum'], ['movimento', '🏃 Movimento'], ['meditacao', '🧘 Meditação'], ['habitos', '✅ Hábitos'], ['leitura', '📖 Leitura'], ['estudo', '🎓 Estudos'], ['agenda', '📅 Próximos 7 dias'], ['energia', '⚡ Energia e prontidão'], ['pessoas', '❤️ Lembretes de pessoas']];
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
+/** Uma frase por aba, para saber o que fazer ali. O Hoje não precisa. */
+const TAB_HINTS = {
+  jornada: 'Melhorar 1% por dia: escolha uma ação pequena e marque quando fizer.',
+  destravar: 'Para quando estiver adiando: escreva a tarefa e comece pelo menor passo.',
+  diario: 'Escreva ou fale sobre o seu dia e releia quando quiser.',
+  habitos: 'Crie hábitos e marque todo dia para ver a sequência.',
+  financas: 'Anote entradas e gastos, planeje o mês e acompanhe as dívidas.',
+  metasp: 'Metas de 2027, rotina, corrida e corpo.',
+  semana: 'Escolha 3 prioridades e revise a semana em 5 minutos.',
+  objetivos: 'Sonhos de longo prazo, divididos em etapas.',
+  proposito: 'Por que você faz tudo isso.',
+  progresso: 'Seus números ao longo do tempo.',
+  livros: 'O que está lendo, o que quer ler e o que já leu.',
+  pessoas: 'Quem é importante e quando falar com cada um.',
+  metas: 'Metas diárias, senha e backup.',
+};
 const ENERGY = ['🪫', '😮‍💨', '🙂', '💪', '⚡'];
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['extra', 'Extra/beliscos']];
 const FOODTAGS = [['🥗', 'Saudável'], ['🍗', 'Proteína'], ['🍔', 'Fast food'], ['🍰', 'Doce'], ['🥤', 'Refri'], ['🍺', 'Álcool']];
@@ -1114,7 +1130,7 @@ export function renderLife() {
   if (simple && V.tab !== 'progresso' && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
   const tabs = `<div class="lf-tabs" role="tablist">${tabList.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}<button type="button" class="lf-tab lf-tab-mode" data-lf="simple">${simple ? '☰ Ver tudo' : '✨ Modo simples'}</button></div>`;
   const body = V.tab === 'destravar' ? renderProc() : V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
-  return tabs + body;
+  return tabs + (TAB_HINTS[V.tab] ? `<p class="muted lf-small tab-hint">${TAB_HINTS[V.tab]}</p>` : '') + body;
 }
 
 function setupScreen() {
