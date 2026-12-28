@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["67.0", "Pagamento de dívida nos gastos", ["Opção para cada pagamento de dívida entrar também nos gastos do mês, sem contar duas vezes no plano."]],
   ["66.0", "Revisão das abas", ["Todas as abas da Vida pessoal revisadas nos dois modos e um trecho repetido da corrida removido."]],
   ["65.0", "Primeiros passos", ["O Hoje mostra o que ainda falta configurar (finanças, dívidas, metas e semana) até ficar completo."]],
   ["64.0", "Reserva de emergência", ["Em Finanças, defina a meta da reserva e anote cada valor guardado."]],

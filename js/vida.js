@@ -1814,7 +1814,9 @@ function renderPlan(ym, list) {
   const unassigned = pIn - pOut - debtPlan - Math.max(invPlan, s.saveGoalPct ? (pIn * s.saveGoalPct) / 100 : 0);
   const rw = runway(s);
   const rIn = list.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
-  const rOut = list.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento').reduce((a, t) => a + t.amount, 0);
+  // Pagamento de dívida lançado como gasto já aparece na linha Dívidas.
+  const debtIds = new Set((Array.isArray(s.debts) ? s.debts : []).map((d) => d.id));
+  const rOut = list.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento' && !debtIds.has(t.debtId)).reduce((a, t) => a + t.amount, 0);
   const saveGoal = s.saveGoalPct ? (pIn * s.saveGoalPct) / 100 : 0;
   const sal = s.salary || {};
   const salPaid = list.find((t) => t.fixedId === 'salary');
@@ -2840,7 +2842,7 @@ function nextStep(s) {
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 const runCtx = () => ({ today: todayKey, rerender, day, patchDay, settings, saveSettings, toast: H.toast });
-const debtCtx = () => ({ today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog });
+const debtCtx = () => ({ addTx: save, delTx: removeItem, today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog });
 function bodyPhotos() {
   return photoCard({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
 }

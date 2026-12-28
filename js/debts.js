@@ -85,6 +85,7 @@ function debtsCard() {
     <label class="lf-goal"><span>Dia em que costumo pagar</span><input class="input lf-in-num" inputmode="numeric" data-debt-day value="${ctx.settings().debtDay || ''}" placeholder="ex.: 5"></label>
     <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
     ${forecast(debts, month, owe)}
+    <label class="lf-small debt-astx"><input type="checkbox" data-debt-astx${ctx.settings().debtAsTx ? ' checked' : ''}> Lançar cada pagamento também nos gastos do mês</label>
     ${next ? `<div class="lf-row lf-wrap">${[['snow', 'Bola de neve'], ['aval', 'Maiores juros']].map(([v, n]) => `<button type="button" class="btn btn-sm ${(aval ? 'aval' : 'snow') === v ? '' : 'btn-ghost'}" data-debt-order="${v}" aria-pressed="${(aval ? 'aval' : 'snow') === v}">${n}</button>`).join('')}</div>
     <p class="muted lf-small">Comece por <b>${esc(next.name)}</b>: ${aval ? 'é a de maiores juros; costuma sair mais barato no total.' : 'é a menor; quitar rápido ajuda a manter o ritmo.'}${aval && debts.some((d) => left(d) && !d.rate) ? ' Preencha os juros de todas para a ordem ficar certa.' : ''}</p>` : ''}` : '<p class="muted lf-small">Nenhuma dívida cadastrada.</p>'}
     <form class="lf-row lf-wrap" data-debt-add="debts"><input class="input" name="name" placeholder="Para quem devo" required autocomplete="off"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor" required><button class="btn btn-sm" type="submit">+ Dívida</button></form>
@@ -200,7 +201,14 @@ document.addEventListener('submit', (e) => {
     const v = money(f.elements.v.value);
     if (!v) return;
     ctx.toast(`💪 ${ctx.brl(v)} a menos`);
-    return void save({ debts: list('debts').map((d) => (d.id === f.dataset.debtPay ? { ...d, pays: (d.pays || []).concat({ d: ctx.today(), v: Math.min(v, left(d)) }) } : d)) });
+    const debt = list('debts').find((d) => d.id === f.dataset.debtPay);
+    if (!debt || !left(debt)) return;
+    const pay = { d: ctx.today(), v: Math.min(v, left(debt)) };
+    if (ctx.settings().debtAsTx) {
+      pay.tx = `tx-debt-${uid()}`;
+      ctx.addTx({ id: pay.tx, type: 'tx', date: pay.d, kind: 'out', amount: pay.v, cat: 'Contas', desc: `Dívida: ${debt.name}`, debtId: debt.id });
+    }
+    return void save({ debts: list('debts').map((d) => (d.id === debt.id ? { ...d, pays: (d.pays || []).concat(pay) } : d)) });
   }
   if (f.dataset.debtFix) {
     const v = money(f.elements.v.value);
@@ -224,9 +232,10 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (!ctx || !t.matches?.('[data-debt-month],[data-debt-day],[data-debt-rate],[data-debt-extra],[data-limit-goal],[data-card-limit]')) return;
+  if (!ctx || !t.matches?.('[data-debt-month],[data-debt-day],[data-debt-rate],[data-debt-extra],[data-debt-astx],[data-limit-goal],[data-card-limit]')) return;
   if (t.hasAttribute('data-debt-month')) return void save({ debtMonth: money(t.value) });
   if (t.hasAttribute('data-debt-rate')) return void save({ debts: list('debts').map((d) => (d.id === t.dataset.debtRate ? { ...d, rate: Math.min(100, money(t.value)) } : d)) });
+  if (t.hasAttribute('data-debt-astx')) return void save({ debtAsTx: t.checked });
   if (t.hasAttribute('data-debt-extra')) return void save({ debtExtra: money(t.value) });
   if (t.hasAttribute('data-debt-day')) return void save({ debtDay: Math.min(28, Math.max(0, parseInt(t.value, 10) || 0)) });
   if (t.hasAttribute('data-limit-goal')) return void save({ limitGoal: money(t.value) });
@@ -238,7 +247,11 @@ document.addEventListener('click', async (e) => {
   const o = e.target.closest('[data-debt-order]');
   if (o) return save({ debtOrder: o.dataset.debtOrder });
   const u = e.target.closest('[data-debt-undo]');
-  if (u) return save({ debts: list('debts').map((d) => (d.id === u.dataset.debtUndo ? { ...d, pays: (d.pays || []).slice(0, -1) } : d)) });
+  if (u) {
+    const last = (list('debts').find((d) => d.id === u.dataset.debtUndo)?.pays || []).slice(-1)[0];
+    if (last?.tx) await ctx.delTx(last.tx);
+    return save({ debts: list('debts').map((d) => (d.id === u.dataset.debtUndo ? { ...d, pays: (d.pays || []).slice(0, -1) } : d)) });
+  }
   const x = e.target.closest('[data-debt-del]');
   if (!x) return;
   const [k, id] = x.dataset.debtDel.split(':');
