@@ -1221,6 +1221,13 @@ function medMonth() {
   return t ? `<p class="muted lf-small">Neste mês: <b>${t} min</b> de meditação.</p>` : '';
 }
 
+/** Lembretes de dinheiro, foto e backup num só lugar, para o Hoje não ficar comprido. */
+function noticeFold() {
+  const today = V.date === todayKey();
+  const list = [today ? debtToday(debtCtx()) : '', budgetToday(), closeMonth(), today ? photoDue(photoCtx()) : '', backupDue()].filter(Boolean);
+  return fold('avisos', `🔔 Avisos (${list.length})`, list);
+}
+
 function renderToday() {
   const s = settings();
   const d = day(V.date);
@@ -1233,6 +1240,8 @@ function renderToday() {
   const meals = d.meals || {};
   const hr = new Date().getHours();
   const isToday = V.date === todayKey();
+  // à noite o registro rápido sobe; de dia, o foco vem antes
+  const night = isToday && hr >= 18;
   const ck = `<div class="lf-ckrow">${!isToday || hr < 15 ? `<button type="button" class="btn${d.ckMorning ? '' : ' btn-primary'}" data-lf="checkin" data-v="manha">☀️ Check-in da manhã${d.ckMorning ? ' ✓' : ''}</button>` : ''}${!isToday || hr >= 15 ? `<button type="button" class="btn${d.ckNight ? '' : ' btn-primary'}" data-lf="checkin" data-v="noite">🌙 Check-in da noite${d.ckNight ? ' ✓' : ''}</button>` : ''}</div>`;
   const yIntent = (day(addDays(V.date, -1)) || {}).intent;
   const simpleMode = s.simple !== false;
@@ -1261,18 +1270,15 @@ function renderToday() {
   ${missing(s, d)}
   ${onboard}
   ${onboard ? '' : startList()}
-  ${onboard ? '' : quickAdd()}
+  ${!onboard && night ? quickAdd() : ''}
   ${ck}
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}${weightEta().date ? ` · previsão ${br(weightEta().date)}` : ''}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
-  ${V.date === todayKey() ? debtToday(debtCtx()) : ''}
-  ${budgetToday()}
-  ${closeMonth()}
-  ${V.date === todayKey() ? photoDue(photoCtx()) : ''}
-  ${backupDue()}
   ${V.date === todayKey() ? runToday(runCtx()) : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); if (!b3.length) return [1, 2].includes(C.fromDateKey(V.date).getDay()) ? '<button type="button" class="card lf-cta big3-new" data-lf="tab" data-v="semana">⭐ Escolher as 3 prioridades da semana →</button>' : ''; return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
+  ${!onboard && !night ? quickAdd() : ''}
+  ${noticeFold()}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp" data-meta-go="rotina">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? (() => { const id = 'mi-' + monthOf(todayKey()); const mi = items().find((x) => x.id === id); return mi && mi.text ? `<div class="lf-month"><span>🗓️ <b>${esc(monthLabel(monthOf(todayKey())).split(' ')[0])}:</b> ${esc(mi.text)}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="mintent">✎</button></div>` : `<button type="button" class="btn btn-sm btn-ghost lf-lightbtn" data-lf="mintent">🗓️ Qual é a sua intenção para ${esc(monthLabel(monthOf(todayKey())).split(' ')[0].toLowerCase())}? (uma frase)</button>`; })() : ''}

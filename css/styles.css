@@ -2534,3 +2534,4 @@ body.lr-open { overflow: hidden; }
 .hw-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.hw-name{grid-column:1/-1;font-size:.9rem}.hw-day{min-height:40px;padding:0;border-radius:8px;border:1px solid var(--border,#8884);background:none;color:inherit;font:inherit;cursor:pointer}.hw-day.is-on{background:var(--green);border-color:var(--green);color:#fff}.hw-day:disabled{opacity:.35;cursor:default}
 .vida-quick summary{cursor:pointer;font-weight:600}.vida-quick form{margin:10px 0}
 .tab-hint{margin:6px 2px 10px}
+[data-view="life"] .lf-fold[data-fold="avisos"] > .card{margin:10px 0 0}
