@@ -43,7 +43,8 @@ function debtsCard() {
     ${debts.length ? `<p class="lf-small">Falta <b>${ctx.brl(owe)}</b> de ${ctx.brl(total)} · <b>${Math.round(((total - owe) / total) * 100)}%</b> quitado</p>${bar(((total - owe) / total) * 100)}
     ${debts.map((d) => `<div class="debt-item"><div class="debt-head"><b>${esc(d.name)}</b><span>${left(d) ? `falta ${ctx.brl(left(d))}` : '✅ quitada'}</span></div>${bar((paid(d) / d.total) * 100)}
       ${left(d) ? `<form class="lf-row" data-debt-pay="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor pago" autocomplete="off"><button class="btn btn-sm" type="submit">Paguei</button></form>` : ''}
-      <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div></div>`).join('')}
+      <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div>
+      <details class="debt-fix"><summary>Atualizar valor (juros ou acordo)</summary><form class="lf-row" data-debt-fix="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="falta hoje" required autocomplete="off"><button class="btn btn-sm" type="submit">Salvar</button></form></details></div>`).join('')}
     <p class="lf-small debt-month">Este mês você pagou <b>${ctx.brl(thisMonth)}</b>${month ? ` de ${ctx.brl(month)}${thisMonth >= month ? ' ✅' : ` · faltam ${ctx.brl(month - thisMonth)}`}` : ''}</p>${month ? bar((thisMonth / month) * 100) : ''}
     <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
     ${months ? `<p class="lf-small">Nesse ritmo você zera em <b>${months} ${months > 1 ? 'meses' : 'mês'}</b> (por volta de ${monthName(months)}), sem contar juros.</p>` : owe ? `<p class="muted lf-small">Para zerar em 12 meses: ${ctx.brl(owe / 12)} por mês. Em 24: ${ctx.brl(owe / 24)}. Sem contar juros.</p>` : ''}
@@ -92,13 +93,19 @@ async function save(patch) {
 
 document.addEventListener('submit', (e) => {
   const f = e.target;
-  if (!ctx || !f.matches?.('[data-debt-pay],[data-debt-add],[data-debt-import]')) return;
+  if (!ctx || !f.matches?.('[data-debt-pay],[data-debt-add],[data-debt-import],[data-debt-fix]')) return;
   e.preventDefault();
   if (f.dataset.debtPay) {
     const v = money(f.elements.v.value);
     if (!v) return;
     ctx.toast(`💪 ${ctx.brl(v)} a menos`);
     return void save({ debts: list('debts').map((d) => (d.id === f.dataset.debtPay ? { ...d, pays: (d.pays || []).concat({ d: ctx.today(), v: Math.min(v, left(d)) }) } : d)) });
+  }
+  if (f.dataset.debtFix) {
+    const v = money(f.elements.v.value);
+    if (!v) return;
+    ctx.toast('Valor atualizado');
+    return void save({ debts: list('debts').map((d) => (d.id === f.dataset.debtFix ? { ...d, total: Math.round((paid(d) + v) * 100) / 100 } : d)) });
   }
   if (f.dataset.debtAdd) {
     const k = f.dataset.debtAdd;
