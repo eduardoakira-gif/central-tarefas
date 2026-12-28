@@ -1249,6 +1249,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
   ${V.date === todayKey() ? debtToday(debtCtx()) : ''}
+  ${budgetToday()}
   ${V.date === todayKey() ? runToday(runCtx()) : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); if (!b3.length) return [1, 2].includes(C.fromDateKey(V.date).getDay()) ? '<button type="button" class="card lf-cta big3-new" data-lf="tab" data-v="semana">⭐ Escolher as 3 prioridades da semana →</button>' : ''; return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
@@ -1904,6 +1905,18 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-start-off]');
   if (b) { b.closest('.start-list').remove(); saveSettings({ startOff: true }); }
 });
+
+/** Aviso no Hoje quando uma categoria passou do orçamento do mês. */
+function budgetToday() {
+  const t = todayKey();
+  if (V.date !== t) return '';
+  const budget = settings().budget || {};
+  const byCat = {};
+  txs().filter((x) => x.kind !== 'in' && monthOf(x.date) === monthOf(t)).forEach((x) => (byCat[x.cat] = (byCat[x.cat] || 0) + x.amount));
+  const over = CATS.out.filter((c) => budget[c] > 0 && (byCat[c] || 0) > budget[c] + 0.005).map((c) => [c, byCat[c] - budget[c]]).sort((a, b) => b[1] - a[1]);
+  if (!over.length) return '';
+  return `<button type="button" class="card lf-insight lf-ppl budget-today" data-lf="tab" data-v="financas" data-fin-go="mes">⚠️ Orçamento estourado: <b>${esc(over[0][0])}</b> passou ${brl(over[0][1])}${over.length > 1 ? ` e mais ${over.length - 1} categoria${over.length > 2 ? 's' : ''}` : ''} →</button>`;
+}
 
 function renderWeek() {
   const s = settings();
