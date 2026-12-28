@@ -1936,6 +1936,18 @@ function closeMonth() {
     <div class="lf-row lf-wrap"><button type="button" class="btn btn-sm" data-lf="closemonth" data-v="${prev}">Revisar gastos</button><button type="button" class="btn btn-sm" data-lf="report" data-v="month" data-ym="${prev}">📄 Relatório</button><button type="button" class="btn btn-sm btn-primary" data-lf="monthdone" data-v="${prev}">Fechado ✓</button></div></section>`;
 }
 
+/** Hábitos de segunda a domingo; tocar num dia abre o Hoje daquela data para marcar. */
+function habitWeek(hs, keys, map) {
+  if (!hs.length) return '';
+  const t = todayKey();
+  const dow = keys.map((k) => C.fromDateKey(k).toLocaleDateString('pt-BR', { weekday: 'narrow' }));
+  const rows = hs.map((h) => {
+    const n = keys.filter((k) => ((map.get(k) || {}).habits || {})[h.id]).length;
+    return `<div class="hw-row"><span class="hw-name">${esc(h.emoji || '✅')} ${esc(h.name)} <small class="muted">${n}/7</small></span>${keys.map((k, i) => { const on = ((map.get(k) || {}).habits || {})[h.id]; return `<button type="button" class="hw-day${on ? ' is-on' : ''}" data-lf="gotohoje" data-v="${k}"${k > t ? ' disabled' : ''} aria-label="${esc(h.name)}, ${esc(dayLabel(k))}${on ? ', feito' : ''}">${on ? '✓' : dow[i]}</button>`; }).join('')}</div>`;
+  }).join('');
+  return `<section class="card lf-card habit-week"><h3>✅ Hábitos na semana</h3>${rows}<p class="muted lf-small">Toque num dia para marcar.</p></section>`;
+}
+
 function renderWeek() {
   const s = settings();
   const mon = mondayOf(V.date);
@@ -1974,6 +1986,7 @@ function renderWeek() {
   </div>
   ${(() => { const b3 = (w.big3 || [{}, {}, {}]).concat([{}, {}, {}]).slice(0, 3); return `<section class="card lf-card lf-big3"><h3>⭐ 3 grandes da semana</h3><p class="muted lf-small">As três coisas pessoais que fariam esta semana valer a pena.</p>${b3.map((x, i) => `<div class="lf-row"><button type="button" class="lf-check-btn lf-check-sm" data-lf="big3" data-v="${i}" aria-pressed="${!!x.done}">${x.done ? '✓' : ''}</button><input class="input" id="lfB3${i}" data-lf-big3="${i}" value="${esc(x.t || '')}" placeholder="${['Ex.: jantar com a família sem celular', 'Ex.: correr 3 vezes', 'Ex.: terminar o módulo do curso'][i]}" maxlength="80" autocapitalize="sentences"></div>`).join('')}</section>`; })()}
   <div class="lf-week">${ds.map((d) => { const sc = map.has(d.date) ? dayScore(d, s) : 0; return `<button type="button" class="lf-wday${d.date === todayKey() ? ' is-today' : ''}" data-lf="gotohoje" data-v="${d.date}" style="--p:${Math.round(sc * 100)}"><span>${C.fromDateKey(d.date).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span><i></i><b>${d.mood ? MOODS[d.mood - 1] : '·'}</b></button>`; }).join('')}</div>
+  ${habitWeek(hs, keys, map)}
   <div class="lf-stats">
     <div class="card stat"><span class="stat-label">Dias de 1%</span><span class="stat-num">${wkOne}/7${wkOne !== wkOnePrev ? ` <span class="${wkOne > wkOnePrev ? 'lf-in' : 'lf-out'}">${wkOne > wkOnePrev ? '▲' : '▼'} ${Math.abs(wkOne - wkOnePrev)}</span>` : ''}</span><span class="stat-sub">vs semana anterior</span></div>
     <div class="card stat"><span class="stat-label">Sono médio</span><span class="stat-num">${hm(sl)}${cmpTxt(sl, slP, hm)}</span><span class="stat-sub">vs semana anterior</span></div>

@@ -2531,3 +2531,4 @@ body.lr-open { overflow: hidden; }
 .debt-astx{display:flex;gap:8px;align-items:center;padding:8px 0}.debt-astx input{width:20px;height:20px;flex:none}
 .limit-log summary{cursor:pointer;padding:8px 0;font-size:.9rem}
 .run-weeks summary{cursor:pointer;padding:8px 0;font-size:.9rem}.run-week{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:.9rem}.run-week.is-now{font-weight:600}
+.hw-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.hw-name{grid-column:1/-1;font-size:.9rem}.hw-day{min-height:40px;padding:0;border-radius:8px;border:1px solid var(--border,#8884);background:none;color:inherit;font:inherit;cursor:pointer}.hw-day.is-on{background:var(--green);border-color:var(--green);color:#fff}.hw-day:disabled{opacity:.35;cursor:default}
