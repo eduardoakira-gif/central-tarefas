@@ -1450,7 +1450,10 @@ function renderFin() {
   const shown = list.filter((t) => (!V.txcat || t.cat === V.txcat) && (!fq || `${t.desc} ${t.cat} ${t.amount}`.toLowerCase().includes(fq)));
   shown.forEach((t) => { const g = groups[groups.length - 1]; if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] }); });
   const isNow = ym === monthOf(todayKey());
-  return `<div class="lf-datenav">
+  const fsec = finSec();
+  const fnav = `<div class="lf-tabs lf-subtabs meta-nav" role="tablist">${[['mes', '💰 Gastos do mês'], ['dividas', '💸 Dívidas e limite']].map(([k, n]) => `<button type="button" class="lf-tab" data-fin-sec="${k}" aria-selected="${fsec === k}">${n}</button>`).join('')}</div>`;
+  if (fsec === 'dividas') return `${fnav}${debtsSection(debtCtx())}`;
+  return `${fnav}<div class="lf-datenav">
     <button type="button" class="icon-btn" data-lf="mprev" aria-label="Mês anterior">‹</button>
     <strong>${esc(monthLabel(ym))}</strong>
     <button type="button" class="icon-btn" data-lf="mnext" aria-label="Próximo mês" ${isNow ? 'disabled' : ''}>›</button>
@@ -1490,10 +1493,7 @@ function renderFin() {
     const data = months.map((m) => { const l = all.filter((t) => monthOf(t.date) === m); return { m, i: l.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0), o: l.filter((t) => t.kind !== 'in').reduce((a, t) => a + t.amount, 0) }; });
     if (data.filter((x) => x.i || x.o).length < 2) return '';
     const hi = Math.max(...data.map((x) => Math.max(x.i, x.o)), 1);
-    const fsec = finSec();
-  const fnav = `<div class="lf-tabs lf-subtabs meta-nav" role="tablist">${[['mes', '💰 Gastos do mês'], ['dividas', '💸 Dívidas e limite']].map(([k, n]) => `<button type="button" class="lf-tab" data-fin-sec="${k}" aria-selected="${fsec === k}">${n}</button>`).join('')}</div>`;
-  if (fsec === 'dividas') return `${fnav}${debtsSection(debtCtx())}`;
-  return `${fnav}<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
+    return `<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
   })()}
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
   ${fold('fin', '📊 Mais análises do mês', [monthFacts(list), byWeek(list), byPlace(list), incomeMix(list), vsAverage(ym, list), yearSoFar(ym)])}
