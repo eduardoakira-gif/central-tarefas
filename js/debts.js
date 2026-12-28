@@ -41,6 +41,33 @@ function debtRows(debts) {
   return `${open.map(row).join('')}${done.length ? `<details class="debt-done"><summary>✅ ${done.length} quitada${done.length > 1 ? 's' : ''}</summary>${done.map(row).join('')}</details>` : ''}`;
 }
 
+/** Meses até zerar pagando um valor fixo por mês, na ordem dada, com juros mensais. 0 = não zera. */
+export function simulate(debts, month) {
+  const open = debts.map((d) => ({ v: left(d), r: (d.rate || 0) / 100 })).filter((d) => d.v > 0);
+  let interest = 0;
+  for (let n = 1; n <= 600 && month > 0; n++) {
+    let cash = month;
+    for (const d of open) { const j = d.v * d.r; d.v += j; interest += j; }
+    for (const d of open) { const p = Math.min(cash, d.v); d.v -= p; cash -= p; }
+    if (open.every((d) => d.v < 0.005)) return { n, interest: Math.round(interest * 100) / 100 };
+  }
+  return { n: 0, interest: 0 };
+}
+
+function forecast(debts, month, owe) {
+  if (!owe) return '';
+  if (!month) return `<p class="muted lf-small">Para zerar em 12 meses: ${ctx.brl(owe / 12)} por mês. Em 24: ${ctx.brl(owe / 24)}. Sem contar juros.</p>`;
+  const rated = debts.some((d) => left(d) && d.rate);
+  const base = simulate(debts, month);
+  if (!base.n) return '<p class="lf-small lf-warn">⚠️ Com esse valor por mês a dívida não zera: os juros crescem mais rápido. Vale renegociar ou pagar mais.</p>';
+  const extra = ctx.settings().debtExtra || 0;
+  const more = extra ? simulate(debts, month + extra) : null;
+  const when = (x) => `<b>${x.n} ${x.n > 1 ? 'meses' : 'mês'}</b> (${monthName(x.n - 1)})`;
+  return `<p class="lf-small debt-forecast">Você zera em ${when(base)}${rated ? `, pagando cerca de ${ctx.brl(base.interest)} de juros` : ', sem contar juros'}.</p>
+    <label class="lf-goal"><span>E se eu pagar a mais por mês?</span><input class="input lf-in-num" inputmode="decimal" data-debt-extra value="${extra ? String(extra).replace('.', ',') : ''}" placeholder="ex.: 200"></label>
+    ${more?.n ? `<p class="lf-small debt-extra-result">Com ${ctx.brl(extra)} a mais: ${when(more)}${base.n > more.n ? `, ${base.n - more.n} ${base.n - more.n > 1 ? 'meses' : 'mês'} antes` : ''}${rated && base.interest > more.interest ? ` e ${ctx.brl(base.interest - more.interest)} a menos de juros` : ''}.</p>` : ''}`;
+}
+
 function debtsCard() {
   const aval = ctx.settings().debtOrder === 'aval';
   const debts = list('debts').slice().sort((a, b) => (aval ? (b.rate || 0) - (a.rate || 0) || left(a) - left(b) : left(a) - left(b)));
@@ -48,7 +75,6 @@ function debtsCard() {
   const owe = debts.reduce((t, d) => t + left(d), 0);
   const month = ctx.settings().debtMonth || 0;
   const next = debts.find((d) => left(d) > 0);
-  const months = month && owe ? Math.ceil(owe / month) : 0;
   const ym = ctx.today().slice(0, 7);
   const thisMonth = debts.reduce((t, d) => t + (d.pays || []).filter((p) => p.d.startsWith(ym)).reduce((a, p) => a + p.v, 0), 0);
   return `<section class="card lf-card debt-card">
@@ -58,7 +84,7 @@ function debtsCard() {
     <p class="lf-small debt-month">Este mês você pagou <b>${ctx.brl(thisMonth)}</b>${month ? ` de ${ctx.brl(month)}${thisMonth >= month ? ' ✅' : ` · faltam ${ctx.brl(month - thisMonth)}`}` : ''}</p>${month ? bar((thisMonth / month) * 100) : ''}
     <label class="lf-goal"><span>Dia em que costumo pagar</span><input class="input lf-in-num" inputmode="numeric" data-debt-day value="${ctx.settings().debtDay || ''}" placeholder="ex.: 5"></label>
     <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
-    ${months ? `<p class="lf-small">Nesse ritmo você zera em <b>${months} ${months > 1 ? 'meses' : 'mês'}</b> (por volta de ${monthName(months)}), sem contar juros.</p>` : owe ? `<p class="muted lf-small">Para zerar em 12 meses: ${ctx.brl(owe / 12)} por mês. Em 24: ${ctx.brl(owe / 24)}. Sem contar juros.</p>` : ''}
+    ${forecast(debts, month, owe)}
     ${next ? `<div class="lf-row lf-wrap">${[['snow', 'Bola de neve'], ['aval', 'Maiores juros']].map(([v, n]) => `<button type="button" class="btn btn-sm ${(aval ? 'aval' : 'snow') === v ? '' : 'btn-ghost'}" data-debt-order="${v}" aria-pressed="${(aval ? 'aval' : 'snow') === v}">${n}</button>`).join('')}</div>
     <p class="muted lf-small">Comece por <b>${esc(next.name)}</b>: ${aval ? 'é a de maiores juros; costuma sair mais barato no total.' : 'é a menor; quitar rápido ajuda a manter o ritmo.'}${aval && debts.some((d) => left(d) && !d.rate) ? ' Preencha os juros de todas para a ordem ficar certa.' : ''}</p>` : ''}` : '<p class="muted lf-small">Nenhuma dívida cadastrada.</p>'}
     <form class="lf-row lf-wrap" data-debt-add="debts"><input class="input" name="name" placeholder="Para quem devo" required autocomplete="off"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor" required><button class="btn btn-sm" type="submit">+ Dívida</button></form>
@@ -149,9 +175,10 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (!ctx || !t.matches?.('[data-debt-month],[data-debt-day],[data-debt-rate],[data-limit-goal],[data-card-limit]')) return;
+  if (!ctx || !t.matches?.('[data-debt-month],[data-debt-day],[data-debt-rate],[data-debt-extra],[data-limit-goal],[data-card-limit]')) return;
   if (t.hasAttribute('data-debt-month')) return void save({ debtMonth: money(t.value) });
   if (t.hasAttribute('data-debt-rate')) return void save({ debts: list('debts').map((d) => (d.id === t.dataset.debtRate ? { ...d, rate: Math.min(100, money(t.value)) } : d)) });
+  if (t.hasAttribute('data-debt-extra')) return void save({ debtExtra: money(t.value) });
   if (t.hasAttribute('data-debt-day')) return void save({ debtDay: Math.min(28, Math.max(0, parseInt(t.value, 10) || 0)) });
   if (t.hasAttribute('data-limit-goal')) return void save({ limitGoal: money(t.value) });
   save({ cards: list('cards').map((c) => (c.id === t.dataset.cardLimit ? { ...c, limit: money(t.value) } : c)) });
