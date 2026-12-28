@@ -75,10 +75,10 @@ export function debtsSummary(c) {
   ctx = c;
   const debts = list('debts');
   const goal = ctx.settings().limitGoal || 0;
-  if (!debts.length && !goal) return `<button type="button" class="card lf-cta" data-lf="tab" data-v="financas">💸 Cadastrar dívidas e meta de limite →</button>`;
+  if (!debts.length && !goal) return `<button type="button" class="card lf-cta" data-lf="tab" data-v="financas" data-fin-go="dividas">💸 Cadastrar dívidas e meta de limite →</button>`;
   const owe = debts.reduce((t, d) => t + left(d), 0);
   const sum = list('cards').reduce((t, x) => t + x.limit, 0);
-  return `<button type="button" class="card lf-cta debt-summary" data-lf="tab" data-v="financas">${debts.length ? `💸 Dívidas: falta ${ctx.brl(owe)}` : ''}${debts.length && goal ? '<br>' : ''}${goal ? `💳 Limite: ${ctx.brl(sum)} de ${ctx.brl(goal)}` : ''} →</button>`;
+  return `<button type="button" class="card lf-cta debt-summary" data-lf="tab" data-v="financas" data-fin-go="dividas">${debts.length ? `💸 Dívidas: falta ${ctx.brl(owe)}` : ''}${debts.length && goal ? '<br>' : ''}${goal ? `💳 Limite: ${ctx.brl(sum)} de ${ctx.brl(goal)}` : ''} →</button>`;
 }
 
 async function save(patch) {
