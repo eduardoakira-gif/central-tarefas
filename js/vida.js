@@ -1244,6 +1244,7 @@ function renderToday() {
   ${chips}
   ${missing(s, d)}
   ${onboard}
+  ${onboard ? '' : startList()}
   ${ck}
   ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
@@ -1880,6 +1881,26 @@ function weekCta() {
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest?.('[data-week-go]')) setTimeout(() => document.getElementById('lfWk1')?.closest('section').scrollIntoView({ block: 'start' }), 200);
+});
+
+/** Lista do que falta configurar para a Central ficar completa. Some quando tudo estiver feito. */
+function startList() {
+  const s = settings();
+  if (s.startOff || V.date !== todayKey()) return '';
+  const has = (x) => Array.isArray(x) && x.length > 0;
+  const steps = [
+    ['Cadastrar salário e contas fixas', !!s.salary?.amount || has(s.fixed), 'data-v="financas" data-fin-go="mes"'],
+    ['Anotar dívidas ou meta de limite', has(s.debts) || !!s.limitGoal, 'data-v="financas" data-fin-go="dividas"'],
+    ['Escolher uma meta para 2027', has(s.goals2027), 'data-v="metasp" data-meta-go="ano"'],
+    ['Definir os 3 grandes da semana', items().some((x) => x.type === 'week' && (x.big3 || []).some((b) => b && b.t)), 'data-v="semana"'],
+  ];
+  const n = steps.filter((x) => x[1]).length;
+  if (n === steps.length) return '';
+  return `<details class="card lf-card start-list"><summary>🚀 Deixar a Central completa · ${n} de ${steps.length}</summary>${steps.map(([t, ok, go]) => (ok ? `<p class="start-step is-done">✓ ${t}</p>` : `<button type="button" class="start-step" data-lf="tab" ${go}>○ ${t} →</button>`)).join('')}<button type="button" class="btn btn-sm btn-ghost" data-start-off>Não mostrar mais</button></details>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-start-off]');
+  if (b) { b.closest('.start-list').remove(); saveSettings({ startOff: true }); }
 });
 
 function renderWeek() {

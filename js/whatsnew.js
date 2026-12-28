@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["65.0", "Primeiros passos", ["O Hoje mostra o que ainda falta configurar (finanças, dívidas, metas e semana) até ficar completo."]],
   ["64.0", "Reserva de emergência", ["Em Finanças, defina a meta da reserva e anote cada valor guardado."]],
   ["63.0", "Meu progresso numa tela", ["Em Metas, um atalho abre o progresso com um placar de dívidas, limite, metas e corrida."]],
   ["62.0", "Prioridades da semana no Hoje", ["Os 3 grandes da semana aparecem no Hoje do modo simples; no começo da semana, um atalho para escolhê-los."]],

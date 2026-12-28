@@ -2527,3 +2527,4 @@ body.lr-open { overflow: hidden; }
 .year-if{margin:4px 0}.year-if .icon-btn{display:inline-flex;vertical-align:middle}.year-if-form{display:grid;gap:8px;padding-bottom:6px}
 .score-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:10px 0;cursor:pointer}.score-row .lf-bar{grid-column:1/-1}
 .reserve-card summary{cursor:pointer;font-weight:600}
+.start-list summary{cursor:pointer;font-weight:600}.start-step{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:10px 0;margin:0;cursor:pointer}.start-step.is-done{opacity:.6;cursor:default}
