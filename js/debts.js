@@ -126,6 +126,19 @@ export function debtToday(c) {
   return `<button type="button" class="card lf-insight lf-ppl debt-today" data-lf="tab" data-v="financas" data-fin-go="dividas">💸 Falta pagar <b>${ctx.brl(rest)}</b> das dívidas este mês →</button>`;
 }
 
+/** Dívidas no planejamento de um mês (AAAA-MM): previsto e já pago. null = sem dívidas. */
+export function debtsForMonth(c, ym) {
+  ctx = c;
+  const debts = list('debts');
+  const owe = debts.reduce((t, d) => t + left(d), 0);
+  const paid = debts.reduce((t, d) => t + (d.pays || []).filter((p) => p.d.startsWith(ym)).reduce((x, p) => x + p.v, 0), 0);
+  const now = ctx.today().slice(0, 7);
+  if (!paid && (!owe || ym < now)) return null;
+  const month = ctx.settings().debtMonth || 0;
+  const plan = ym < now ? paid : Math.max(paid, Math.min(month, owe + paid));
+  return { plan, paid, unset: !month && ym >= now && owe > 0 };
+}
+
 /** Resumo para a aba Metas. */
 export function debtsSummary(c) {
   ctx = c;

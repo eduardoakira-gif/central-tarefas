@@ -10,7 +10,7 @@
  */
 import { photoCard } from './photos.js';
 import { runToday, runPlan } from './run.js';
-import { debtsSection, debtsSummary, debtToday } from './debts.js';
+import { debtsSection, debtsSummary, debtToday, debtsForMonth } from './debts.js';
 import { yearCard } from './year.js';
 import { Sync } from './sync.js';
 import { esc, downloadCsv, shareText } from './ui.js';
@@ -1806,7 +1806,9 @@ function renderPlan(ym, list) {
   const prov = provisionMonthly(s);
   const pOut = fixedOut - fixedInv + varBudget + prov;
   const invPlan = Math.max(budget.Investimento || 0, fixedInv);
-  const unassigned = pIn - pOut - Math.max(invPlan, s.saveGoalPct ? (pIn * s.saveGoalPct) / 100 : 0);
+  const debt = debtsForMonth(debtCtx(), ym);
+  const debtPlan = debt?.plan || 0;
+  const unassigned = pIn - pOut - debtPlan - Math.max(invPlan, s.saveGoalPct ? (pIn * s.saveGoalPct) / 100 : 0);
   const rw = runway(s);
   const rIn = list.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0);
   const rOut = list.filter((t) => t.kind !== 'in' && t.cat !== 'Investimento').reduce((a, t) => a + t.amount, 0);
@@ -1835,13 +1837,15 @@ function renderPlan(ym, list) {
     ${sal.amount ? `<div class="lf-salary"><span>💼 Salário fixo <b>${brl(sal.amount)}</b> · dia ${sal.day || 5}</span>${salPaid ? '<span class="lf-in lf-small">✓ recebido</span>' : `<button type="button" class="btn btn-sm btn-primary" data-lf="payfixed" data-v="salary">Lançar salário</button>`}</div>` : '<button type="button" class="btn btn-sm btn-ghost" data-lf="planedit">+ Cadastrar salário fixo</button>'}
     ${row('Entradas', pIn, rIn, 'is-green')}
     ${row('Gastos', pOut, rOut, rOut > pOut && pOut ? 'is-red' : 'is-amber')}
+    ${debtPlan ? row('Dívidas', debtPlan, debt.paid, 'is-green') + '<p class="muted lf-small plan-debt-note">Parcela definida na aba Dívidas, já descontada da sobra. Se ela também está nos Fixos, está contando duas vezes.</p>' : ''}
+    ${debt?.unset ? '<button type="button" class="btn btn-sm btn-ghost plan-debt-set" data-lf="tab" data-v="financas" data-fin-go="dividas">💸 Definir quanto pagar de dívidas por mês →</button>' : ''}
     <p class="muted lf-small">Gastos não incluem o que vai para Investimento: isso conta como guardado.${prov ? ` Inclui ${brl(prov)} de provisão para despesas do ano.` : ''}</p>
     ${pIn ? `<div class="lf-assign ${unassigned < -1 ? 'is-neg' : unassigned > 1 ? 'is-pos' : 'is-zero'}">${unassigned > 1 ? `💡 <b>${brl(unassigned)}</b> ainda sem destino. Dê um trabalho a cada real: orçamento, objetivo ou investimento.` : unassigned < -1 ? `⚠️ O plano usa <b>${brl(-unassigned)}</b> a mais do que entra. Corte em alguma categoria.` : '✅ Cada real tem um destino. Plano fechado.'}</div>` : ''}
     ${rw ? `<div class="lf-assign is-zero">🛟 Fôlego: sua reserva cobre <b>${num(rw.months, 1)} meses</b> do seu custo de vida (${rw.days} dias)${rw.months < 3 ? ' · o ideal é ter de 3 a 6 meses' : rw.months >= 6 ? ' · excelente' : ''}.</div>` : ''}
     <div class="lf-plansum">
-      <div><span>Sobra prevista</span><b class="${pIn - pOut < 0 ? 'lf-out' : 'lf-in'}">${brl(pIn - pOut)}</b></div>
-      <div><span>Sobra real até agora</span><b class="${rIn - rOut < 0 ? 'lf-out' : 'lf-in'}">${brl(rIn - rOut)}</b></div>
-      ${saveGoal ? `<div><span>Meta de guardar (${s.saveGoalPct}%)</span><b>${brl(saveGoal)}</b><small class="${pIn - pOut >= saveGoal ? 'lf-in' : 'lf-out'}">${pIn - pOut >= saveGoal ? 'o plano fecha ✓' : `faltam ${brl(saveGoal - (pIn - pOut))} no plano`}</small></div>` : ''}
+      <div><span>Sobra prevista</span><b class="${pIn - pOut - debtPlan < 0 ? 'lf-out' : 'lf-in'}">${brl(pIn - pOut - debtPlan)}</b></div>
+      <div><span>Sobra real até agora</span><b class="${rIn - rOut - (debt?.paid || 0) < 0 ? 'lf-out' : 'lf-in'}">${brl(rIn - rOut - (debt?.paid || 0))}</b></div>
+      ${saveGoal ? `<div><span>Meta de guardar (${s.saveGoalPct}%)</span><b>${brl(saveGoal)}</b><small class="${pIn - pOut - debtPlan >= saveGoal ? 'lf-in' : 'lf-out'}">${pIn - pOut - debtPlan >= saveGoal ? 'o plano fecha ✓' : `faltam ${brl(saveGoal - (pIn - pOut - debtPlan))} no plano`}</small></div>` : ''}
     </div>
     ${base && rOut ? `<div class="lf-5030"><span class="lf-label">Como o dinheiro foi dividido (ideal 50/30/20)</span><div class="lf-split"><i class="n" style="flex:${split.n || 0.001}"></i><i class="w" style="flex:${split.w || 0.001}"></i><i class="i" style="flex:${split.i || 0.001}"></i><i class="r" style="flex:${Math.max(0.001, base - split.n - split.w - split.i)}"></i></div><div class="lf-legend"><span><i style="background:var(--blue)"></i>Necessidades ${Math.round((split.n / base) * 100)}%</span><span><i style="background:var(--amber)"></i>Desejos ${Math.round((split.w / base) * 100)}%</span><span><i style="background:var(--green)"></i>Investido ${Math.round((split.i / base) * 100)}%</span><span><i style="background:var(--surface-2)"></i>Livre ${Math.max(0, Math.round(((base - split.n - split.w - split.i) / base) * 100))}%</span></div></div>` : ''}
   </section>`;

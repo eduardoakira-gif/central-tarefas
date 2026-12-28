@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["57.0", "Dívidas no planejamento do mês", ["A parcela das dívidas entra no plano do mês: previsto, pago e sobra já descontada."]],
   ["56.0", "Quando você quita", ["Previsão de quitação contando os juros informados e simulação de pagar um pouco a mais por mês."]],
   ["55.0", "Juros e ordem das dívidas", ["Informe os juros de cada dívida e escolha a ordem: bola de neve (menor primeiro) ou maiores juros."]],
   ["54.0", "Dívidas quitadas recolhidas", ["A lista mostra só o que falta pagar; as quitadas ficam em um bloco no fim."]],
