@@ -16,6 +16,9 @@ function totals() {
   return { done, sum, goal, days };
 }
 
+/** Totais para o placar de progresso. */
+export function runTotals(c) { ctx = c; return totals(); }
+
 /** Cartão do dia, no Hoje: aparece de 25/12 a 31/01. */
 export function runToday(c) {
   ctx = c;

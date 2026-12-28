@@ -2525,3 +2525,4 @@ body.lr-open { overflow: hidden; }
 .debt-rate { margin-top: 4px; } .debt-rate span { font-size: 12px; opacity: .65; }
 .year-step{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}.year-step-new summary{cursor:pointer;font-size:.85rem;padding:8px 0}
 .year-if{margin:4px 0}.year-if .icon-btn{display:inline-flex;vertical-align:middle}.year-if-form{display:grid;gap:8px;padding-bottom:6px}
+.score-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:10px 0;cursor:pointer}.score-row .lf-bar{grid-column:1/-1}

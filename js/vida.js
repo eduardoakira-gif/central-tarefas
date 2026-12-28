@@ -9,7 +9,7 @@
  * link da central só veem texto embaralhado.
  */
 import { photoCard } from './photos.js';
-import { runToday, runPlan } from './run.js';
+import { runToday, runPlan, runTotals } from './run.js';
 import { debtsSection, debtsSummary, debtToday, debtsForMonth } from './debts.js';
 import { yearCard } from './year.js';
 import { Sync } from './sync.js';
@@ -1111,7 +1111,7 @@ export function renderLife() {
   if (!m) return setupScreen();
   const simple = settings().simple !== false;
   const tabList = simple ? [['hoje', '☀️ Hoje'], ['jornada', '🌱 Jornada 1%'], ['destravar', '🚀 Destravar'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas'], ['semana', '🗓️ Semana']] : [['jornada', '🌱 1%'], ['destravar', '🚀 Destravar']].concat(TABS);
-  if (simple && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
+  if (simple && V.tab !== 'progresso' && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
   const tabs = `<div class="lf-tabs" role="tablist">${tabList.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}<button type="button" class="lf-tab lf-tab-mode" data-lf="simple">${simple ? '☰ Ver tudo' : '✨ Modo simples'}</button></div>`;
   const body = V.tab === 'destravar' ? renderProc() : V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + body;
@@ -2100,6 +2100,25 @@ function lifeIndexCard() {
   </section>`;
 }
 
+/** Placar: dívidas, limite, metas do ano e corrida numa olhada. Só o que já tem dado. */
+function scoreBoard() {
+  const s = settings();
+  const debts = Array.isArray(s.debts) ? s.debts : [];
+  const total = debts.reduce((a, d) => a + d.total, 0);
+  const paid = debts.reduce((a, d) => a + (d.pays || []).reduce((x, p) => x + p.v, 0), 0);
+  const limit = (Array.isArray(s.cards) ? s.cards : []).reduce((a, c) => a + c.limit, 0);
+  const goals = Array.isArray(s.goals2027) ? s.goals2027 : [];
+  const run = runTotals(runCtx());
+  const row = (label, value, pct, attrs) => `<button type="button" class="score-row" ${attrs}><span>${label}</span><b>${value}</b>${pct == null ? '' : `<div class="lf-bar is-green"><i style="width:${Math.min(100, Math.max(0, Math.round(pct)))}%"></i></div>`}</button>`;
+  const rows = [
+    total ? row('💸 Dívidas quitadas', `${Math.round((paid / total) * 100)}%`, (paid / total) * 100, 'data-lf="tab" data-v="financas" data-fin-go="dividas"') : '',
+    s.limitGoal ? row('💳 Meta de limite', `${brl(limit)} de ${brl(s.limitGoal)}`, (limit / s.limitGoal) * 100, 'data-lf="tab" data-v="financas" data-fin-go="dividas"') : '',
+    goals.length ? row('🌟 Passos nas metas 2027', `${goals.reduce((a, g) => a + (g.steps || 0), 0)} em ${goals.length} meta${goals.length > 1 ? 's' : ''}`, null, 'data-lf="tab" data-v="metasp" data-meta-go="ano"') : '',
+    run.sum ? row('🏃 Corrida de janeiro', `${num(run.sum)} de ${num(run.goal)} km`, (run.sum / run.goal) * 100, 'data-lf="tab" data-v="metasp" data-meta-go="corrida"') : '',
+  ].join('');
+  return rows ? `<section class="card lf-card score-board"><h3>📊 Meu placar</h3>${rows}</section>` : '';
+}
+
 function renderProgress() {
   const s = settings();
   const n = V.range;
@@ -2150,7 +2169,7 @@ function renderProgress() {
     else if (s.weightGoal && Math.abs(slope) > 0.05) txt += '. Está indo no sentido contrário da meta';
     insights.push(txt + '.');
   }
-  return `<div class="lf-row lf-reportbtns"><button type="button" class="btn btn-sm" data-lf="report" data-v="month">📄 Relatório do mês</button><button type="button" class="btn btn-sm" data-lf="report" data-v="year">📘 Retrospectiva do ano</button></div>
+  return `${settings().simple !== false ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="metasp">‹ Metas</button>' : ''}${scoreBoard()}<div class="lf-row lf-reportbtns"><button type="button" class="btn btn-sm" data-lf="report" data-v="month">📄 Relatório do mês</button><button type="button" class="btn btn-sm" data-lf="report" data-v="year">📘 Retrospectiva do ano</button></div>
   <div class="lf-datenav"><strong>Últimos</strong>${[7, 30, 90].map((r) => `<button type="button" class="btn btn-sm${V.range === r ? ' btn-primary' : ''}" data-lf="range" data-v="${r}">${r} dias</button>`).join('')}</div>
   ${lifeIndexCard()}
   ${insight}${insights.map((t) => `<div class="card lf-insight">${t}</div>`).join('')}
@@ -2892,7 +2911,7 @@ function renderPeriodGoals() {
   const hs = habitsOf(s);
   const sec = metaSec();
   const nav = `<div class="lf-tabs lf-subtabs meta-nav" role="tablist">${META_SECS.map(([k, n]) => `<button type="button" class="lf-tab" data-meta-sec="${k}" aria-selected="${sec === k}">${n}</button>`).join('')}</div>`;
-  if (sec === 'ano') return `${nav}${yearCard(debtCtx())}${debtsSummary(debtCtx())}`;
+  if (sec === 'ano') return `${nav}<button type="button" class="card lf-cta progress-cta" data-lf="tab" data-v="progresso">📊 Ver meu progresso em uma tela →</button>${yearCard(debtCtx())}${debtsSummary(debtCtx())}`;
   if (sec === 'corrida') return `${nav}${runPlan(runCtx()) || '<p class="muted">O desafio de janeiro já terminou.</p>'}`;
   if (sec === 'corpo') return `${nav}<div class="lf-row lf-wrap"><button type="button" class="btn btn-sm btn-ghost" data-jump="photos">📸 Ir para as fotos</button></div>${nowVsGoal()}<div id="lfPhotosTop"></div>${bodyPhotos()}`;
   return `${nav}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
