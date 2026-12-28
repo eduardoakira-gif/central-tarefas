@@ -1,0 +1,131 @@
+// Dívidas e limite de crédito. Os valores ficam nos dados da pessoa (settings), nunca no código.
+let ctx = null;
+
+const list = (k) => (Array.isArray(ctx.settings()[k]) ? ctx.settings()[k] : []);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const money = (v) => {
+  let s = String(v || '').replace(/[^\d,.]/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+};
+const paid = (d) => (d.pays || []).reduce((t, p) => t + p.v, 0);
+const left = (d) => Math.max(0, Math.round((d.total - paid(d)) * 100) / 100);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const bar = (p) => `<div class="lf-bar is-green"><i style="width:${Math.min(100, Math.max(0, Math.round(p)))}%"></i></div>`;
+const monthName = (n) => { const [y, m] = ctx.today().split('-').map(Number); return new Date(y, m - 1 + n, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); };
+
+/** "divida; Nome; 5000", "cartao; Banco; 6000", "meta; 20000" — uma por linha. */
+function parse(text) {
+  const out = { debts: [], cards: [], goal: 0 };
+  for (const line of String(text).split('\n')) {
+    const [kind, a, b] = line.split(';').map((x) => (x || '').trim());
+    const k = kind.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+    if (k === 'divida' && a && money(b)) out.debts.push({ name: a.slice(0, 30), total: money(b) });
+    else if (k === 'cartao' && a && money(b)) out.cards.push({ name: a.slice(0, 30), limit: money(b) });
+    else if (k === 'meta' && money(a)) out.goal = money(a);
+  }
+  return out;
+}
+
+function debtsCard() {
+  const debts = list('debts').slice().sort((a, b) => left(a) - left(b));
+  const total = debts.reduce((t, d) => t + d.total, 0);
+  const owe = debts.reduce((t, d) => t + left(d), 0);
+  const month = ctx.settings().debtMonth || 0;
+  const next = debts.find((d) => left(d) > 0);
+  const months = month && owe ? Math.ceil(owe / month) : 0;
+  return `<section class="card lf-card debt-card">
+    <h3>💸 Quitar dívidas</h3>
+    ${debts.length ? `<p class="lf-small">Falta <b>${ctx.brl(owe)}</b> de ${ctx.brl(total)} · <b>${Math.round(((total - owe) / total) * 100)}%</b> quitado</p>${bar(((total - owe) / total) * 100)}
+    ${debts.map((d) => `<div class="debt-item"><div class="debt-head"><b>${esc(d.name)}</b><span>${left(d) ? `falta ${ctx.brl(left(d))}` : '✅ quitada'}</span></div>${bar((paid(d) / d.total) * 100)}
+      ${left(d) ? `<form class="lf-row" data-debt-pay="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor pago" autocomplete="off"><button class="btn btn-sm" type="submit">Paguei</button></form>` : ''}
+      <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div></div>`).join('')}
+    <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
+    ${months ? `<p class="lf-small">Nesse ritmo você zera em <b>${months} ${months > 1 ? 'meses' : 'mês'}</b> (por volta de ${monthName(months)}), sem contar juros.</p>` : owe ? `<p class="muted lf-small">Para zerar em 12 meses: ${ctx.brl(owe / 12)} por mês. Em 24: ${ctx.brl(owe / 24)}. Sem contar juros.</p>` : ''}
+    ${next ? `<p class="muted lf-small">Ordem da lista: da menor para a maior (bola de neve). Comece por <b>${esc(next.name)}</b>. Se alguma cobra juros altos, ela deve ir na frente.</p>` : ''}` : '<p class="muted lf-small">Nenhuma dívida cadastrada.</p>'}
+    <form class="lf-row lf-wrap" data-debt-add="debts"><input class="input" name="name" placeholder="Para quem devo" required autocomplete="off"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor" required><button class="btn btn-sm" type="submit">+ Dívida</button></form>
+  </section>`;
+}
+
+function limitCard() {
+  const cards = list('cards');
+  const sum = cards.reduce((t, c) => t + c.limit, 0);
+  const goal = ctx.settings().limitGoal || 0;
+  return `<section class="card lf-card limit-card">
+    <h3>💳 Meta de limite</h3>
+    ${goal ? `<p class="lf-small"><b>${ctx.brl(sum)}</b> de ${ctx.brl(goal)}${sum >= goal ? ' · ✅ meta batida' : ` · faltam ${ctx.brl(goal - sum)}`}</p>${bar((sum / goal) * 100)}` : `<p class="lf-small">Limite somado: <b>${ctx.brl(sum)}</b></p>`}
+    ${cards.map((c) => `<div class="debt-head debt-item"><b>${esc(c.name)}</b><span><input class="input lf-in-num" inputmode="decimal" data-card-limit="${c.id}" value="${String(c.limit).replace('.', ',')}" aria-label="Limite ${esc(c.name)}"><button type="button" class="icon-btn" data-debt-del="cards:${c.id}" aria-label="Remover cartão">×</button></span></div>`).join('')}
+    <form class="lf-row lf-wrap" data-debt-add="cards"><input class="input" name="name" placeholder="Banco do cartão" required autocomplete="off"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="limite" required><button class="btn btn-sm" type="submit">+ Cartão</button></form>
+    <label class="lf-goal"><span>Meta de limite total</span><input class="input lf-in-num" inputmode="decimal" data-limit-goal value="${goal ? String(goal).replace('.', ',') : ''}" placeholder="0"></label>
+    <p class="muted lf-small">Costuma ajudar no aumento: pagar a fatura inteira e em dia, não usar o limite todo e manter a renda atualizada no banco. A decisão é do banco.</p>
+  </section>`;
+}
+
+export function debtsSection(c) {
+  ctx = c;
+  const empty = !list('debts').length && !list('cards').length;
+  return `${debtsCard()}${limitCard()}<details class="card lf-card debt-import"${empty ? ' open' : ''}><summary>📋 Colar lista pronta</summary>
+    <form data-debt-import><textarea class="input" name="t" rows="6" placeholder="divida; Nome; 1000&#10;cartao; Banco; 500&#10;meta; 5000"></textarea><button class="btn btn-sm btn-primary" type="submit">Cadastrar tudo</button></form></details>`;
+}
+
+/** Resumo para a aba Metas. */
+export function debtsSummary(c) {
+  ctx = c;
+  const debts = list('debts');
+  const goal = ctx.settings().limitGoal || 0;
+  if (!debts.length && !goal) return `<button type="button" class="card lf-cta" data-lf="tab" data-v="financas">💸 Cadastrar dívidas e meta de limite →</button>`;
+  const owe = debts.reduce((t, d) => t + left(d), 0);
+  const sum = list('cards').reduce((t, x) => t + x.limit, 0);
+  return `<button type="button" class="card lf-cta debt-summary" data-lf="tab" data-v="financas">${debts.length ? `💸 Dívidas: falta ${ctx.brl(owe)}` : ''}${debts.length && goal ? '<br>' : ''}${goal ? `💳 Limite: ${ctx.brl(sum)} de ${ctx.brl(goal)}` : ''} →</button>`;
+}
+
+async function save(patch) {
+  document.activeElement?.blur();
+  await ctx.saveSettings(patch);
+  ctx.rerender();
+}
+
+document.addEventListener('submit', (e) => {
+  const f = e.target;
+  if (!ctx || !f.matches?.('[data-debt-pay],[data-debt-add],[data-debt-import]')) return;
+  e.preventDefault();
+  if (f.dataset.debtPay) {
+    const v = money(f.elements.v.value);
+    if (!v) return;
+    ctx.toast(`💪 ${ctx.brl(v)} a menos`);
+    return void save({ debts: list('debts').map((d) => (d.id === f.dataset.debtPay ? { ...d, pays: (d.pays || []).concat({ d: ctx.today(), v: Math.min(v, left(d)) }) } : d)) });
+  }
+  if (f.dataset.debtAdd) {
+    const k = f.dataset.debtAdd;
+    const name = f.elements.name.value.trim().slice(0, 30);
+    const v = money(f.elements.v.value);
+    if (!name || !v) return;
+    return void save({ [k]: list(k).concat({ id: uid(), name, [k === 'debts' ? 'total' : 'limit']: v }) });
+  }
+  const p = parse(f.elements.t.value);
+  if (!p.debts.length && !p.cards.length && !p.goal) return void ctx.toast('Nada reconhecido. Use: divida; Nome; 1000');
+  const merge = (k, items) => list(k).concat(items.filter((n) => !list(k).some((o) => o.name.toLowerCase() === n.name.toLowerCase())).map((n) => ({ id: uid(), ...n })));
+  ctx.toast('Cadastrado ✅');
+  save({ debts: merge('debts', p.debts), cards: merge('cards', p.cards), ...(p.goal ? { limitGoal: p.goal } : {}) });
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (!ctx || !t.matches?.('[data-debt-month],[data-limit-goal],[data-card-limit]')) return;
+  if (t.hasAttribute('data-debt-month')) return void save({ debtMonth: money(t.value) });
+  if (t.hasAttribute('data-limit-goal')) return void save({ limitGoal: money(t.value) });
+  save({ cards: list('cards').map((c) => (c.id === t.dataset.cardLimit ? { ...c, limit: money(t.value) } : c)) });
+});
+
+document.addEventListener('click', async (e) => {
+  if (!ctx || !e.target.closest) return;
+  const u = e.target.closest('[data-debt-undo]');
+  if (u) return save({ debts: list('debts').map((d) => (d.id === u.dataset.debtUndo ? { ...d, pays: (d.pays || []).slice(0, -1) } : d)) });
+  const x = e.target.closest('[data-debt-del]');
+  if (!x) return;
+  const [k, id] = x.dataset.debtDel.split(':');
+  const it = list(k).find((i) => i.id === id);
+  if (it && (await ctx.confirm(`Remover ${it.name}?`))) await save({ [k]: list(k).filter((i) => i.id !== id) });
+});

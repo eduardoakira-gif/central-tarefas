@@ -10,6 +10,7 @@
  */
 import { photoCard } from './photos.js';
 import { runToday, runPlan } from './run.js';
+import { debtsSection, debtsSummary } from './debts.js';
 import { Sync } from './sync.js';
 import { esc, downloadCsv, shareText } from './ui.js';
 import { micButton } from './myday.js';
@@ -1476,7 +1477,7 @@ function renderFin() {
     const data = months.map((m) => { const l = all.filter((t) => monthOf(t.date) === m); return { m, i: l.filter((t) => t.kind === 'in').reduce((a, t) => a + t.amount, 0), o: l.filter((t) => t.kind !== 'in').reduce((a, t) => a + t.amount, 0) }; });
     if (data.filter((x) => x.i || x.o).length < 2) return '';
     const hi = Math.max(...data.map((x) => Math.max(x.i, x.o)), 1);
-    return `<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
+    return `${debtsSection(debtCtx())}<section class="card lf-card"><h3>📊 Últimos 6 meses</h3><div class="lf-mbars">${data.map((x) => `<div class="lf-mcol${x.m === ym ? ' is-cur' : ''}"><div class="lf-mpair"><i class="in" style="height:${Math.round((x.i / hi) * 100)}%" title="Entradas ${brl(x.i)}"></i><i class="out" style="height:${Math.round((x.o / hi) * 100)}%" title="Saídas ${brl(x.o)}"></i></div><span>${monthLabel(x.m).slice(0, 3)}</span><small class="${x.i - x.o < 0 ? 'lf-out' : 'lf-in'}">${x.i || x.o ? (x.i - x.o >= 0 ? '+' : '−') + Math.abs(Math.round((x.i - x.o) / 100) / 10).toLocaleString('pt-BR') + 'k' : ''}</small></div>`).join('')}</div><div class="lf-legend"><span><i style="background:var(--green)"></i>Entradas</span><span><i style="background:var(--red)"></i>Saídas</span></div></section>`;
   })()}
   ${(() => { const big = list.filter((t) => t.kind !== 'in').sort((a, b) => b.amount - a.amount).slice(0, 5); return big.length >= 3 ? `<section class="card lf-card"><h3>🔝 Maiores gastos do mês</h3>${big.map((t) => `<div class="lf-bigrow"><span>${esc(t.desc || t.cat)}<small class="muted">${esc(t.cat)} · ${C.fromDateKey(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span><b>${brl(t.amount)}</b></div>`).join('')}</section>` : ''; })()}
   ${fold('fin', '📊 Mais análises do mês', [monthFacts(list), byWeek(list), byPlace(list), incomeMix(list), vsAverage(ym, list), yearSoFar(ym)])}
@@ -2761,6 +2762,7 @@ function nextStep(s) {
 }
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 const runCtx = () => ({ today: todayKey, rerender, day, patchDay, settings, saveSettings, toast: H.toast });
+const debtCtx = () => ({ today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog });
 function bodyPhotos() {
   return photoCard({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
 }
@@ -2832,7 +2834,7 @@ function renderPeriodGoals() {
     </section>`;
   })() : '';
   const hs = habitsOf(s);
-  return `${runPlan(runCtx())}${nowVsGoal()}${bodyPhotos()}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
+  return `${debtsSummary(debtCtx())}${runPlan(runCtx())}${nowVsGoal()}${bodyPhotos()}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
   <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>
   ${daily}
   ${list.length ? `<div class="lf-pggrid">${list.map((g) => goalCard(g, r)).join('')}</div>` : `<p class="muted">${p === 'd' ? 'Crie metas extras para todo dia (ex.: gastar até R$ 100, sem açúcar).' : `Nenhuma meta ${({ w: 'da semana', m: 'do mês', y: 'do ano' })[p]} ainda. Comece por uma sugestão:`}</p>`}
@@ -2871,7 +2873,7 @@ function renderGoals() {
   const s = settings();
   const field = (k, label, unit, step = 1) => `<label class="lf-goal"><span>${label}</span><span class="lf-row"><input class="input lf-in-num" type="text" inputmode="decimal" data-lf-goal="${k}" value="${s[k] != null ? esc(String(s[k]).replace('.', ',')) : ''}" data-step="${step}"> <small>${unit}</small></span></label>`;
   const enc = encrypted();
-  return `${runPlan(runCtx())}${nowVsGoal()}${bodyPhotos()}<section class="card lf-card">
+  return `${debtsSummary(debtCtx())}${runPlan(runCtx())}${nowVsGoal()}${bodyPhotos()}<section class="card lf-card">
     <h3>👤 Corpo</h3>
     <div class="lf-goals">
       ${field('weightGoal', 'Peso meta', 'kg')}
