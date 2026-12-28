@@ -1,0 +1,80 @@
+// Metas de 2027: sugestões para a pessoa avaliar. Só o que ela aceita é salvo.
+let ctx = null;
+const YEAR = 2027;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const mine = () => (Array.isArray(ctx.settings().goals2027) ? ctx.settings().goals2027 : []);
+const no = () => (Array.isArray(ctx.settings().goals2027No) ? ctx.settings().goals2027No : []);
+const bar = (p) => `<div class="lf-bar is-green"><i style="width:${Math.min(100, Math.max(0, Math.round(p)))}%"></i></div>`;
+
+function suggestions() {
+  const s = ctx.settings();
+  const debts = Array.isArray(s.debts) ? s.debts : [];
+  const owe = debts.reduce((t, d) => t + d.total, 0);
+  return [
+    ['debts', '💸', owe ? `Quitar ${ctx.brl(owe)} em dívidas` : 'Quitar todas as dívidas'],
+    ['limit', '💳', s.limitGoal ? `Chegar a ${ctx.brl(s.limitGoal)} de limite` : 'Aumentar o limite do cartão'],
+    ['reserve', '🏦', 'Começar uma reserva de emergência (1 mês de gastos), depois das dívidas caras'],
+    ['budget', '🧾', 'Anotar os gastos e revisar o mês todo dia 1'],
+    ['run', '🏃', 'Completar o desafio de corrida de janeiro'],
+    ['train', '💪', 'Treinar 3 vezes por semana'],
+    ['sleep', '😴', 'Dormir 7 horas ou mais na maioria das noites'],
+    ['books', '📚', 'Ler 12 livros (1 por mês)'],
+    ['course', '🎓', 'Concluir um curso que ajude na carreira'],
+    ['people', '❤️', 'Reservar um tempo por semana para quem é importante'],
+  ];
+}
+
+/** Progresso calculado quando dá; senão, o que a pessoa marcar. */
+function progress(g) {
+  const s = ctx.settings();
+  if (g.key === 'debts') {
+    const d = Array.isArray(s.debts) ? s.debts : [];
+    const total = d.reduce((t, x) => t + x.total, 0);
+    if (total) return (d.reduce((t, x) => t + (x.pays || []).reduce((a, p) => a + p.v, 0), 0) / total) * 100;
+  }
+  if (g.key === 'limit' && s.limitGoal) return ((Array.isArray(s.cards) ? s.cards : []).reduce((t, c) => t + c.limit, 0) / s.limitGoal) * 100;
+  return null;
+}
+
+export function yearCard(c) {
+  ctx = c;
+  const goals = mine();
+  const open = suggestions().filter(([k]) => !goals.some((g) => g.key === k) && !no().includes(k));
+  const done = goals.filter((g) => (progress(g) ?? g.pct) >= 100).length;
+  return `<section class="card lf-card year-card">
+    <h3>🌟 Minhas metas de ${YEAR}</h3>
+    ${goals.length ? `<p class="lf-small"><b>${done} de ${goals.length}</b> concluídas</p>` : ''}
+    ${goals.map((g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
+      <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; }).join('')}
+    ${open.length ? `<p class="lf-label">Sugestões para você avaliar</p>${open.map(([k, i, t]) => `<div class="year-sug"><span>${i} ${esc(t)}</span><button type="button" class="btn btn-sm" data-y="add:${k}">Quero</button><button type="button" class="icon-btn" data-y="no:${k}" aria-label="Dispensar">×</button></div>`).join('')}` : ''}
+    <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">+ Meta</button></form>
+    ${no().length ? '<div class="debt-links"><button type="button" data-y="back:">Trazer as dispensadas de volta</button></div>' : ''}
+  </section>`;
+}
+
+async function save(patch) {
+  await ctx.saveSettings(patch);
+  document.activeElement?.blur();
+  ctx.rerender();
+}
+
+document.addEventListener('submit', (e) => {
+  if (!ctx || !e.target.matches?.('[data-y-form]')) return;
+  e.preventDefault();
+  const text = e.target.elements.t.value.trim().slice(0, 90);
+  if (text) save({ goals2027: mine().concat({ key: `my${Date.now().toString(36)}`, icon: '🎯', text, pct: 0 }) });
+});
+
+document.addEventListener('click', async (e) => {
+  const b = ctx && e.target.closest && e.target.closest('[data-y]');
+  if (!b) return;
+  const [a, k] = b.dataset.y.split(':');
+  if (a === 'back') return save({ goals2027No: [] });
+  if (a === 'no') return save({ goals2027No: no().concat(k) });
+  if (a === 'add') {
+    const sug = suggestions().find((x) => x[0] === k);
+    return sug && save({ goals2027: mine().concat({ key: k, icon: sug[1], text: sug[2], pct: 0 }) });
+  }
+  if (a === 'up') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, pct: g.pct >= 100 ? 0 : g.pct + 10 } : g)) });
+  if (await ctx.confirm('Remover esta meta?')) await save({ goals2027: mine().filter((g) => g.key !== k) });
+});

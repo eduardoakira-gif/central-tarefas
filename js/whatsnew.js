@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["42.0", "Metas de 2027", ["Metas: sugestões para 2027 para aceitar ou dispensar, com progresso e metas próprias."]],
   ["41.0", "Dívidas e meta de limite", ["Finanças: dívidas com pagamentos e previsão de quitação, cartões e meta de limite total; resumo em Metas."]],
   ["40.0", "Desafio de corrida de janeiro", ["Metas: plano dos 31 dias com marcação por dia, versão leve e o km do dia no Hoje."]],
   ["39.0", "Fotos do corpo mês a mês", ["Metas: envie foto de frente e de lado todo mês e compare lado a lado. As fotos ficam só no seu aparelho."]],
