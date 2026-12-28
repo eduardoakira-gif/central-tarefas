@@ -1110,7 +1110,7 @@ export function renderLife() {
   const m = meta();
   if (!m) return setupScreen();
   const simple = settings().simple !== false;
-  const tabList = simple ? [['hoje', '☀️ Hoje'], ['jornada', '🌱 Jornada 1%'], ['destravar', '🚀 Destravar'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas']] : [['jornada', '🌱 1%'], ['destravar', '🚀 Destravar']].concat(TABS);
+  const tabList = simple ? [['hoje', '☀️ Hoje'], ['jornada', '🌱 Jornada 1%'], ['destravar', '🚀 Destravar'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas'], ['semana', '🗓️ Semana']] : [['jornada', '🌱 1%'], ['destravar', '🚀 Destravar']].concat(TABS);
   if (simple && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
   const tabs = `<div class="lf-tabs" role="tablist">${tabList.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}<button type="button" class="lf-tab lf-tab-mode" data-lf="simple">${simple ? '☰ Ver tudo' : '✨ Modo simples'}</button></div>`;
   const body = V.tab === 'destravar' ? renderProc() : V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
@@ -1255,6 +1255,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? (() => { const id = 'mi-' + monthOf(todayKey()); const mi = items().find((x) => x.id === id); return mi && mi.text ? `<div class="lf-month"><span>🗓️ <b>${esc(monthLabel(monthOf(todayKey())).split(' ')[0])}:</b> ${esc(mi.text)}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="mintent">✎</button></div>` : `<button type="button" class="btn btn-sm btn-ghost lf-lightbtn" data-lf="mintent">🗓️ Qual é a sua intenção para ${esc(monthLabel(monthOf(todayKey())).split(' ')[0].toLowerCase())}? (uma frase)</button>`; })() : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const l = items().find((x) => x.type === 'letter' && !x.read && x.openAt <= todayKey()); return l ? `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="proposito">💌 <b>Chegou uma carta do seu passado</b>, escrita em ${C.fromDateKey(l.writtenAt).toLocaleDateString('pt-BR')}. Toque para ler.</button>` : ''; })()}
+  ${weekCta()}
   ${V.date === todayKey() ? upcoming(s) + (simpleMode ? upcoming(s, true) : '') : ''}
   ${V.date === todayKey() ? fold('hoje', '💬 Motivação e lembretes', [V.date === todayKey() ? motivation() : '', (() => { if (V.date !== todayKey()) return ''; const n = procs().filter((x) => !x.doneAt).length; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="destravar">🚀 ${n ? `<b>${n}</b> coisa${n > 1 ? 's' : ''} esperando você começar. Toque para destravar.` : 'Adiando alguma coisa? Toque para destravar.'}</button>`; })(), V.date === todayKey() ? `<div class="lf-affline"><span>✨ ${esc(s.why && new Date().getDate() % 2 === 0 ? 'Lembre do seu porquê: ' + s.why : affirmOf(s, V.date))}</span>${(() => { const w = (items().find((x) => x.id === 'yr-' + todayKey().slice(0, 4)) || {}).word; return w ? `<small class="muted">Palavra do ano: <b>${esc(w)}</b></small>` : ''; })()}${bedLine(s) ? `<small class="muted">${bedLine(s)}</small>` : ''}${(() => { const pw = items().find((x) => x.id === 'w-' + addDays(mondayOf(todayKey()), -7)) || {}; return pw.next1 && new Date().getDay() !== 0 ? `<small class="muted">1% da semana: <b>${esc(pw.next1)}</b></small>` : ''; })()}${(s.values || []).length ? `<small class="muted">Meus valores: ${(s.values || []).map(esc).join(' · ')}</small>` : ''}</div>` : '']) : ''}
   <div class="lf-score card">
@@ -1868,6 +1869,18 @@ function renderFixed(ym, list) {
 }
 
 const mondayOf = (key) => { const d = C.fromDateKey(key); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return C.toDateKey(d); };
+/** De sexta a domingo, lembra a revisão da semana enquanto ela estiver em branco. */
+function weekCta() {
+  const t = todayKey();
+  if (V.date !== t || ![0, 5, 6].includes(C.fromDateKey(t).getDay())) return '';
+  const w = items().find((x) => x.id === 'w-' + mondayOf(t)) || {};
+  if (w.good || w.better || w.focus) return '';
+  return '<button type="button" class="card lf-cta week-cta" data-lf="tab" data-v="semana" data-week-go>🧭 Revisão da semana em 5 minutos: o que foi bem, o que melhorar e o foco da próxima →</button>';
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('[data-week-go]')) setTimeout(() => document.getElementById('lfWk1')?.closest('section').scrollIntoView({ block: 'start' }), 200);
+});
+
 function renderWeek() {
   const s = settings();
   const mon = mondayOf(V.date);
