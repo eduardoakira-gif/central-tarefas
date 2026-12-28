@@ -2521,3 +2521,4 @@ body.lr-open { overflow: hidden; }
 .year-more summary { cursor: pointer; font-size: 14px; opacity: .75; margin: 8px 0; }
 #lfPhotosTop + * { scroll-margin-top: 110px; }
 [data-view="life"] .lf-tabs:not(.lf-subtabs) { flex-wrap: wrap; overflow: visible; }
+.debt-done summary { cursor: pointer; margin: 8px 0; font-size: 14px; }

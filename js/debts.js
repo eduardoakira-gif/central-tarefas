@@ -29,6 +29,17 @@ function parse(text) {
   return out;
 }
 
+/** As quitadas ficam recolhidas no fim, para a lista mostrar só o que falta. */
+function debtRows(debts) {
+  const row = (d) => `<div class="debt-item"><div class="debt-head"><b>${esc(d.name)}</b><span>${left(d) ? `falta ${ctx.brl(left(d))}` : '✅ quitada'}</span></div>${bar((paid(d) / d.total) * 100)}
+      ${left(d) ? `<form class="lf-row" data-debt-pay="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor pago" autocomplete="off"><button class="btn btn-sm" type="submit">Paguei</button></form>` : ''}
+      <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div>
+      <details class="debt-fix"><summary>Atualizar valor (juros ou acordo)</summary><form class="lf-row" data-debt-fix="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="falta hoje" required autocomplete="off"><button class="btn btn-sm" type="submit">Salvar</button></form></details></div>`;
+  const open = debts.filter((d) => left(d) > 0);
+  const done = debts.filter((d) => !left(d));
+  return `${open.map(row).join('')}${done.length ? `<details class="debt-done"><summary>✅ ${done.length} quitada${done.length > 1 ? 's' : ''}</summary>${done.map(row).join('')}</details>` : ''}`;
+}
+
 function debtsCard() {
   const debts = list('debts').slice().sort((a, b) => left(a) - left(b));
   const total = debts.reduce((t, d) => t + d.total, 0);
@@ -41,10 +52,7 @@ function debtsCard() {
   return `<section class="card lf-card debt-card">
     <h3>💸 Quitar dívidas</h3>
     ${debts.length ? `<p class="lf-small">Falta <b>${ctx.brl(owe)}</b> de ${ctx.brl(total)} · <b>${Math.round(((total - owe) / total) * 100)}%</b> quitado</p>${bar(((total - owe) / total) * 100)}
-    ${debts.map((d) => `<div class="debt-item"><div class="debt-head"><b>${esc(d.name)}</b><span>${left(d) ? `falta ${ctx.brl(left(d))}` : '✅ quitada'}</span></div>${bar((paid(d) / d.total) * 100)}
-      ${left(d) ? `<form class="lf-row" data-debt-pay="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor pago" autocomplete="off"><button class="btn btn-sm" type="submit">Paguei</button></form>` : ''}
-      <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div>
-      <details class="debt-fix"><summary>Atualizar valor (juros ou acordo)</summary><form class="lf-row" data-debt-fix="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="falta hoje" required autocomplete="off"><button class="btn btn-sm" type="submit">Salvar</button></form></details></div>`).join('')}
+    ${debtRows(debts)}
     <p class="lf-small debt-month">Este mês você pagou <b>${ctx.brl(thisMonth)}</b>${month ? ` de ${ctx.brl(month)}${thisMonth >= month ? ' ✅' : ` · faltam ${ctx.brl(month - thisMonth)}`}` : ''}</p>${month ? bar((thisMonth / month) * 100) : ''}
     <label class="lf-goal"><span>Dia em que costumo pagar</span><input class="input lf-in-num" inputmode="numeric" data-debt-day value="${ctx.settings().debtDay || ''}" placeholder="ex.: 5"></label>
     <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
