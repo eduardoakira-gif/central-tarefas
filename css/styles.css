@@ -2523,3 +2523,4 @@ body.lr-open { overflow: hidden; }
 [data-view="life"] .lf-tabs:not(.lf-subtabs) { flex-wrap: wrap; overflow: visible; }
 .debt-done > summary { cursor: pointer; margin: 8px 0; font-size: 14px; }
 .debt-rate { margin-top: 4px; } .debt-rate span { font-size: 12px; opacity: .65; }
+.year-step{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}.year-step-new summary{cursor:pointer;font-size:.85rem;padding:8px 0}

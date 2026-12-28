@@ -36,6 +36,12 @@ function progress(g) {
   return null;
 }
 
+/** Um próximo passo pequeno por meta; "Feito" limpa o campo para o seguinte. */
+function stepBlock(g) {
+  if (g.next) return `<div class="year-step"><span>👣 <small class="muted">Próximo passo</small> ${esc(g.next)}</span><button type="button" class="btn btn-sm" data-y="did:${g.key}">Feito</button></div>`;
+  return `<details class="year-step-new"><summary>${g.steps ? `👣 ${g.steps} passo${g.steps > 1 ? 's' : ''} dado${g.steps > 1 ? 's' : ''} · definir o próximo` : '👣 Definir o próximo passo'}</summary><form class="lf-row" data-y-step="${g.key}"><input class="input" name="t" placeholder="algo que dá para fazer esta semana" maxlength="90" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">Salvar</button></form></details>`;
+}
+
 /** Depois de 3 metas escolhidas, as sugestões ficam recolhidas para não poluir. */
 function sugBlock(n, open) {
   if (!open.length) return '';
@@ -52,6 +58,7 @@ export function yearCard(c) {
     <h3>🌟 Minhas metas de ${YEAR}</h3>
     ${goals.length ? `<p class="lf-small"><b>${done} de ${goals.length}</b> concluídas</p>` : ''}
     ${goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)).map((g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
+      ${p < 100 ? stepBlock(g) : ''}
       <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; }).join('')}
     ${sugBlock(goals.length, open)}
     <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><button class="btn btn-sm" type="submit">+ Meta</button></form>
@@ -66,8 +73,13 @@ async function save(patch) {
 }
 
 document.addEventListener('submit', (e) => {
-  if (!ctx || !e.target.matches?.('[data-y-form]')) return;
+  if (!ctx || !e.target.matches?.('[data-y-form],[data-y-step]')) return;
   e.preventDefault();
+  const key = e.target.dataset.yStep;
+  if (key) {
+    const next = e.target.elements.t.value.trim().slice(0, 90);
+    return void (next && save({ goals2027: mine().map((g) => (g.key === key ? { ...g, next } : g)) }));
+  }
   const text = e.target.elements.t.value.trim().slice(0, 90);
   if (text) save({ goals2027: mine().concat({ key: `my${Date.now().toString(36)}`, icon: '🎯', text, pct: 0 }) });
 });
@@ -81,6 +93,10 @@ document.addEventListener('click', async (e) => {
   if (a === 'add') {
     const sug = suggestions().find((x) => x[0] === k);
     return sug && save({ goals2027: mine().concat({ key: k, icon: sug[1], text: sug[2], pct: 0 }) });
+  }
+  if (a === 'did') {
+    await save({ goals2027: mine().map((g) => (g.key === k ? { ...g, next: '', steps: (g.steps || 0) + 1 } : g)) });
+    return ctx.toast?.('👣 Passo dado. Qual é o próximo?');
   }
   if (a === 'up') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, pct: g.pct >= 100 ? 0 : g.pct + 10 } : g)) });
   if (await ctx.confirm('Remover esta meta?')) await save({ goals2027: mine().filter((g) => g.key !== k) });

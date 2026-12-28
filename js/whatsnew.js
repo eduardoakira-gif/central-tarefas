@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["59.0", "Próximo passo nas metas", ["Cada meta de 2027 pode ter um próximo passo pequeno; marque como feito e defina o seguinte."]],
   ["58.0", "Contas a vencer no Hoje", ["No modo simples, o Hoje mostra as contas dos próximos 7 dias e as atrasadas."]],
   ["57.0", "Dívidas no planejamento do mês", ["A parcela das dívidas entra no plano do mês: previsto, pago e sobra já descontada."]],
   ["56.0", "Quando você quita", ["Previsão de quitação contando os juros informados e simulação de pagar um pouco a mais por mês."]],
