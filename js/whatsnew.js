@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["55.0", "Juros e ordem das dívidas", ["Informe os juros de cada dívida e escolha a ordem: bola de neve (menor primeiro) ou maiores juros."]],
   ["54.0", "Dívidas quitadas recolhidas", ["A lista mostra só o que falta pagar; as quitadas ficam em um bloco no fim."]],
   ["53.0", "Todas as abas à vista", ["Na Vida pessoal, as abas passam para uma segunda linha em vez de ficarem escondidas para o lado."]],
   ["52.0", "Lançamento rápido no topo", ["Em Finanças, o campo para anotar um gasto vem logo no começo, antes dos resumos."]],

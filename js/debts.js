@@ -31,17 +31,19 @@ function parse(text) {
 
 /** As quitadas ficam recolhidas no fim, para a lista mostrar só o que falta. */
 function debtRows(debts) {
-  const row = (d) => `<div class="debt-item"><div class="debt-head"><b>${esc(d.name)}</b><span>${left(d) ? `falta ${ctx.brl(left(d))}` : '✅ quitada'}</span></div>${bar((paid(d) / d.total) * 100)}
+  const row = (d) => `<div class="debt-item"><div class="debt-head"><b>${esc(d.name)}${d.rate ? ` <small class="muted">${String(d.rate).replace('.', ',')}% ao mês</small>` : ''}</b><span>${left(d) ? `falta ${ctx.brl(left(d))}` : '✅ quitada'}</span></div>${bar((paid(d) / d.total) * 100)}
       ${left(d) ? `<form class="lf-row" data-debt-pay="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor pago" autocomplete="off"><button class="btn btn-sm" type="submit">Paguei</button></form>` : ''}
       <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div>
-      <details class="debt-fix"><summary>Atualizar valor (juros ou acordo)</summary><form class="lf-row" data-debt-fix="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="falta hoje" required autocomplete="off"><button class="btn btn-sm" type="submit">Salvar</button></form></details></div>`;
+      <details class="debt-fix"><summary>Atualizar valor (juros ou acordo)</summary><form class="lf-row" data-debt-fix="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="falta hoje" required autocomplete="off"><button class="btn btn-sm" type="submit">Salvar</button></form></details>
+      <label class="lf-goal debt-rate"><span>Juros ao mês (%)</span><input class="input lf-in-num" inputmode="decimal" data-debt-rate="${d.id}" value="${d.rate ? String(d.rate).replace('.', ',') : ''}" placeholder="?"></label></div>`;
   const open = debts.filter((d) => left(d) > 0);
   const done = debts.filter((d) => !left(d));
   return `${open.map(row).join('')}${done.length ? `<details class="debt-done"><summary>✅ ${done.length} quitada${done.length > 1 ? 's' : ''}</summary>${done.map(row).join('')}</details>` : ''}`;
 }
 
 function debtsCard() {
-  const debts = list('debts').slice().sort((a, b) => left(a) - left(b));
+  const aval = ctx.settings().debtOrder === 'aval';
+  const debts = list('debts').slice().sort((a, b) => (aval ? (b.rate || 0) - (a.rate || 0) || left(a) - left(b) : left(a) - left(b)));
   const total = debts.reduce((t, d) => t + d.total, 0);
   const owe = debts.reduce((t, d) => t + left(d), 0);
   const month = ctx.settings().debtMonth || 0;
@@ -57,7 +59,8 @@ function debtsCard() {
     <label class="lf-goal"><span>Dia em que costumo pagar</span><input class="input lf-in-num" inputmode="numeric" data-debt-day value="${ctx.settings().debtDay || ''}" placeholder="ex.: 5"></label>
     <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
     ${months ? `<p class="lf-small">Nesse ritmo você zera em <b>${months} ${months > 1 ? 'meses' : 'mês'}</b> (por volta de ${monthName(months)}), sem contar juros.</p>` : owe ? `<p class="muted lf-small">Para zerar em 12 meses: ${ctx.brl(owe / 12)} por mês. Em 24: ${ctx.brl(owe / 24)}. Sem contar juros.</p>` : ''}
-    ${next ? `<p class="muted lf-small">Ordem da lista: da menor para a maior (bola de neve). Comece por <b>${esc(next.name)}</b>. Se alguma cobra juros altos, ela deve ir na frente.</p>` : ''}` : '<p class="muted lf-small">Nenhuma dívida cadastrada.</p>'}
+    ${next ? `<div class="lf-row lf-wrap">${[['snow', 'Bola de neve'], ['aval', 'Maiores juros']].map(([v, n]) => `<button type="button" class="btn btn-sm ${(aval ? 'aval' : 'snow') === v ? '' : 'btn-ghost'}" data-debt-order="${v}" aria-pressed="${(aval ? 'aval' : 'snow') === v}">${n}</button>`).join('')}</div>
+    <p class="muted lf-small">Comece por <b>${esc(next.name)}</b>: ${aval ? 'é a de maiores juros; costuma sair mais barato no total.' : 'é a menor; quitar rápido ajuda a manter o ritmo.'}${aval && debts.some((d) => left(d) && !d.rate) ? ' Preencha os juros de todas para a ordem ficar certa.' : ''}</p>` : ''}` : '<p class="muted lf-small">Nenhuma dívida cadastrada.</p>'}
     <form class="lf-row lf-wrap" data-debt-add="debts"><input class="input" name="name" placeholder="Para quem devo" required autocomplete="off"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor" required><button class="btn btn-sm" type="submit">+ Dívida</button></form>
   </section>`;
 }
@@ -146,8 +149,9 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (!ctx || !t.matches?.('[data-debt-month],[data-debt-day],[data-limit-goal],[data-card-limit]')) return;
+  if (!ctx || !t.matches?.('[data-debt-month],[data-debt-day],[data-debt-rate],[data-limit-goal],[data-card-limit]')) return;
   if (t.hasAttribute('data-debt-month')) return void save({ debtMonth: money(t.value) });
+  if (t.hasAttribute('data-debt-rate')) return void save({ debts: list('debts').map((d) => (d.id === t.dataset.debtRate ? { ...d, rate: Math.min(100, money(t.value)) } : d)) });
   if (t.hasAttribute('data-debt-day')) return void save({ debtDay: Math.min(28, Math.max(0, parseInt(t.value, 10) || 0)) });
   if (t.hasAttribute('data-limit-goal')) return void save({ limitGoal: money(t.value) });
   save({ cards: list('cards').map((c) => (c.id === t.dataset.cardLimit ? { ...c, limit: money(t.value) } : c)) });
@@ -155,6 +159,8 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('click', async (e) => {
   if (!ctx || !e.target.closest) return;
+  const o = e.target.closest('[data-debt-order]');
+  if (o) return save({ debtOrder: o.dataset.debtOrder });
   const u = e.target.closest('[data-debt-undo]');
   if (u) return save({ debts: list('debts').map((d) => (d.id === u.dataset.debtUndo ? { ...d, pays: (d.pays || []).slice(0, -1) } : d)) });
   const x = e.target.closest('[data-debt-del]');

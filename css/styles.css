@@ -2522,3 +2522,4 @@ body.lr-open { overflow: hidden; }
 #lfPhotosTop + * { scroll-margin-top: 110px; }
 [data-view="life"] .lf-tabs:not(.lf-subtabs) { flex-wrap: wrap; overflow: visible; }
 .debt-done > summary { cursor: pointer; margin: 8px 0; font-size: 14px; }
+.debt-rate { margin-top: 4px; } .debt-rate span { font-size: 12px; opacity: .65; }
