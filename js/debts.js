@@ -46,6 +46,7 @@ function debtsCard() {
       <div class="debt-links">${(d.pays || []).length ? `<button type="button" data-debt-undo="${d.id}">Desfazer último</button>` : ''}<button type="button" data-debt-del="debts:${d.id}">Remover</button></div>
       <details class="debt-fix"><summary>Atualizar valor (juros ou acordo)</summary><form class="lf-row" data-debt-fix="${d.id}"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="falta hoje" required autocomplete="off"><button class="btn btn-sm" type="submit">Salvar</button></form></details></div>`).join('')}
     <p class="lf-small debt-month">Este mês você pagou <b>${ctx.brl(thisMonth)}</b>${month ? ` de ${ctx.brl(month)}${thisMonth >= month ? ' ✅' : ` · faltam ${ctx.brl(month - thisMonth)}`}` : ''}</p>${month ? bar((thisMonth / month) * 100) : ''}
+    <label class="lf-goal"><span>Dia em que costumo pagar</span><input class="input lf-in-num" inputmode="numeric" data-debt-day value="${ctx.settings().debtDay || ''}" placeholder="ex.: 5"></label>
     <label class="lf-goal"><span>Quanto consigo pagar por mês</span><input class="input lf-in-num" inputmode="decimal" data-debt-month value="${month ? String(month).replace('.', ',') : ''}" placeholder="0"></label>
     ${months ? `<p class="lf-small">Nesse ritmo você zera em <b>${months} ${months > 1 ? 'meses' : 'mês'}</b> (por volta de ${monthName(months)}), sem contar juros.</p>` : owe ? `<p class="muted lf-small">Para zerar em 12 meses: ${ctx.brl(owe / 12)} por mês. Em 24: ${ctx.brl(owe / 24)}. Sem contar juros.</p>` : ''}
     ${next ? `<p class="muted lf-small">Ordem da lista: da menor para a maior (bola de neve). Comece por <b>${esc(next.name)}</b>. Se alguma cobra juros altos, ela deve ir na frente.</p>` : ''}` : '<p class="muted lf-small">Nenhuma dívida cadastrada.</p>'}
@@ -72,6 +73,20 @@ export function debtsSection(c) {
   const empty = !list('debts').length && !list('cards').length;
   return `${debtsCard()}${limitCard()}<details class="card lf-card debt-import"${empty ? ' open' : ''}><summary>📋 Colar lista pronta</summary>
     <form data-debt-import><textarea class="input" name="t" rows="6" placeholder="divida; Nome; 1000&#10;cartao; Banco; 500&#10;meta; 5000"></textarea><button class="btn btn-sm btn-primary" type="submit">Cadastrar tudo</button></form></details>`;
+}
+
+/** Lembrete no Hoje: do dia escolhido em diante, enquanto o mês não estiver pago. */
+export function debtToday(c) {
+  ctx = c;
+  const s = ctx.settings();
+  const debts = list('debts');
+  const t = ctx.today();
+  if (!s.debtDay || !s.debtMonth || Number(t.slice(8)) < s.debtDay) return '';
+  const owe = debts.reduce((a, d) => a + left(d), 0);
+  const thisMonth = debts.reduce((a, d) => a + (d.pays || []).filter((p) => p.d.startsWith(t.slice(0, 7))).reduce((x, p) => x + p.v, 0), 0);
+  const rest = Math.min(owe, s.debtMonth - thisMonth);
+  if (rest <= 0) return '';
+  return `<button type="button" class="card lf-insight lf-ppl debt-today" data-lf="tab" data-v="financas" data-fin-go="dividas">💸 Falta pagar <b>${ctx.brl(rest)}</b> das dívidas este mês →</button>`;
 }
 
 /** Resumo para a aba Metas. */
@@ -123,8 +138,9 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (!ctx || !t.matches?.('[data-debt-month],[data-limit-goal],[data-card-limit]')) return;
+  if (!ctx || !t.matches?.('[data-debt-month],[data-debt-day],[data-limit-goal],[data-card-limit]')) return;
   if (t.hasAttribute('data-debt-month')) return void save({ debtMonth: money(t.value) });
+  if (t.hasAttribute('data-debt-day')) return void save({ debtDay: Math.min(28, Math.max(0, parseInt(t.value, 10) || 0)) });
   if (t.hasAttribute('data-limit-goal')) return void save({ limitGoal: money(t.value) });
   save({ cards: list('cards').map((c) => (c.id === t.dataset.cardLimit ? { ...c, limit: money(t.value) } : c)) });
 });
