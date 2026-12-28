@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["82.0", "Progresso vazio com um passo", ["Sem registros, a aba Progresso diz o que fazer primeiro e leva direto ao Hoje."]],
   ["81.0", "Comemorar meta batida", ["Confete quando você quita uma dívida, completa a reserva, bate a meta de limite ou conclui uma meta."]],
   ["80.0", "Revisão mensal das metas", ["Na aba Metas, a revisão do mês mostra cada meta e guarda o que você decidiu mudar. A partir de fevereiro, o Hoje lembra nos primeiros dias."]],
   ["79.0", "Metas de 2027 por área", ["As metas ficam separadas em Dinheiro, Corpo, Mente, Carreira e Relações, com o placar de cada área."]],

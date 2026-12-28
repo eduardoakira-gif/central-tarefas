@@ -2272,7 +2272,9 @@ function renderProgress() {
     else if (s.weightGoal && Math.abs(slope) > 0.05) txt += '. Está indo no sentido contrário da meta';
     insights.push(txt + '.');
   }
-  return `${settings().simple !== false ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="metasp">‹ Metas</button>' : ''}${scoreBoard()}<div class="lf-row lf-reportbtns"><button type="button" class="btn btn-sm" data-lf="report" data-v="month">📄 Relatório do mês</button><button type="button" class="btn btn-sm" data-lf="report" data-v="year">📘 Retrospectiva do ano</button></div>
+  // sem nenhum dia registrado, os gráficos só mostram "sem dados": dizer o primeiro passo
+  const empty = days().length ? '' : '<section class="card lf-card progress-empty"><h3>🌱 Ainda não há o que comparar</h3><p class="lf-small">Anote hoje a água, o sono ou o humor. Os números desta tela aparecem a partir daí.</p><button type="button" class="btn btn-sm btn-primary" data-lf="tab" data-v="hoje">Registrar no Hoje →</button></section>';
+  return `${empty}${settings().simple !== false ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="tab" data-v="metasp">‹ Metas</button>' : ''}${scoreBoard()}<div class="lf-row lf-reportbtns"><button type="button" class="btn btn-sm" data-lf="report" data-v="month">📄 Relatório do mês</button><button type="button" class="btn btn-sm" data-lf="report" data-v="year">📘 Retrospectiva do ano</button></div>
   <div class="lf-datenav"><strong>Últimos</strong>${[7, 30, 90].map((r) => `<button type="button" class="btn btn-sm${V.range === r ? ' btn-primary' : ''}" data-lf="range" data-v="${r}">${r} dias</button>`).join('')}</div>
   ${lifeIndexCard()}
   ${insight}${insights.map((t) => `<div class="card lf-insight">${t}</div>`).join('')}
