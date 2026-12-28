@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["69.0", "Fechamento do mês", ["Nos primeiros 7 dias, o Hoje resume o mês anterior, com revisão dos gastos e relatório."]],
   ["68.0", "Aviso de orçamento no Hoje", ["Quando uma categoria passa do orçamento do mês, o Hoje avisa e leva para Finanças."]],
   ["67.0", "Pagamento de dívida nos gastos", ["Opção para cada pagamento de dívida entrar também nos gastos do mês, sem contar duas vezes no plano."]],
   ["66.0", "Revisão das abas", ["Todas as abas da Vida pessoal revisadas nos dois modos e um trecho repetido da corrida removido."]],

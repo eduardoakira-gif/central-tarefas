@@ -1250,6 +1250,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
   ${V.date === todayKey() ? debtToday(debtCtx()) : ''}
   ${budgetToday()}
+  ${closeMonth()}
   ${V.date === todayKey() ? runToday(runCtx()) : ''}
   ${yIntent || d.focus ? `<div class="card lf-insight${V.date === todayKey() ? ' lf-ppl' : ''}">🎯 ${d.focus ? `Prioridade pessoal de hoje: <b>${esc(d.focus)}</b>` : `Ontem você se propôs: <b>${esc(yIntent)}</b>${V.date === todayKey() ? ' <button type="button" class="btn btn-sm btn-ghost" data-lf="usefocus">📌 Virar prioridade de hoje</button>' : ''}`}</div>` : ''}
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); if (!b3.length) return [1, 2].includes(C.fromDateKey(V.date).getDay()) ? '<button type="button" class="card lf-cta big3-new" data-lf="tab" data-v="semana">⭐ Escolher as 3 prioridades da semana →</button>' : ''; return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
@@ -1916,6 +1917,22 @@ function budgetToday() {
   const over = CATS.out.filter((c) => budget[c] > 0 && (byCat[c] || 0) > budget[c] + 0.005).map((c) => [c, byCat[c] - budget[c]]).sort((a, b) => b[1] - a[1]);
   if (!over.length) return '';
   return `<button type="button" class="card lf-insight lf-ppl budget-today" data-lf="tab" data-v="financas" data-fin-go="mes">⚠️ Orçamento estourado: <b>${esc(over[0][0])}</b> passou ${brl(over[0][1])}${over.length > 1 ? ` e mais ${over.length - 1} categoria${over.length > 2 ? 's' : ''}` : ''} →</button>`;
+}
+
+/** Nos primeiros 7 dias, resume o mês que acabou para fechar com calma. */
+function closeMonth() {
+  const t = todayKey();
+  if (V.date !== t || Number(t.slice(8)) > 7) return '';
+  const prev = addMonths(monthOf(t), -1);
+  if (settings().monthClosed === prev) return '';
+  const l = txs().filter((x) => monthOf(x.date) === prev);
+  if (!l.length) return '';
+  const inc = l.filter((x) => x.kind === 'in').reduce((a, x) => a + x.amount, 0);
+  const out = l.filter((x) => x.kind !== 'in' && x.cat !== 'Investimento').reduce((a, x) => a + x.amount, 0);
+  const name = monthLabel(prev).split(' ')[0].toLowerCase();
+  return `<section class="card lf-card close-month"><h3>📅 Fechar ${esc(name)}</h3>
+    <p class="lf-small">Entrou <b>${brl(inc)}</b>, gastou <b>${brl(out)}</b>, sobrou <b class="${inc - out < 0 ? 'lf-out' : 'lf-in'}">${brl(inc - out)}</b>.</p>
+    <div class="lf-row lf-wrap"><button type="button" class="btn btn-sm" data-lf="closemonth" data-v="${prev}">Revisar gastos</button><button type="button" class="btn btn-sm" data-lf="report" data-v="month" data-ym="${prev}">📄 Relatório</button><button type="button" class="btn btn-sm btn-primary" data-lf="monthdone" data-v="${prev}">Fechado ✓</button></div></section>`;
 }
 
 function renderWeek() {
@@ -3023,9 +3040,9 @@ function renderGoals() {
 // -----------------------------------------------------------------------------
 // Relatório do mês / retrospectiva do ano (para imprimir ou salvar em PDF)
 // -----------------------------------------------------------------------------
-function openReport(kind) {
+function openReport(kind, ym) {
   const s = settings();
-  const t = todayKey();
+  const t = ym ? `${ym}-31` : todayKey();
   const from = kind === 'year' ? t.slice(0, 4) + '-01-01' : t.slice(0, 7) + '-01';
   const title = kind === 'year' ? `Retrospectiva ${t.slice(0, 4)}` : `Relatório de ${monthLabel(t.slice(0, 7))}`;
   const ds = days().filter((d) => d.date >= from && d.date <= t).sort((a, b) => a.date.localeCompare(b.date));
@@ -3611,7 +3628,9 @@ export function initLife(helpers) {
       return;
     }
     if (a === 'delacc') { if (!(await H.confirmDialog({ title: 'Remover esta conta?', message: 'O histórico de saldos fica guardado.', confirmLabel: 'Remover' }))) return; const s = settings(); return saveSettings({ accounts: (s.accounts || []).filter((x) => x.id !== v) }); }
-    if (a === 'report') return openReport(v);
+    if (a === 'report') return openReport(v, b.dataset.ym);
+    if (a === 'closemonth') { V.month = v; V.tab = 'financas'; try { localStorage.setItem('ct-fin-sec', 'mes'); } catch {} window.scrollTo(0, 0); return rerender(); }
+    if (a === 'monthdone') { await saveSettings({ monthClosed: v }); H.toast('Mês fechado ✅'); return rerender(); }
     if (a === 'delfixed') { const s = settings(); return saveSettings({ fixed: (s.fixed || []).filter((x) => x.id !== v) }); }
     if (a === 'shareweek') {
       const box = b.closest('.lf-card');
