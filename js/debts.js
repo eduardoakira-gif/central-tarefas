@@ -139,6 +139,42 @@ export function debtsForMonth(c, ym) {
   return { plan, paid, unset: !month && ym >= now && owe > 0 };
 }
 
+/** Reserva de emergência por depósitos, para quem não acompanha saldo em Patrimônio. */
+export function reserveCard(c, hasRunway) {
+  ctx = c;
+  const r = ctx.settings().reserve || {};
+  const deps = r.deps || [];
+  if (hasRunway && !r.goal && !deps.length) return '';
+  const saved = Math.round(deps.reduce((t, d) => t + d.v, 0) * 100) / 100;
+  const body = `<p class="muted lf-small">Dinheiro separado só para imprevistos. Comece com 1 mês de gastos; o ideal é de 3 a 6.</p>
+    ${r.goal ? `<p class="lf-small reserve-status"><b>${ctx.brl(saved)}</b> de ${ctx.brl(r.goal)}${saved >= r.goal ? ' · meta batida 🎉' : ` · faltam ${ctx.brl(r.goal - saved)}`}</p>${bar((saved / r.goal) * 100)}` : saved ? `<p class="lf-small reserve-status">Guardado: <b>${ctx.brl(saved)}</b></p>` : ''}
+    <label class="lf-goal"><span>Minha meta</span><input class="input lf-in-num" inputmode="decimal" data-reserve-goal value="${r.goal ? String(r.goal).replace('.', ',') : ''}" placeholder="ex.: 3000"></label>
+    <form class="lf-row" data-reserve-add><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="valor guardado" autocomplete="off"><button class="btn btn-sm" type="submit">Guardei</button></form>
+    ${deps.length ? '<div class="debt-links"><button type="button" data-reserve-undo>Desfazer o último</button></div>' : ''}`;
+  return r.goal || saved
+    ? `<section class="card lf-card reserve-card"><h3>🛟 Reserva de emergência</h3>${body}</section>`
+    : `<details class="card lf-card reserve-card"><summary>🛟 Começar uma reserva de emergência</summary>${body}</details>`;
+}
+
+document.addEventListener('submit', (e) => {
+  if (!ctx || !e.target.matches?.('[data-reserve-add]')) return;
+  e.preventDefault();
+  const v = money(e.target.elements.v.value);
+  if (!v) return;
+  const r = ctx.settings().reserve || {};
+  ctx.toast(`🛟 ${ctx.brl(v)} guardados`);
+  save({ reserve: { ...r, deps: (r.deps || []).concat({ d: ctx.today(), v }) } });
+});
+document.addEventListener('change', (e) => {
+  if (!ctx || !e.target.matches?.('[data-reserve-goal]')) return;
+  save({ reserve: { ...(ctx.settings().reserve || {}), goal: money(e.target.value) } });
+});
+document.addEventListener('click', (e) => {
+  if (!ctx || !e.target.closest?.('[data-reserve-undo]')) return;
+  const r = ctx.settings().reserve || {};
+  save({ reserve: { ...r, deps: (r.deps || []).slice(0, -1) } });
+});
+
 /** Resumo para a aba Metas. */
 export function debtsSummary(c) {
   ctx = c;

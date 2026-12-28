@@ -33,6 +33,7 @@ function progress(g) {
     if (total) return (d.reduce((t, x) => t + (x.pays || []).reduce((a, p) => a + p.v, 0), 0) / total) * 100;
   }
   if (g.key === 'limit' && s.limitGoal) return ((Array.isArray(s.cards) ? s.cards : []).reduce((t, c) => t + c.limit, 0) / s.limitGoal) * 100;
+  if (g.key === 'reserve' && s.reserve?.goal) return ((s.reserve.deps || []).reduce((t, d) => t + d.v, 0) / s.reserve.goal) * 100;
   return null;
 }
 

@@ -10,7 +10,7 @@
  */
 import { photoCard } from './photos.js';
 import { runToday, runPlan, runTotals } from './run.js';
-import { debtsSection, debtsSummary, debtToday, debtsForMonth } from './debts.js';
+import { debtsSection, debtsSummary, debtToday, debtsForMonth, reserveCard } from './debts.js';
 import { yearCard } from './year.js';
 import { Sync } from './sync.js';
 import { esc, downloadCsv, shareText } from './ui.js';
@@ -1475,6 +1475,7 @@ function renderFin() {
   ${dailyAvg(ym, out)}
   ${fixedShare(inc)}
   ${renderPlan(ym, list)}
+  ${reserveCard(debtCtx(), !!runway(settings()))}
   <form class="card lf-card lf-txform" data-lf-form="tx">
     <div class="lf-seg"><button type="button" data-lf="kind" data-v="out" aria-pressed="${V.kind === 'out'}">Saída</button><button type="button" data-lf="kind" data-v="in" aria-pressed="${V.kind === 'in'}">Entrada</button></div>
     <input class="input" name="amount" inputmode="decimal" placeholder="Valor (R$)" required autocomplete="off">
