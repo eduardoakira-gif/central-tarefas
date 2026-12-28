@@ -1246,7 +1246,7 @@ function renderToday() {
   ${onboard}
   ${onboard ? '' : startList()}
   ${ck}
-  ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}</button>`; })()}
+  ${(() => { if (V.date !== todayKey()) return ''; const ws = weighs(), g = settings().weightGoal; if (!g || !ws.length) return ''; const c = ws[ws.length - 1].weight; return `<button type="button" class="card lf-insight lf-ppl" data-lf="tab" data-v="metasp">⚖️ Atual <b>${num(c)} kg</b> · meta <b>${num(g)} kg</b>${Math.abs(c - g) >= 0.1 ? ` · faltam ${num(Math.abs(c - g))} kg` : ' · alcançada!'}${weightEta().date ? ` · previsão ${br(weightEta().date)}` : ''}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const p = procs().filter((x) => !x.doneAt).sort((a, b) => Number(b.frog === todayKey()) - Number(a.frog === todayKey()) || (b.pick || '').localeCompare(a.pick || '') || (a.createdAt || '').localeCompare(b.createdAt || ''))[0]; return p ? `<button type="button" class="btn lf-prpick lf-ppl" data-lf="prgo" data-v="${p.id}" data-m="2">${p.frog === todayKey() ? '🐸 Seu sapo de hoje, ' : '▶ '}2 min em: ${esc(p.title)}</button>` : ''; })()}
   ${V.date === todayKey() ? debtToday(debtCtx()) : ''}
   ${budgetToday()}
@@ -2781,6 +2781,21 @@ function weightList() {
   const rows = ws.map((x, i) => ({ x, prev: ws[i - 1] })).reverse().slice(0, V.allW ? 60 : 5);
   return `<details class="lf-past lf-whist"${V.histOpen ? ' open' : ''}><summary class="lf-small"><b>Histórico de peso (${ws.length})</b></summary>${ws.length > 5 ? `<button type="button" class="btn btn-sm btn-ghost" data-lf="allw">${V.allW ? 'Mostrar só 5' : `Ver histórico (${ws.length})`}</button>` : ''}<div class="lf-wlist">${rows.map(({ x, prev }) => `<div class="lf-wrow"><span>${br(x.date)}</span><b>${num(x.weight)} kg</b><small class="muted">${prev ? sign(Math.round((x.weight - prev.weight) * 10) / 10) : 'início'}</small><button type="button" class="btn btn-sm btn-ghost" data-lf="delw" data-v="${x.date}" aria-label="Apagar pesagem de ${br(x.date)}">✕</button></div>`).join('')}</div></details>`;
 }
+/** Data estimada para a meta, pelo ritmo das últimas 4 semanas (exige 2 semanas de registros). */
+function weightEta() {
+  const ws = weighs(), goal = settings().weightGoal;
+  if (!goal || !ws.length) return { need: false };
+  const last = ws[ws.length - 1].weight;
+  if (Math.abs(last - goal) < 0.1) return { need: false };
+  const month = ws.filter((x) => gap(x.date, todayKey()) <= 28);
+  const span = month.length > 1 ? gap(month[0].date, month[month.length - 1].date) : 0;
+  if (span < 14) return { need: true };
+  const pace = ((month[month.length - 1].weight - month[0].weight) / span) * 7;
+  if (Math.abs(pace) < 0.05 || Math.sign(goal - last) !== Math.sign(pace)) return { away: true };
+  const date = addDays(todayKey(), Math.ceil(((goal - last) / pace) * 7));
+  return gap(todayKey(), date) <= 730 ? { date } : { away: true };
+}
+
 function weightStats() {
   const ws = weighs();
   if (ws.length < 2) return '';
@@ -2795,10 +2810,10 @@ function weightStats() {
   const pace = span >= 14 ? ((month[month.length - 1].weight - month[0].weight) / span) * 7 : null;
   if (pace != null) out.push(`Ritmo das últimas 4 semanas: <b>${sign(Math.round(pace * 100) / 100)} kg por semana</b>.`);
   const goal = settings().weightGoal, last = ws[ws.length - 1].weight;
-  if (pace && goal && Math.abs(last - goal) >= 0.1 && Math.sign(goal - last) === Math.sign(pace) && Math.abs(pace) >= 0.05) {
-    const eta = addDays(todayKey(), Math.ceil(((goal - last) / pace) * 7));
-    if (gap(todayKey(), eta) <= 730) out.push(`Nesse ritmo, você chega na meta por volta de <b>${br(eta)}</b> (estimativa).`);
-  }
+  const eta = weightEta();
+  if (eta.date) out.push(`Nesse ritmo, você chega na meta por volta de <b>${br(eta.date)}</b> (estimativa).`);
+  else if (eta.need) out.push('🔮 A previsão da meta aparece com registros ao longo de 2 semanas.');
+  if (goal && settings().weightDate && gap(todayKey(), settings().weightDate) >= 7 && Math.abs(last - goal) >= 0.1) out.push(`Para chegar até ${br(settings().weightDate)}: cerca de <b>${num((Math.abs(last - goal) / gap(todayKey(), settings().weightDate)) * 7, 2)} kg por semana</b>.`);
   if (goal) {
     const half = (ws[0].weight + goal) / 2;
     if (ws[0].weight !== goal && (goal < ws[0].weight ? last <= half : last >= half)) out.push('🏁 Você já passou da metade do caminho.');

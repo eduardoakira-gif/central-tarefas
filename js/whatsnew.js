@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["72.0", "Previsão do peso no Hoje", ["O Hoje mostra a data estimada para o peso meta; com prazo definido, o ritmo necessário por semana."]],
   ["71.0", "Corrida por semana", ["O plano de janeiro mostra quanto foi corrido e o previsto em cada semana."]],
   ["70.0", "Histórico de limite", ["Ao atualizar o limite de um cartão, a mudança fica registrada com a data e o total que subiu."]],
   ["69.0", "Fechamento do mês", ["Nos primeiros 7 dias, o Hoje resume o mês anterior, com revisão dos gastos e relatório."]],
