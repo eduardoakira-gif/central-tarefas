@@ -92,6 +92,18 @@ function debtsCard() {
   </section>`;
 }
 
+/** Mudanças de limite ao longo do tempo, com o quanto subiu no total. */
+function limitHistory() {
+  const log = list('limitLog');
+  if (!log.length) return '';
+  const day = (d) => d.split('-').reverse().join('/');
+  const net = Math.round(log.reduce((t, x) => t + x.to - x.from, 0) * 100) / 100;
+  return `<details class="limit-log"><summary>📈 Histórico de limite${net > 0 ? ` · +${ctx.brl(net)} desde ${day(log[0].d)}` : ''}</summary>${log.slice(-8).reverse().map((x) => `<p class="lf-small">${day(x.d)} · <b>${esc(x.name)}</b>: ${ctx.brl(x.from)} → ${ctx.brl(x.to)}</p>`).join('')}<div class="debt-links"><button type="button" data-limit-undo>Apagar o último registro</button></div></details>`;
+}
+document.addEventListener('click', (e) => {
+  if (ctx && e.target.closest?.('[data-limit-undo]')) save({ limitLog: list('limitLog').slice(0, -1) });
+});
+
 function limitCard() {
   const cards = list('cards');
   const sum = cards.reduce((t, c) => t + c.limit, 0);
@@ -102,6 +114,7 @@ function limitCard() {
     ${cards.map((c) => `<div class="debt-head debt-item"><b>${esc(c.name)}</b><span><input class="input lf-in-num" inputmode="decimal" data-card-limit="${c.id}" value="${String(c.limit).replace('.', ',')}" aria-label="Limite ${esc(c.name)}"><button type="button" class="icon-btn" data-debt-del="cards:${c.id}" aria-label="Remover cartão">×</button></span></div>`).join('')}
     <form class="lf-row lf-wrap" data-debt-add="cards"><input class="input" name="name" placeholder="Banco do cartão" required autocomplete="off"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="limite" required><button class="btn btn-sm" type="submit">+ Cartão</button></form>
     <label class="lf-goal"><span>Meta de limite total</span><input class="input lf-in-num" inputmode="decimal" data-limit-goal value="${goal ? String(goal).replace('.', ',') : ''}" placeholder="0"></label>
+    ${limitHistory()}
     <p class="muted lf-small">Costuma ajudar no aumento: pagar a fatura inteira e em dia, não usar o limite todo e manter a renda atualizada no banco. A decisão é do banco.</p>
   </section>`;
 }
@@ -239,7 +252,11 @@ document.addEventListener('change', (e) => {
   if (t.hasAttribute('data-debt-extra')) return void save({ debtExtra: money(t.value) });
   if (t.hasAttribute('data-debt-day')) return void save({ debtDay: Math.min(28, Math.max(0, parseInt(t.value, 10) || 0)) });
   if (t.hasAttribute('data-limit-goal')) return void save({ limitGoal: money(t.value) });
-  save({ cards: list('cards').map((c) => (c.id === t.dataset.cardLimit ? { ...c, limit: money(t.value) } : c)) });
+  const card = list('cards').find((c) => c.id === t.dataset.cardLimit);
+  const to = money(t.value);
+  if (!card || card.limit === to) return;
+  if (to > card.limit) ctx.toast(`🎉 ${ctx.brl(to - card.limit)} a mais de limite`);
+  save({ cards: list('cards').map((c) => (c.id === card.id ? { ...c, limit: to } : c)), limitLog: list('limitLog').concat({ d: ctx.today(), name: card.name, from: card.limit, to }).slice(-50) });
 });
 
 document.addEventListener('click', async (e) => {
