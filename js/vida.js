@@ -1953,7 +1953,7 @@ function habitWeek(hs, keys, map) {
 function quickAdd() {
   if (V.date !== todayKey()) return '';
   const w = day(todayKey()).weight;
-  return `<details class="card lf-card quick-add"><summary>➕ Registro rápido: gasto ou peso</summary>
+  return `<details class="card lf-card vida-quick"><summary>➕ Registro rápido: gasto ou peso</summary>
     <form data-lf-form="quick"><div class="mic-wrap"><input class="input" id="lfQuick" name="q" placeholder="uber 23,50 pix" autocomplete="off" autocorrect="on" spellcheck="true">${micButton('lfQuick', 'Falar o gasto')}<button class="btn btn-primary" type="submit">Lançar</button></div><p class="muted lf-small" id="lfQuickPv" aria-live="polite"></p></form>
     <label class="lf-goal"><span>⚖️ Peso de hoje</span><span class="lf-row"><input class="input lf-in-num" id="lfQW" inputmode="decimal" data-lf-now="weight" value="${w ? esc(String(w).replace('.', ',')) : ''}" placeholder="0,0"><small>kg</small></span></label>
   </details>`;
