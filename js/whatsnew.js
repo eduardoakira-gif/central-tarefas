@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["102.0", "Marcos de cada hobby", ["Crie marcos em cada hobby, toque para marcar o que alcançou e veja quanto falta para a próxima faixa de horas."]],
   ["101.0", "Tempo por hobby", ["Crie os seus hobbies no cartão Hobbies e some o tempo com um toque: aparece o total do mês e de sempre."]],
   ["100.0", "O que aprendi com cada livro", ["Em cada livro lido ou em leitura, anote a ideia que vai levar. As três últimas aparecem no cartão Livros do Crescer."]],
   ["99.0", "Páginas lidas por mês", ["No cartão Livros aparecem as páginas de cada mês e um atalho para os seus livros."]],

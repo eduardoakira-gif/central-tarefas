@@ -274,6 +274,14 @@ function reading() {
 const hobbyList = () => ctx.items().filter((x) => x.type === 'hobby').sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`);
 
+/** Marcos do hobby: os que a pessoa cria e a próxima faixa de horas. */
+function milestones(h, total) {
+  const list = h.marks || [];
+  const done = list.filter((m) => m.done).length;
+  const next = [10, 25, 50, 100, 250, 500, 1000].find((n) => total < n * 60);
+  return `<details class="grow-marks" data-marks="${h.id}"${ctx.marksOpen === h.id ? ' open' : ''}><summary class="lf-small">🏁 Marcos${list.length ? ` · ${done}/${list.length}` : ''}</summary>${next && total ? `<p class="lf-small muted grow-next">Faltam ${hm(next * 60 - total)} para chegar a ${next} h.</p>` : ''}${list.map((m, i) => `<button type="button" class="grow-mark${m.done ? ' is-done' : ''}" data-mark="${h.id}" data-i="${i}" aria-pressed="${!!m.done}">${m.done ? '✅' : '⬜'} ${esc(m.t)}${m.done ? ` <small class="muted">${m.done.slice(8)}/${m.done.slice(5, 7)}</small>` : ''}</button>`).join('')}<form class="lf-row lf-wrap" data-mark-new="${h.id}"><input class="input" name="t" placeholder="Ex.: tocar a primeira música" maxlength="60" required autocomplete="off" autocapitalize="sentences" aria-label="Novo marco de ${esc(h.name)}"><button class="btn btn-sm">Criar marco</button></form></details>`;
+}
+
 /** Hobbies: tempo de cada um no mês e no total, com um toque para somar 30 min. */
 function hobbies(mine) {
   const ym = ctx.today().slice(0, 7);
@@ -281,7 +289,7 @@ function hobbies(mine) {
     const l = mine.filter((x) => x.hobby === h.id);
     const month = l.filter((x) => x.date.startsWith(ym)).reduce((a, x) => a + (x.min || 0), 0);
     const total = l.reduce((a, x) => a + (x.min || 0), 0);
-    return `<div class="grow-hobby"><div class="grow-log"><span>🎨 ${esc(h.name)} <small class="muted">${total ? `${hm(month)} no mês · ${hm(total)} no total` : 'sem tempo ainda'}</small></span><button type="button" class="icon-btn" data-hobby-del="${h.id}" aria-label="Remover ${esc(h.name)}">✕</button></div><div class="lf-row"><button type="button" class="btn btn-sm" data-hobby-add="${h.id}" data-min="30" aria-label="Somar 30 minutos em ${esc(h.name)}">+30 min</button><button type="button" class="btn btn-sm" data-hobby-add="${h.id}" data-min="60" aria-label="Somar 1 hora em ${esc(h.name)}">+1 h</button></div></div>`;
+    return `<div class="grow-hobby"><div class="grow-log"><span>🎨 ${esc(h.name)} <small class="muted">${total ? `${hm(month)} no mês · ${hm(total)} no total` : 'sem tempo ainda'}</small></span><button type="button" class="icon-btn" data-hobby-del="${h.id}" aria-label="Remover ${esc(h.name)}">✕</button></div><div class="lf-row"><button type="button" class="btn btn-sm" data-hobby-add="${h.id}" data-min="30" aria-label="Somar 30 minutos em ${esc(h.name)}">+30 min</button><button type="button" class="btn btn-sm" data-hobby-add="${h.id}" data-min="60" aria-label="Somar 1 hora em ${esc(h.name)}">+1 h</button></div>${milestones(h, total)}</div>`;
   }).join('');
   return `${rows}<form class="lf-row lf-wrap" data-hobby-new><input class="input" name="name" placeholder="Novo hobby (ex.: Violão)" maxlength="40" required autocomplete="off" autocapitalize="sentences" aria-label="Nome do hobby"><button class="btn btn-sm">Criar hobby</button></form>`;
 }
@@ -306,7 +314,7 @@ function card([key, name, ex], all, ym) {
 const goalsOf = () => ctx.settings().growGoals || {};
 
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen };
+  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, marksOpen: ctx?.marksOpen };
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
@@ -340,6 +348,17 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-mark-new]')) {
+    e.preventDefault();
+    const h = hobbyList().find((v) => v.id === e.target.dataset.markNew);
+    const t = e.target.elements.t.value.trim().slice(0, 60);
+    if (!h || !t) return;
+    ctx.open = 'hobbies';
+    ctx.marksOpen = h.id;
+    document.activeElement?.blur();
+    await ctx.save({ ...h, marks: [...(h.marks || []), { t, done: null }].slice(-30) });
+    return ctx.rerender();
+  }
   if (ctx && e.target.matches?.('[data-hobby-new]')) {
     e.preventDefault();
     const name = e.target.elements.name.value.trim().slice(0, 40);
@@ -507,9 +526,23 @@ document.addEventListener('click', async (e) => {
     ctx.rerender();
     return void ctx.toast?.(`🎨 +${hm(min)} em ${h.name}`);
   }
+  const mk = ctx && e.target.closest?.('[data-mark]');
+  if (mk) {
+    const h = hobbyList().find((v) => v.id === mk.dataset.mark);
+    const i = Number(mk.dataset.i);
+    if (!h || !h.marks?.[i] || mk.disabled) return;
+    mk.disabled = true;
+    const done = h.marks[i].done ? null : ctx.today();
+    ctx.open = 'hobbies';
+    ctx.marksOpen = h.id;
+    await ctx.save({ ...h, marks: h.marks.map((m, n) => (n === i ? { ...m, done } : m)) });
+    ctx.rerender();
+    if (done) { ctx.celebrate?.(); ctx.toast?.('🏁 Marco alcançado!'); }
+    return;
+  }
   const hd = ctx && e.target.closest?.('[data-hobby-del]');
   if (hd) {
-    if (!(await ctx.confirm({ title: 'Remover este hobby?', message: 'Os registros de tempo continuam no histórico.', confirmLabel: 'Remover' }))) return;
+    if (!(await ctx.confirm({ title: 'Remover este hobby?', message: 'Os marcos saem junto; o tempo registrado continua no histórico.', confirmLabel: 'Remover' }))) return;
     ctx.open = 'hobbies';
     await ctx.del(hd.dataset.hobbyDel);
     return ctx.rerender();
@@ -524,6 +557,8 @@ document.addEventListener('click', async (e) => {
 
 // lembra o cartão aberto, para uma atualização da tela não fechá-lo
 document.addEventListener('toggle', (e) => {
+  const marks = ctx && e.target.dataset?.marks;
+  if (marks) ctx.marksOpen = e.target.open ? marks : null;
   const key = ctx && e.target.dataset?.grow;
   if (!key) return;
   if (e.target.open) ctx.open = key;

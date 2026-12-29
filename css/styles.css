@@ -2552,3 +2552,4 @@ body.lr-open { overflow: hidden; }
 .grow-eta{margin:4px 0}
 .lf-learn{flex-basis:100%;width:100%}.lf-learn summary{min-height:32px;display:flex;align-items:center}.lf-learn textarea{width:100%;margin:4px 0}.lf-book{flex-wrap:wrap}
 .grow-hobby{margin-bottom:10px}
+.grow-marks summary,.grow-mark{min-height:32px;display:flex;align-items:center;gap:6px}.grow-mark{width:100%;background:none;border:0;padding:4px 0;text-align:left;font:inherit;color:inherit;cursor:pointer}.grow-mark.is-done{opacity:.75}
