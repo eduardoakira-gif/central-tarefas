@@ -42,11 +42,13 @@ function wealth() {
     Object.assign(last, x.bal || {});
     return { m: x.date.slice(0, 7), v: accs.reduce((t, a) => t + (a.debt ? -1 : 1) * (last[a.id] || 0), 0) };
   }).slice(-6);
-  const go = '<button type="button" class="btn btn-sm" data-lf="tab" data-v="financas" data-fin-go="mes">Atualizar saldos nas Finanças →</button>';
+  const go0 = '<button type="button" class="btn btn-sm" data-lf="tab" data-v="financas" data-fin-go="mes">Atualizar saldos nas Finanças →</button>';
+  const go = go0;
   if (!accs.length || !series.length) return `<p class="lf-small">Informe o saldo das suas contas para acompanhar o patrimônio.</p>${go}`;
   const max = Math.max(1, ...series.map((x) => Math.abs(x.v)));
   const d = series.length > 1 ? series[series.length - 1].v - series[series.length - 2].v : null;
   return `<p class="lf-small grow-wealth-total">Patrimônio: <b>${ctx.brl(series[series.length - 1].v)}</b>${d != null ? ` · ${d >= 0 ? '▲' : '▼'} ${ctx.brl(Math.abs(d))} desde o registro anterior` : ''}</p>
+    ${wealthGoal(series)}
     ${series.map((x) => `<div class="grow-wealth"><small>${x.m.slice(5)}/${x.m.slice(2, 4)}</small><span class="grow-bar"><i${x.v < 0 ? ' class="is-neg"' : ''} style="width:${Math.round((Math.abs(x.v) / max) * 100)}%"></i></span><small>${ctx.brl(x.v)}</small></div>`).join('')}${go}`;
 }
 
@@ -65,6 +67,29 @@ function saving() {
   const goal = Number(ctx.settings().saveGoalPct) || 0;
   return `<p class="lf-label grow-saving">Quanto da renda ficou guardado${goal ? ` · meta ${goal}%` : ''}</p>
     ${rows.map((r) => `<div class="grow-wealth"><small>${r.m.slice(5)}/${r.m.slice(2, 4)}</small><span class="grow-bar"><i${r.p < 0 ? ' class="is-neg"' : ''} style="width:${Math.min(100, Math.abs(r.p))}%"></i></span><small>${r.p}%${goal && r.p >= goal ? ' ✓' : ''}${r.m === now ? ' (parcial)' : ''}</small></div>`).join('')}`;
+}
+
+/** Meta de patrimônio e prazo pelo ritmo entre o primeiro e o último mês mostrados. */
+function wealthGoal(series) {
+  const goal = Number(ctx.settings().wealthGoal) || 0;
+  const input = `<label class="lf-goal"><span>Meta de patrimônio</span><input class="input lf-in-num" inputmode="decimal" data-wealth-goal value="${goal || ''}" placeholder="ex.: 50000"></label>`;
+  if (!goal) return input;
+  const last = series[series.length - 1];
+  const first = series[0];
+  const idx = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5));
+  const months = idx(last.m) - idx(first.m);
+  const pace = months > 0 ? (last.v - first.v) / months : 0;
+  let msg;
+  if (last.v >= goal) msg = 'Meta alcançada 🎉';
+  else if (!months) msg = 'O prazo aparece depois de registrar saldos em 2 meses diferentes.';
+  else if (pace <= 0) msg = 'No ritmo registrado o total não está subindo, então não há prazo.';
+  else {
+    const n = Math.ceil((goal - last.v) / pace);
+    const d = new Date(`${ctx.today().slice(0, 7)}-15T12:00:00`);
+    d.setMonth(d.getMonth() + n);
+    msg = n > 600 ? 'No ritmo atual, levaria mais de 50 anos.' : `No ritmo de ${ctx.brl(pace)}/mês, chega por volta de ${d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}.`;
+  }
+  return `${input}<span class="grow-bar"><i style="width:${Math.max(0, Math.min(100, Math.round((last.v / goal) * 100)))}%"></i></span><p class="lf-small grow-eta">${msg}</p>`;
 }
 
 function card([key, name, ex], all, ym) {
@@ -95,6 +120,14 @@ export function growSection(c) {
 }
 
 document.addEventListener('change', async (e) => {
+  if (ctx && e.target.matches?.('[data-wealth-goal]')) {
+    // aceita 50000, 50.000 e 50.000,50
+    const n = Number(String(e.target.value).replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+    ctx.open = 'patrimonio';
+    e.target.blur();
+    await ctx.saveSettings({ wealthGoal: n > 0 ? n : null });
+    return ctx.rerender();
+  }
   const area = ctx && e.target.dataset?.growGoal;
   if (!area) return;
   const n = Math.min(999, Math.max(0, parseInt(e.target.value, 10) || 0));

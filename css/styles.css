@@ -2542,3 +2542,4 @@ body.lr-open { overflow: hidden; }
 .grow-bar{height:6px;border-radius:6px;background:var(--border);overflow:hidden;margin:6px 0} .grow-bar i{display:block;height:100%;background:var(--text)}
 .grow-wealth{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center} .grow-bar i.is-neg{background:var(--red)}
 .grow-saving{margin-top:10px}
+.grow-card .lf-goal{margin:8px 0} .grow-card > .grow-bar, .grow-card span.grow-bar{display:block}
