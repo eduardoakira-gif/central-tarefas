@@ -490,6 +490,20 @@ export function growWeek({ items }, keys, prevKeys) {
   return `<section class="card lf-card grow-week"><h3>🌱 Crescimento da semana</h3>${rows ? `<ul>${rows}</ul>` : '<p class="muted lf-small">Sem registros de crescimento nesta semana nem na anterior.</p>'}${q}<button type="button" class="btn btn-sm" data-lf="tab" data-v="crescer">Abrir o Crescer →</button></section>`;
 }
 
+/** Seção "Crescimento" do relatório: registros e tempo por área no período, e cursos concluídos. */
+export function growReport({ items }, from, to) {
+  const all = items();
+  const inP = (d) => d && d >= from && d <= to;
+  const recs = all.filter((x) => x.type === 'grow' && inP(x.date));
+  const rows = GROW_AREAS.map(([k, label]) => {
+    const l = recs.filter((x) => x.area === k);
+    const min = l.reduce((a, x) => a + (Number(x.min) || 0), 0);
+    return l.length ? `<li>${label}: <b>${l.length}</b> ${l.length === 1 ? 'registro' : 'registros'}${min ? ` · ${min} min` : ''}</li>` : '';
+  }).join('');
+  const done = all.filter((x) => x.type === 'course' && inP(x.doneDate)).map((x) => `<li>🎓 Concluiu <b>${esc(x.name)}</b></li>`).join('');
+  return rows || done ? `<h2>Crescimento</h2><ul>${rows}${done}</ul>` : '';
+}
+
 export function growSection(c) {
   ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, focusOpen: ctx?.focusOpen, cmpOpen: ctx?.cmpOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
   const ym = c.today().slice(0, 7);
