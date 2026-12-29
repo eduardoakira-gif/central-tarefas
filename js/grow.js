@@ -471,6 +471,17 @@ const GROW_SUG = {
   livros: ['Ler 10 páginas', 'Anotar uma ideia', 'Terminar um capítulo'],
 };
 
+/** Áreas que já tiveram registro e estão há 21 dias ou mais paradas. */
+function stalled(all) {
+  const now = new Date(`${ctx.today()}T12:00:00`);
+  const list = GROW_AREAS.map(([key, name]) => {
+    const last = all.filter((x) => x.area === key).map((x) => x.date).sort().pop();
+    return last ? { key, name, days: Math.round((now - new Date(`${last}T12:00:00`)) / 86400000) } : null;
+  }).filter((x) => x && x.days >= 21).sort((a, b) => b.days - a.days);
+  if (!list.length) return '';
+  return `<div class="card lf-card grow-stalled"><h3>⏸️ Áreas paradas</h3><p class="muted lf-small">Sem registro há 3 semanas ou mais. Um passo pequeno já retoma.</p><div class="grow-sug">${list.map((x) => `<button type="button" class="grow-chip" data-stalled="${x.key}">${x.name} · ${x.days} dias</button>`).join('')}</div></div>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -547,7 +558,7 @@ export function growSection(c) {
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
-  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${focusCard(all)}${compare(all, ym)}${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
+  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${focusCard(all)}${stalled(all)}${compare(all, ym)}${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
 }
 
 document.addEventListener('change', async (e) => {
@@ -953,4 +964,12 @@ document.addEventListener('click', (e) => {
   if (!input) return;
   input.value = b.dataset.sug;
   input.focus();
+});
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-stalled]');
+  const el = b && document.querySelector(`[data-grow="${b.dataset.stalled}"]`);
+  if (!el) return;
+  el.open = true;
+  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 });
