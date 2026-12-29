@@ -2541,3 +2541,4 @@ body.lr-open { overflow: hidden; }
 .grow-card summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px} .grow-card{margin:8px 0} .grow-card form{margin:8px 0} .grow-card form .input[name="what"]{flex:1 1 100%} .grow-card form .input[name="min"]{flex:1 1 0;min-width:0} .grow-log{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px} .grow-log span{min-width:0;overflow-wrap:anywhere}
 .grow-bar{height:6px;border-radius:6px;background:var(--border);overflow:hidden;margin:6px 0} .grow-bar i{display:block;height:100%;background:var(--text)}
 .grow-wealth{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center} .grow-bar i.is-neg{background:var(--red)}
+.grow-saving{margin-top:10px}

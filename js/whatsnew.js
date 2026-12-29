@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["87.0", "Quanto da renda você guarda", ["O cartão Patrimônio mostra, mês a mês, a porcentagem da renda que ficou guardada e se bateu a sua meta."]],
   ["86.0", "Patrimônio no painel Crescer", ["O cartão Patrimônio mostra o total das contas e a evolução dos últimos 6 meses registrados."]],
   ["85.0", "Meta mensal por área", ["Cada área do painel Crescer pode ter uma meta de registros no mês, com barra e comemoração."]],
   ["84.0", "Painel Crescimento", ["Nova aba Crescer: patrimônio, vida pessoal, saúde física, hobbies, profissional, idiomas, cursos e livros, com registro rápido e comparação com o mês anterior."]],
