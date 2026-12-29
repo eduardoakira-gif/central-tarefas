@@ -49,6 +49,7 @@ function wealth() {
   const d = series.length > 1 ? series[series.length - 1].v - series[series.length - 2].v : null;
   return `<p class="lf-small grow-wealth-total">Patrimônio: <b>${ctx.brl(series[series.length - 1].v)}</b>${d != null ? ` · ${d >= 0 ? '▲' : '▼'} ${ctx.brl(Math.abs(d))} desde o registro anterior` : ''}</p>
     ${wealthGoal(series)}
+    ${byType(accs, last)}
     ${series.map((x) => `<div class="grow-wealth"><small>${x.m.slice(5)}/${x.m.slice(2, 4)}</small><span class="grow-bar"><i${x.v < 0 ? ' class="is-neg"' : ''} style="width:${Math.round((Math.abs(x.v) / max) * 100)}%"></i></span><small>${ctx.brl(x.v)}</small></div>`).join('')}${go}`;
 }
 
@@ -92,6 +93,22 @@ function wealthGoal(series) {
   return `${input}<span class="grow-bar"><i style="width:${Math.max(0, Math.min(100, Math.round((last.v / goal) * 100)))}%"></i></span><p class="lf-small grow-eta">${msg}</p>`;
 }
 
+const ACC_TYPES = [['conta', 'Conta corrente'], ['reserva', 'Reserva'], ['fixa', 'Renda fixa'], ['variavel', 'Ações e fundos'], ['cripto', 'Cripto'], ['imovel', 'Imóvel'], ['veiculo', 'Veículo'], ['outros', 'Outros']];
+
+/** Onde o dinheiro está: soma dos bens (sem dívidas) por tipo, com o tipo de cada conta. */
+function byType(accs, last) {
+  const types = ctx.settings().accountTypes || {};
+  const goods = accs.filter((a) => !a.debt);
+  if (!goods.length) return '';
+  const sum = {};
+  goods.forEach((a) => { const v = last[a.id] || 0; if (v > 0) sum[types[a.id] || ''] = (sum[types[a.id] || ''] || 0) + v; });
+  const total = Object.values(sum).reduce((a, b) => a + b, 0);
+  const rows = ACC_TYPES.concat([['', 'Sem tipo']]).filter(([k]) => sum[k])
+    .map(([k, n]) => `<div class="grow-type"><span>${n}</span><span class="grow-bar"><i style="width:${Math.round((sum[k] / total) * 100)}%"></i></span><small>${Math.round((sum[k] / total) * 100)}%</small></div>`).join('');
+  return `<details class="grow-types"${ctx.typesOpen ? ' open' : ''}><summary>Onde o dinheiro está</summary>${rows}
+    ${goods.map((a) => `<label class="lf-goal"><span>${esc(a.name)}</span><select class="input" data-acc-type="${esc(a.id)}"><option value="">Sem tipo</option>${ACC_TYPES.map(([k, n]) => `<option value="${k}"${types[a.id] === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}</details>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -112,7 +129,7 @@ function card([key, name, ex], all, ym) {
 const goalsOf = () => ctx.settings().growGoals || {};
 
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open };
+  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen };
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
@@ -120,6 +137,14 @@ export function growSection(c) {
 }
 
 document.addEventListener('change', async (e) => {
+  if (ctx && e.target.matches?.('[data-acc-type]')) {
+    const id = e.target.dataset.accType;
+    ctx.open = 'patrimonio';
+    ctx.typesOpen = true;
+    e.target.blur();
+    await ctx.saveSettings({ accountTypes: { ...(ctx.settings().accountTypes || {}), [id]: e.target.value } });
+    return ctx.rerender();
+  }
   if (ctx && e.target.matches?.('[data-wealth-goal]')) {
     // aceita 50000, 50.000 e 50.000,50
     const n = Number(String(e.target.value).replace(/[^\d,]/g, '').replace(',', '.')) || 0;

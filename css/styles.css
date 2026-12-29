@@ -2543,3 +2543,4 @@ body.lr-open { overflow: hidden; }
 .grow-wealth{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center} .grow-bar i.is-neg{background:var(--red)}
 .grow-saving{margin-top:10px}
 .grow-card .lf-goal{margin:8px 0} .grow-card > .grow-bar, .grow-card span.grow-bar{display:block}
+.grow-types{margin:8px 0} .grow-types summary{cursor:pointer;font-weight:600} .grow-type{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;font-size:13px}
