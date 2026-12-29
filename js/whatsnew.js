@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["113.0", "Crescimento na Semana", ["A aba Semana mostra os registros de crescimento por área, comparados com a semana anterior, e os resultados do trimestre."]],
   ["112.0", "Foco do mês no Hoje", ["A tela Hoje mostra o foco do mês e se você já fez algo por ele. No Crescer, o ajuste do foco ficou recolhido."]],
   ["111.0", "Foco do mês", ["No topo do Crescer, escolha a área que vem primeiro no mês e o passo mínimo para ela."]],
   ["110.0", "Comparar as áreas", ["No topo do Crescer, um gráfico mostra o nível e os registros de cada área e qual está ficando para trás."]],

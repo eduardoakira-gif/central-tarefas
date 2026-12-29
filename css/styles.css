@@ -2559,3 +2559,4 @@ body.lr-open { overflow: hidden; }
 .grow-compare summary{min-height:32px;display:flex;align-items:center}.grow-cmp{display:grid;grid-template-columns:8.5em 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:.85rem}.grow-cmp .grow-bar{margin:0;display:block}
 .grow-focus-now{margin:0 0 4px}.grow-focus form{margin-top:6px}.grow-focus input[name=step]{flex:1 1 100%}
 .grow-focus-edit summary{min-height:32px;display:flex;align-items:center}.grow-today{text-align:left;width:100%}
+.grow-week ul{margin:4px 0 8px;padding-left:18px}.grow-week li{margin:2px 0}

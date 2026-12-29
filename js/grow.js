@@ -475,6 +475,21 @@ export function focusToday({ settings, items, today }) {
   return `<button type="button" class="card lf-insight lf-ppl grow-today" data-lf="tab" data-v="crescer">🎯 Foco do mês: <b>${area[1]}</b>${f.step ? ` · ${esc(f.step)}` : ''} <span class="muted">${done ? '✓ registrado hoje' : '· ainda sem registro hoje'}</span> →</button>`;
 }
 
+/** Bloco da aba Semana: registros por área na semana, comparados com a anterior, e resultados do trimestre. */
+export function growWeek({ items }, keys, prevKeys) {
+  const all = items();
+  const inW = (ks) => all.filter((x) => x.type === 'grow' && x.date >= ks[0] && x.date <= ks[6]);
+  const cur = inW(keys);
+  const prev = inW(prevKeys);
+  const n = (list, k) => list.filter((x) => x.area === k).length;
+  const rows = GROW_AREAS.filter(([k]) => n(cur, k) || n(prev, k)).map(([k, label]) => `<li>${label}: <b>${n(cur, k)}</b> <span class="muted">(anterior ${n(prev, k)})</span></li>`).join('');
+  const d = keys[6];
+  const qid = `qp-${d.slice(0, 4)}-${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`;
+  const goals = all.find((x) => x.type === 'qplan' && x.id === qid)?.goals || [];
+  const q = goals.length ? `<p class="lf-small">Trimestre: ${goals.filter((g) => g.done).length} de ${goals.length} resultados feitos.</p>` : '';
+  return `<section class="card lf-card grow-week"><h3>🌱 Crescimento da semana</h3>${rows ? `<ul>${rows}</ul>` : '<p class="muted lf-small">Sem registros de crescimento nesta semana nem na anterior.</p>'}${q}<button type="button" class="btn btn-sm" data-lf="tab" data-v="crescer">Abrir o Crescer →</button></section>`;
+}
+
 export function growSection(c) {
   ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, focusOpen: ctx?.focusOpen, cmpOpen: ctx?.cmpOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
   const ym = c.today().slice(0, 7);
