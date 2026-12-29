@@ -381,6 +381,34 @@ function relations() {
   return `<p class="lf-label grow-train">Relações</p><p class="lf-small grow-rel">Você falou com <b>${talked.length}</b> de ${all.length} ${all.length === 1 ? 'pessoa próxima' : 'pessoas próximas'} neste mês.</p><div class="grow-bar" role="img" aria-label="${talked.length} de ${all.length}"><i style="width:${Math.round((talked.length / all.length) * 100)}%"></i></div>${rows}${link}`;
 }
 
+// pontos para cada nível da área (nível 1 começa em zero)
+const STEPS = [0, 5, 15, 30, 50, 80, 120, 170, 230, 300];
+
+/** 1 ponto por registro da área, mais os avanços feitos nos painéis dela. */
+function areaLevel(key, mine) {
+  const of = (type) => ctx.items().filter((x) => x.type === type);
+  const extra = {
+    cursos: () => of('course').reduce((a, x) => a + (x.done || 0), 0),
+    livros: () => of('book').filter((x) => x.status === 'lido').length * 5 + of('book').filter((x) => x.learn).length,
+    idiomas: () => of('word').reduce((a, x) => a + (x.box || 0), 0),
+    pessoal: () => of('wish').filter((x) => x.done).length * 3,
+    hobbies: () => of('hobby').reduce((a, x) => a + (x.marks || []).filter((m) => m.done).length * 3, 0),
+    profissional: () => of('career').length * 3,
+    fisico: () => of('pr').length,
+  }[key];
+  const pts = mine.length + (extra ? extra() : 0);
+  let lv = 1;
+  while (lv < STEPS.length && pts >= STEPS[lv]) lv++;
+  return { pts, lv, next: STEPS[lv] ?? null, base: STEPS[lv - 1] };
+}
+const LEVEL_HINT = { cursos: 'e cada aula feita', livros: ', 5 por livro lido e 1 por aprendizado anotado', idiomas: 'e cada acerto na revisão de palavras', pessoal: 'e 3 por experiência vivida', hobbies: 'e 3 por marco alcançado', profissional: 'e 3 por conquista', fisico: 'e cada marca pessoal anotada' };
+
+function levelLine(key, mine) {
+  const { pts, lv, next, base } = areaLevel(key, mine);
+  const pct = next ? Math.round(((pts - base) / (next - base)) * 100) : 100;
+  return `<p class="lf-small grow-level">⭐ <b>Nível ${lv}</b> · ${pts} ${pts === 1 ? 'ponto' : 'pontos'}${next ? ` · faltam ${next - pts} para o ${lv + 1}` : ' · nível máximo'}</p><div class="grow-bar" role="img" aria-label="${pct}% do caminho para o próximo nível"><i style="width:${pct}%"></i></div><p class="lf-small muted">Vale 1 ponto cada registro${LEVEL_HINT[key] ? `${LEVEL_HINT[key].startsWith(',') ? '' : ' '}${LEVEL_HINT[key]}` : ''}.</p>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -388,13 +416,14 @@ function card([key, name, ex], all, ym) {
   const min = now.reduce((a, x) => a + (x.min || 0), 0);
   const extra = auto(key, ym);
   const goal = goalsOf()[key] || 0;
-  return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
+  return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">Nv ${areaLevel(key, mine).lv} · ${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
     ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'pessoal' ? relations() + experiences() : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
     <label class="lf-goal"><span>Meta de registros por mês</span><input class="input lf-in-num" inputmode="numeric" data-grow-goal="${key}" value="${goal || ''}" placeholder="0"></label>
+    ${levelLine(key, mine)}
   </details>`;
 }
 
