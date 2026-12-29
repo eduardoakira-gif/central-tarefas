@@ -459,6 +459,18 @@ function weekStreak(mine) {
   return `<p class="lf-small grow-weeks">🔗 <b>${n} semanas seguidas</b> com registro${thisWeek ? '' : ' · registre esta semana para não quebrar'}</p>`;
 }
 
+/** Ações pequenas por área: o toque só preenche o campo, quem salva é a pessoa. */
+const GROW_SUG = {
+  patrimonio: ['Guardar um valor', 'Revisar os gastos', 'Pagar uma parcela'],
+  pessoal: ['Ligar para alguém', 'Arrumar um canto da casa', 'Passar um tempo sem celular'],
+  fisico: ['Caminhar 20 minutos', 'Treino curto', 'Dormir no horário'],
+  hobbies: ['30 minutos do hobby', 'Testar algo novo', 'Organizar o material'],
+  profissional: ['Aprender algo do trabalho', 'Pedir um feedback', 'Falar com um contato'],
+  idiomas: ['10 minutos de conversação', 'Revisar palavras', 'Assistir um vídeo no idioma'],
+  cursos: ['Fazer uma aula', 'Revisar anotações', 'Praticar um exercício'],
+  livros: ['Ler 10 páginas', 'Anotar uma ideia', 'Terminar um capítulo'],
+};
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -471,6 +483,7 @@ function card([key, name, ex], all, ym) {
     ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'pessoal' ? relations() + experiences() : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     ${weekStreak(mine)}
+    <div class="grow-sug" role="group" aria-label="Sugestões">${(GROW_SUG[key] || []).map((t) => `<button type="button" class="grow-chip" data-sug="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
     <label class="lf-goal"><span>Meta de registros por mês</span><input class="input lf-in-num" inputmode="numeric" data-grow-goal="${key}" value="${goal || ''}" placeholder="0"></label>
@@ -933,3 +946,11 @@ document.addEventListener('toggle', (e) => {
   if (e.target.open) ctx.open = key;
   else if (ctx.open === key) ctx.open = null;
 }, true);
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-sug]');
+  const input = b?.closest('[data-grow]')?.querySelector('[data-grow-add] [name=what]');
+  if (!input) return;
+  input.value = b.dataset.sug;
+  input.focus();
+});
