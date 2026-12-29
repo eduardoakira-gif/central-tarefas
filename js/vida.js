@@ -10,7 +10,7 @@
  */
 import { photoCard, photoDue } from './photos.js';
 import { runToday, runPlan, runTotals } from './run.js';
-import { growSection } from './grow.js';
+import { growSection, focusToday } from './grow.js';
 import { debtsSection, debtsSummary, debtToday, debtsForMonth, reserveCard } from './debts.js';
 import { yearCard, reviewDue } from './year.js';
 import { Sync } from './sync.js';
@@ -1311,6 +1311,7 @@ function renderToday() {
   ${(() => { if (V.date !== todayKey()) return ''; const w = items().find((x) => x.id === 'w-' + mondayOf(todayKey())) || {}; const b3 = (w.big3 || []).filter((x) => x && x.t); if (!b3.length) return [1, 2].includes(C.fromDateKey(V.date).getDay()) ? '<button type="button" class="card lf-cta big3-new" data-lf="tab" data-v="semana">⭐ Escolher as 3 prioridades da semana →</button>' : ''; return b3.length ? `<button type="button" class="card lf-big3mini" data-lf="tab" data-v="semana">⭐ <b>Semana:</b> ${b3.map((x) => `<span class="${x.done ? 'is-done' : ''}">${x.done ? '✓ ' : ''}${esc(x.t)}</span>`).join(' · ')}</button>` : ''; })()}
   ${!onboard && !night ? quickAdd() : ''}
   ${noticeFold()}
+  ${V.date === todayKey() ? focusToday({ settings: s, items: items(), today: todayKey() }) : ''}
   ${(() => { const gl = pgoals(s).filter((g) => g.period === 'w' || g.period === 'd').slice(0, 4); if (!gl.length || V.date !== todayKey()) return ''; return `<button type="button" class="card lf-minigoals" data-lf="tab" data-v="metasp" data-meta-go="rotina">${gl.map((g) => { const r = periodRange(g.period); const st = goalState(g, r); return `<span><b>${esc(g.label)}</b>${bar(Math.min(1, st.pct), st.ok ? 'is-green' : 'is-blue')}<small>${st.fmtv(st.v)} / ${st.fmtv(g.target)}</small></span>`; }).join('')}</button>`; })()}
   ${(() => { if (V.date !== todayKey()) return ''; const ps = people(); const bd = ps.map((p) => ({ p, b: nextBirthday(p.bday) })).filter((x) => x.b && x.b.in <= 1); const late = ps.filter((p) => p.every && personDue(p) >= 0).sort((a, b) => personDue(b) - personDue(a)); const parts = bd.map(({ p, b }) => `🎂 ${b.in ? 'Amanhã' : 'Hoje'} é aniversário de <b>${esc(p.name)}</b>`).concat(late.length ? [`💬 Que tal mandar uma mensagem para <b>${esc(late[0].name)}</b>?`] : []); return parts.length ? `<button type="button" class="card lf-insight lf-ppl" data-card="pessoas" data-lf="tab" data-v="pessoas">${parts.join('<br>')}</button>` : ''; })()}
   ${V.date === todayKey() ? (() => { const id = 'mi-' + monthOf(todayKey()); const mi = items().find((x) => x.id === id); return mi && mi.text ? `<div class="lf-month"><span>🗓️ <b>${esc(monthLabel(monthOf(todayKey())).split(' ')[0])}:</b> ${esc(mi.text)}</span><button type="button" class="btn btn-sm btn-ghost" data-lf="mintent">✎</button></div>` : `<button type="button" class="btn btn-sm btn-ghost lf-lightbtn" data-lf="mintent">🗓️ Qual é a sua intenção para ${esc(monthLabel(monthOf(todayKey())).split(' ')[0].toLowerCase())}? (uma frase)</button>`; })() : ''}

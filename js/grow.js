@@ -441,7 +441,7 @@ function focusCard(all) {
     const area = GROW_AREAS.find((a) => a[0] === f?.area);
     const n = area ? all.filter((x) => x.area === f.area && x.date.startsWith(ym)).length : 0;
     const status = area ? `<p class="grow-focus-now">🎯 Foco de ${monthName(ym)}: <b>${area[1]}</b></p>${f.step ? `<p class="lf-small">Passo mínimo: ${esc(f.step)}</p>` : ''}<p class="lf-small muted">${n} ${n === 1 ? 'registro' : 'registros'} no mês nesta área.</p>` : `<p class="lf-small">Qual área vem primeiro em ${monthName(ym)}?</p>`;
-    return `<div class="card lf-card grow-focus" data-focus="${ym}">${status}<form class="lf-row lf-wrap" data-focus-set="${ym}"><select class="input" name="area" aria-label="Área em foco em ${monthName(ym)}"><option value="">Sem foco</option>${GROW_AREAS.map(([k, t]) => `<option value="${k}"${f?.area === k ? ' selected' : ''}>${t}</option>`).join('')}</select><input class="input" name="step" placeholder="Passo mínimo (ex.: 10 min por dia)" maxlength="80" value="${esc(f?.step || '')}" autocomplete="off" aria-label="Passo mínimo do foco"><button class="btn btn-sm">Salvar foco</button></form></div>`;
+    return `<div class="card lf-card grow-focus" data-focus="${ym}">${status}<details class="grow-focus-edit" data-focusedit="${ym}"${ctx.focusOpen === ym ? ' open' : ''}><summary class="lf-small">${area ? 'Mudar o foco' : 'Escolher o foco'}</summary><form class="lf-row lf-wrap" data-focus-set="${ym}"><select class="input" name="area" aria-label="Área em foco em ${monthName(ym)}"><option value="">Sem foco</option>${GROW_AREAS.map(([k, t]) => `<option value="${k}"${f?.area === k ? ' selected' : ''}>${t}</option>`).join('')}</select><input class="input" name="step" placeholder="Passo mínimo (ex.: 10 min por dia)" maxlength="80" value="${esc(f?.step || '')}" autocomplete="off" aria-label="Passo mínimo do foco"><button class="btn btn-sm">Salvar foco</button></form></details></div>`;
   }).join('');
 }
 
@@ -465,8 +465,18 @@ function card([key, name, ex], all, ym) {
 
 const goalsOf = () => ctx.settings().growGoals || {};
 
+/** Cartão do Hoje: o foco do mês corrente, se houver, com os registros do mês. */
+export function focusToday({ settings, items, today }) {
+  const ym = today.slice(0, 7);
+  const f = settings.growFocus?.[ym];
+  const area = GROW_AREAS.find((a) => a[0] === f?.area);
+  if (!area) return '';
+  const done = items.some((x) => x.type === 'grow' && x.area === f.area && x.date === today);
+  return `<button type="button" class="card lf-insight lf-ppl grow-today" data-lf="tab" data-v="crescer">🎯 Foco do mês: <b>${area[1]}</b>${f.step ? ` · ${esc(f.step)}` : ''} <span class="muted">${done ? '✓ registrado hoje' : '· ainda sem registro hoje'}</span> →</button>`;
+}
+
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, cmpOpen: ctx?.cmpOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
+  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, focusOpen: ctx?.focusOpen, cmpOpen: ctx?.cmpOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
@@ -516,6 +526,7 @@ document.addEventListener('submit', async (e) => {
     if (area) next[ym] = { area, step };
     else delete next[ym];
     document.activeElement?.blur();
+    ctx.focusOpen = null;
     await ctx.saveSettings({ growFocus: next });
     ctx.rerender();
     return void ctx.toast?.(area ? '🎯 Foco definido' : 'Foco removido');
@@ -857,6 +868,8 @@ document.addEventListener('click', async (e) => {
 // lembra o cartão aberto, para uma atualização da tela não fechá-lo
 document.addEventListener('toggle', (e) => {
   if (ctx && e.target.matches?.('[data-gcompare]')) ctx.cmpOpen = e.target.open;
+  const fe = ctx && e.target.dataset?.focusedit;
+  if (fe) ctx.focusOpen = e.target.open ? fe : null;
   const qp = ctx && e.target.dataset?.qplan;
   if (qp) ctx.qpOpen = e.target.open ? qp : null;
   const marks = ctx && e.target.dataset?.marks;
