@@ -175,6 +175,30 @@ function languages() {
   return `${rows}<form class="lf-row lf-wrap" data-lang-add><input class="input" name="name" placeholder="Idioma (ex.: Inglês)" maxlength="30" required autocomplete="off" autocapitalize="words" aria-label="Idioma"><select class="input lf-in-num" name="level" aria-label="Nível atual">${LEVELS.map(([v, n]) => `<option value="${v}">${v} · ${n}</option>`).join('')}</select><button class="btn btn-sm">Salvar nível</button></form>`;
 }
 
+/** Idiomas: dias seguidos de estudo e minutos por semana (últimas 8). */
+function study(mine) {
+  if (!mine.length) return '<p class="lf-small grow-train">Registre um estudo com os minutos para ver a sua sequência.</p>';
+  const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const have = new Set(mine.map((x) => x.date));
+  const d = new Date(`${ctx.today()}T12:00:00`);
+  const todayDone = have.has(key(d));
+  if (!todayDone) d.setDate(d.getDate() - 1);
+  let run = 0;
+  while (have.has(key(d))) { run++; d.setDate(d.getDate() - 1); }
+  const monday = new Date(`${ctx.today()}T12:00:00`);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const from = new Date(monday); from.setDate(from.getDate() - i * 7);
+    const to = new Date(from); to.setDate(to.getDate() + 6);
+    const l = mine.filter((x) => x.date >= key(from) && x.date <= key(to));
+    weeks.push({ from, min: l.reduce((a, x) => a + (x.min || 0), 0), now: i === 0 });
+  }
+  const max = Math.max(...weeks.map((w) => w.min));
+  const head = run ? `🔥 <b>${run}</b> ${run === 1 ? 'dia seguido' : 'dias seguidos'}${todayDone ? '' : ' · estude hoje para não perder'}` : 'Registre hoje para começar uma sequência.';
+  return `<p class="lf-small grow-train grow-streak">${head}</p>${max ? `<p class="lf-label">Estudo por semana</p>${weeks.slice(weeks.findIndex((w) => w.min)).map((w) => `<div class="grow-wealth grow-study"><small>${String(w.from.getDate()).padStart(2, '0')}/${String(w.from.getMonth() + 1).padStart(2, '0')}</small><span class="grow-bar"><i style="width:${Math.round((w.min / max) * 100)}%"></i></span><small>${w.min} min${w.now ? ' (parcial)' : ''}</small></div>`).join('')}` : ''}`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -184,7 +208,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
