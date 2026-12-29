@@ -2561,3 +2561,4 @@ body.lr-open { overflow: hidden; }
 .grow-focus-edit summary{min-height:32px;display:flex;align-items:center}.grow-today{text-align:left;width:100%}
 .grow-week ul{margin:4px 0 8px;padding-left:18px}.grow-week li{margin:2px 0}
 .grow-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.grow-chip{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--border,#8886);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.year-card .debt-item>select.year-area{width:100%;margin-top:6px}

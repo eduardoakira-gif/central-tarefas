@@ -15,6 +15,7 @@ export const GROW_AREAS = [
 ];
 
 let ctx = null;
+import { linkedGoals } from './year.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
 const logs = () => ctx.items().filter((x) => x.type === 'grow' && x.date).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
 const prevMonth = (ym) => { const d = new Date(`${ym}-15T12:00:00`); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -494,6 +495,7 @@ function card([key, name, ex], all, ym) {
     ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'pessoal' ? relations() + experiences() : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     ${weekStreak(mine)}
+    ${linkedGoals(ctx.settings(), key).map((g) => `<button type="button" class="grow-mark grow-year" data-lf="tab" data-v="metasp" data-meta-go="ano">${g.icon} ${esc(g.text)} <small class="muted">meta 2027 · ${g.pct}%</small></button>`).join('')}
     <div class="grow-sug" role="group" aria-label="Sugestões">${(GROW_SUG[key] || []).map((t) => `<button type="button" class="grow-chip" data-sug="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}

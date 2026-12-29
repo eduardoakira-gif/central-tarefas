@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["119.0", "Metas de 2027 no Crescer", ["Cada meta de 2027 pode ser ligada a uma área do Crescer e aparece no cartão dela com o percentual."]],
   ["118.0", "Aviso de área parada", ["O Crescer mostra as áreas sem registro há 21 dias ou mais; tocar numa delas abre o cartão."]],
   ["117.0", "Sugestões prontas", ["Cada área do Crescer tem três ações pequenas para tocar: elas preenchem o registro e você decide se salva."]],
   ["116.0", "Sequência por área", ["Cada área do Crescer mostra há quantas semanas seguidas você tem registro, e avisa quando falta o desta semana."]],

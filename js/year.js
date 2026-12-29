@@ -25,8 +25,7 @@ function suggestions() {
 }
 
 /** Progresso calculado quando dá; senão, o que a pessoa marcar. */
-function progress(g) {
-  const s = ctx.settings();
+function progress(g, s = ctx.settings()) {
   if (g.key === 'debts') {
     const d = Array.isArray(s.debts) ? s.debts : [];
     const total = d.reduce((t, x) => t + x.total, 0);
@@ -41,6 +40,18 @@ const AREAS = [['dinheiro', '💰 Dinheiro'], ['corpo', '💪 Corpo'], ['mente',
 const SUG_AREA = { debts: 'dinheiro', limit: 'dinheiro', reserve: 'dinheiro', budget: 'dinheiro', run: 'corpo', train: 'corpo', sleep: 'corpo', books: 'mente', course: 'carreira', people: 'relacoes' };
 const areaOf = (g) => g.area || SUG_AREA[g.key] || '';
 const areaOpts = () => AREAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+
+/** Área do Crescer de cada meta: a escolhida pela pessoa ou a da sugestão. */
+const GROW_OF = { debts: 'patrimonio', limit: 'patrimonio', reserve: 'patrimonio', budget: 'patrimonio', run: 'fisico', train: 'fisico', sleep: 'fisico', books: 'livros', course: 'cursos', people: 'pessoal' };
+const GROW_OPTS = [['patrimonio', '💰 Patrimônio'], ['pessoal', '🌱 Vida pessoal'], ['fisico', '💪 Saúde física'], ['hobbies', '🎨 Hobbies'], ['profissional', '🚀 Profissional'], ['idiomas', '🗣️ Idiomas'], ['cursos', '🎓 Cursos'], ['livros', '📚 Livros']];
+const growOf = (g) => (g.grow === undefined ? GROW_OF[g.key] || '' : g.grow);
+const growSelect = (g) => `<select class="input year-area" data-y-grow="${g.key}" aria-label="Área do Crescer desta meta"><option value="">Fora do Crescer</option>${GROW_OPTS.map(([k, n]) => `<option value="${k}"${growOf(g) === k ? ' selected' : ''}>No Crescer: ${n}</option>`).join('')}</select>`;
+
+/** Metas de 2027 ligadas a uma área do Crescer, com o percentual atual. */
+export function linkedGoals(s, area) {
+  return (Array.isArray(s.goals2027) ? s.goals2027 : []).filter((g) => growOf(g) === area)
+    .map((g) => ({ icon: g.icon, text: g.text, pct: Math.min(100, Math.round(progress(g, s) ?? g.pct)) }));
+}
 
 /** Metas separadas por área, com quantas já foram concluídas em cada uma. */
 function byArea(list, card) {
@@ -103,7 +114,7 @@ export function yearCard(c) {
     ${goals.length ? `<p class="lf-small"><b>${done} de ${goals.length}</b> concluídas</p>` : ''}
     ${byArea(goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)), (g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
       ${p < 100 ? stepBlock(g) + ifBlock(g) : ''}
-      <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}${areaOf(g) ? '' : `<select class="input year-area" data-y-area="${g.key}" aria-label="Área desta meta"><option value="">Escolher área</option>${areaOpts()}</select>`}<button type="button" data-y="del:${g.key}">Remover</button></div></div>`; })}
+      <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}${areaOf(g) ? '' : `<select class="input year-area" data-y-area="${g.key}" aria-label="Área desta meta"><option value="">Escolher área</option>${areaOpts()}</select>`}<button type="button" data-y="del:${g.key}">Remover</button></div>${growSelect(g)}</div>`; })}
     ${reviewBlock(goals)}
     ${sugBlock(goals.length, open)}
     <form class="lf-row" data-y-form><input class="input" name="t" placeholder="Outra meta para ${YEAR}" maxlength="90" required autocomplete="off" autocapitalize="sentences"><select class="input year-area" name="a" aria-label="Área da nova meta"><option value="">Área</option>${areaOpts()}</select><button class="btn btn-sm" type="submit">+ Meta</button></form>
@@ -143,6 +154,8 @@ document.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  const gk = ctx && e.target.dataset?.yGrow;
+  if (gk) return void save({ goals2027: mine().map((g) => (g.key === gk ? { ...g, grow: e.target.value } : g)) });
   const key = ctx && e.target.dataset?.yArea;
   if (key && e.target.value) save({ goals2027: mine().map((g) => (g.key === key ? { ...g, area: e.target.value } : g)) });
 });
