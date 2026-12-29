@@ -33,6 +33,23 @@ function auto(area, ym) {
   return '';
 }
 
+/** Total das contas mês a mês (cada conta vale o último saldo informado). */
+function wealth() {
+  const accs = (ctx.settings().accounts || []).filter((a) => a && a.id);
+  const snaps = ctx.items().filter((x) => x.type === 'nw' && x.date).sort((a, b) => a.date.localeCompare(b.date));
+  const last = {};
+  const series = snaps.map((x) => {
+    Object.assign(last, x.bal || {});
+    return { m: x.date.slice(0, 7), v: accs.reduce((t, a) => t + (a.debt ? -1 : 1) * (last[a.id] || 0), 0) };
+  }).slice(-6);
+  const go = '<button type="button" class="btn btn-sm" data-lf="tab" data-v="financas" data-fin-go="mes">Atualizar saldos nas Finanças →</button>';
+  if (!accs.length || !series.length) return `<p class="lf-small">Informe o saldo das suas contas para acompanhar o patrimônio.</p>${go}`;
+  const max = Math.max(1, ...series.map((x) => Math.abs(x.v)));
+  const d = series.length > 1 ? series[series.length - 1].v - series[series.length - 2].v : null;
+  return `<p class="lf-small grow-wealth-total">Patrimônio: <b>${ctx.brl(series[series.length - 1].v)}</b>${d != null ? ` · ${d >= 0 ? '▲' : '▼'} ${ctx.brl(Math.abs(d))} desde o registro anterior` : ''}</p>
+    ${series.map((x) => `<div class="grow-wealth"><small>${x.m.slice(5)}/${x.m.slice(2, 4)}</small><span class="grow-bar"><i${x.v < 0 ? ' class="is-neg"' : ''} style="width:${Math.round((Math.abs(x.v) / max) * 100)}%"></i></span><small>${ctx.brl(x.v)}</small></div>`).join('')}${go}`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -42,6 +59,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
+    ${key === 'patrimonio' ? wealth() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
