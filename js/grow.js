@@ -565,7 +565,7 @@ export function growSection(c) {
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
-  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${focusCard(all)}${stalled(all)}${compare(all, ym)}${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
+  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${focusCard(all)}${stalled(all)}${compare(all, ym)}${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}${all.length ? '<button type="button" class="btn btn-sm btn-ghost" data-lf="csvgrow">⬇️ Exportar registros (CSV)</button>' : ''}`;
 }
 
 document.addEventListener('change', async (e) => {

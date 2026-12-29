@@ -10,7 +10,7 @@
  */
 import { photoCard, photoDue } from './photos.js';
 import { runToday, runPlan, runTotals } from './run.js';
-import { growSection, growWeek, growReport, openArea, focusToday } from './grow.js';
+import { growSection, growWeek, growReport, openArea, GROW_AREAS, focusToday } from './grow.js';
 import { debtsSection, debtsSummary, debtToday, debtsForMonth, reserveCard } from './debts.js';
 import { yearCard, reviewDue } from './year.js';
 import { Sync } from './sync.js';
@@ -3690,6 +3690,12 @@ export function initLife(helpers) {
     if (a === 'prsug') { const i = V.el.querySelector('#lfPrS'); if (i) i.value = v; return; }
     if (a === 'prfrog') { for (const x of procs().filter((q) => !q.doneAt && (q.id === v || q.frog))) await save(Object.assign({}, x, { frog: x.id === v && x.frog !== todayKey() ? todayKey() : null })); return rerender(); }
     if (a === 'kind') { V.kind = v; return rerender(); }
+    if (a === 'csvgrow') {
+      const rows = [['Data', 'Área', 'O que fez', 'Minutos']];
+      items().filter((x) => x.type === 'grow' && x.date).sort((x, y) => x.date.localeCompare(y.date))
+        .forEach((x) => rows.push([x.date, GROW_AREAS.find((g) => g[0] === x.area)?.[1] || x.area, x.what || '', x.min || '']));
+      return downloadCsv(`crescimento-${todayKey()}.csv`, rows);
+    }
     if (a === 'csv') return csvFin(true);
     if (a === 'csvall') return csvFin(false);
     if (a === 'export') return csvDiary();
