@@ -491,7 +491,7 @@ export function growWeek({ items }, keys, prevKeys) {
 }
 
 /** Seção "Crescimento" do relatório: registros e tempo por área no período, e cursos concluídos. */
-export function growReport({ items }, from, to) {
+export function growReport({ items }, from, to, byMonth) {
   const all = items();
   const inP = (d) => d && d >= from && d <= to;
   const recs = all.filter((x) => x.type === 'grow' && inP(x.date));
@@ -501,7 +501,17 @@ export function growReport({ items }, from, to) {
     return l.length ? `<li>${label}: <b>${l.length}</b> ${l.length === 1 ? 'registro' : 'registros'}${min ? ` · ${min} min` : ''}</li>` : '';
   }).join('');
   const done = all.filter((x) => x.type === 'course' && inP(x.doneDate)).map((x) => `<li>🎓 Concluiu <b>${esc(x.name)}</b></li>`).join('');
-  return rows || done ? `<h2>Crescimento</h2><ul>${rows}${done}</ul>` : '';
+  let months = '';
+  if (byMonth && recs.length) {
+    const per = {};
+    recs.forEach((x) => { const m = x.date.slice(0, 7); per[m] = (per[m] || 0) + 1; });
+    const keys = Object.keys(per).sort();
+    const nm = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' });
+    const top = Math.max(...Object.values(per));
+    const best = keys.filter((m) => per[m] === top);
+    months = `<p>Por mês: ${keys.map((m) => `${nm(m)} ${per[m]}`).join(' · ')}</p>${keys.length > 1 ? `<p>${best.length === 1 ? `Mês mais ativo: <b>${nm(best[0])}</b>` : `${best.length} meses empatados com <b>${top}</b> registros`}</p>` : ''}`;
+  }
+  return rows || done ? `<h2>Crescimento</h2><ul>${rows}${done}</ul>${months}` : '';
 }
 
 export function growSection(c) {

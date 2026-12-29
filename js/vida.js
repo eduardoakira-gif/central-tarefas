@@ -3184,7 +3184,7 @@ function openReport(kind, ym) {
     <div class="lr-head"><div><small>Vida pessoal</small><h1>${esc(title)}</h1><p>${C.fromDateKey(from).toLocaleDateString('pt-BR')} a ${C.fromDateKey(t).toLocaleDateString('pt-BR')} · ${ds.length} dias registrados · nível ${x.level}</p></div><div class="lr-act"><button type="button" class="btn btn-primary" data-lr="print">Salvar PDF / imprimir</button><button type="button" class="btn" data-lr="close">Fechar</button></div></div>
     <h2>Corpo e mente</h2>
     <div class="lr-grid">${row('Sono médio', hm(sl))}${row('Humor médio', mood ? num(mood) + '/5' : '—')}${row('Água', num(sum((d) => (d.water || 0) * s.cup) / 1000) + ' L')}${row('Meditação', sum((d) => d.medMin) + ' min')}${row('Leitura', sum((d) => d.readPages) + ' páginas')}${row('Movimento', sum((d) => d.exMin) + ' min')}${row('Estudos', hm(sum((d) => d.studyMin) / 60))}${row('Peso', wDelta != null ? `${num(ws[ws.length - 1].weight)} kg (${wDelta > 0 ? '+' : ''}${num(wDelta)})` : ws.length ? num(ws[0].weight) + ' kg' : '—')}${row('Dias 100%', full)}</div>
-    ${kind === 'month' ? growReport({ items }, from, t) : ''}
+    ${growReport({ items }, from, t, kind === 'year')}
     <h2>Dinheiro</h2>
     <div class="lr-grid">${row('Entradas', brl(inc))}${row('Saídas', brl(out))}${row('Saldo', brl(inc - out))}${row('Guardado', inc ? Math.round(((inc - out) / inc) * 100) + '%' : '—')}</div>
     ${Object.keys(bycat).length ? `<div class="lr-cats">${Object.entries(bycat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c, v]) => `<div><span>${esc(c)}</span><i style="width:${Math.round((v / out) * 100)}%"></i><b>${brl(v)}</b></div>`).join('')}</div>` : ''}
