@@ -366,6 +366,21 @@ function experiences() {
   return `<p class="lf-label grow-train">Experiências novas${lived ? ` · ${lived} em ${year}` : ''}</p>${all.length ? '' : '<p class="lf-small muted">Um lugar, um prato, um esporte, uma primeira vez: anote o que quer viver.</p>'}${[...todo, ...done.slice(0, 5)].map(row).join('')}<form class="lf-row lf-wrap" data-exp-new><input class="input" name="t" placeholder="Ex.: fazer uma trilha" maxlength="80" required autocomplete="off" autocapitalize="sentences" aria-label="Experiência que quero viver"><button class="btn btn-sm">Quero viver</button></form>`;
 }
 
+const closeOnes = () => ctx.items().filter((x) => x.type === 'person' && ['Família', 'Relacionamento', 'Amigo'].includes(x.rel));
+
+/** Relações: com quantas pessoas próximas houve conversa no mês e quem está há mais tempo sem. */
+function relations() {
+  const ym = ctx.today().slice(0, 7);
+  const all = closeOnes();
+  const link = '<button type="button" class="btn btn-sm" data-lf="tab" data-v="pessoas">Abrir Pessoas →</button>';
+  if (!all.length) return `<p class="lf-label grow-train">Relações</p><p class="lf-small muted">Cadastre em Pessoas quem é família, relacionamento ou amigo para acompanhar aqui.</p>${link}`;
+  const talked = all.filter((p) => (p.log || []).some((l) => l.date.startsWith(ym)));
+  // quem está há mais tempo sem conversa vem primeiro (quem nunca teve registro, antes de todos)
+  const waiting = all.filter((p) => !talked.includes(p)).sort((a, b) => String(a.last || '').localeCompare(String(b.last || ''))).slice(0, 3);
+  const rows = waiting.map((p) => `<div class="grow-log"><span>${esc(p.name)} <small class="muted">${p.last ? `última: ${p.last.slice(8)}/${p.last.slice(5, 7)}` : 'sem registro'}</small></span><button type="button" class="btn btn-sm" data-rel-talk="${p.id}" aria-label="Falei hoje com ${esc(p.name)}">Falei hoje</button></div>`).join('');
+  return `<p class="lf-label grow-train">Relações</p><p class="lf-small grow-rel">Você falou com <b>${talked.length}</b> de ${all.length} ${all.length === 1 ? 'pessoa próxima' : 'pessoas próximas'} neste mês.</p><div class="grow-bar" role="img" aria-label="${talked.length} de ${all.length}"><i style="width:${Math.round((talked.length / all.length) * 100)}%"></i></div>${rows}${link}`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -375,7 +390,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'pessoal' ? experiences() : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'pessoal' ? relations() + experiences() : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -742,6 +757,16 @@ document.addEventListener('click', async (e) => {
     ctx.rerender();
     if (done) { ctx.celebrate?.(); ctx.toast?.('🎉 Vivido!'); }
     return;
+  }
+  const rt = ctx && e.target.closest?.('[data-rel-talk]');
+  if (rt) {
+    const p = closeOnes().find((v) => v.id === rt.dataset.relTalk);
+    if (!p || rt.disabled) return;
+    rt.disabled = true;
+    ctx.open = 'pessoal';
+    await ctx.save({ ...p, last: ctx.today(), log: (p.log || []).concat({ date: ctx.today(), note: '' }).slice(-50) });
+    ctx.rerender();
+    return void ctx.toast?.(`💬 Contato com ${p.name} registrado.`);
   }
   const b = ctx && e.target.closest?.('[data-grow-del]');
   if (!b) return;
