@@ -294,6 +294,18 @@ function hobbies(mine) {
   return `${rows}<form class="lf-row lf-wrap" data-hobby-new><input class="input" name="name" placeholder="Novo hobby (ex.: Violão)" maxlength="40" required autocomplete="off" autocapitalize="sentences" aria-label="Nome do hobby"><button class="btn btn-sm">Criar hobby</button></form>`;
 }
 
+const careerList = () => ctx.items().filter((x) => x.type === 'career').sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+const careerLine = (x) => `${x.date.slice(8)}/${x.date.slice(5, 7)}/${x.date.slice(0, 4)}: ${x.t}${x.impact ? ` (resultado: ${x.impact})` : ''}`;
+
+/** Conquistas profissionais: o registro que serve para avaliação, currículo e LinkedIn. */
+function career() {
+  const all = careerList();
+  const year = ctx.today().slice(0, 4);
+  const n = all.filter((x) => x.date.startsWith(year)).length;
+  const rows = all.slice(0, 5).map((x) => `<div class="grow-log grow-career"><span>💼 <b>${esc(x.t)}</b>${x.impact ? ` <small class="muted">${esc(x.impact)}</small>` : ''} <small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small></span><button type="button" class="icon-btn" data-career-del="${x.id}" aria-label="Apagar conquista ${esc(x.t)}">✕</button></div>`).join('');
+  return `<p class="lf-label grow-train">Conquistas${n ? ` · ${n} em ${year}` : ''}</p>${rows || '<p class="lf-small muted">Anote o que você entregou: vale na hora de pedir aumento, atualizar o currículo ou postar no LinkedIn.</p>'}<form class="lf-row lf-wrap" data-career-add><input class="input" name="t" placeholder="Ex.: lancei o novo plano de sócios" maxlength="120" required autocomplete="off" autocapitalize="sentences" aria-label="Conquista profissional"><input class="input" name="impact" placeholder="Resultado em número (opcional)" maxlength="80" autocomplete="off" aria-label="Resultado da conquista"><button class="btn btn-sm">Guardar conquista</button></form>${all.length ? '<button type="button" class="btn btn-sm" data-career-copy>📋 Copiar todas</button>' : ''}`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -303,7 +315,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'profissional' ? career() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -348,6 +360,18 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-career-add]')) {
+    e.preventDefault();
+    const t = e.target.elements.t.value.trim().slice(0, 120);
+    const impact = e.target.elements.impact.value.trim().slice(0, 80);
+    if (!t) return;
+    ctx.open = 'profissional';
+    document.activeElement?.blur();
+    await ctx.save({ id: `cr-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'career', date: ctx.today(), t, impact });
+    ctx.rerender();
+    ctx.celebrate?.();
+    return void ctx.toast?.('💼 Conquista guardada');
+  }
   if (ctx && e.target.matches?.('[data-mark-new]')) {
     e.preventDefault();
     const h = hobbyList().find((v) => v.id === e.target.dataset.markNew);
@@ -545,6 +569,22 @@ document.addEventListener('click', async (e) => {
     if (!(await ctx.confirm({ title: 'Remover este hobby?', message: 'Os marcos saem junto; o tempo registrado continua no histórico.', confirmLabel: 'Remover' }))) return;
     ctx.open = 'hobbies';
     await ctx.del(hd.dataset.hobbyDel);
+    return ctx.rerender();
+  }
+  if (ctx && e.target.closest?.('[data-career-copy]')) {
+    try {
+      await navigator.clipboard.writeText(careerList().map(careerLine).join('\n'));
+      ctx.toast?.('📋 Copiado');
+    } catch {
+      ctx.toast?.('Não deu para copiar neste navegador.');
+    }
+    return;
+  }
+  const cr = ctx && e.target.closest?.('[data-career-del]');
+  if (cr) {
+    if (!(await ctx.confirm({ title: 'Apagar esta conquista?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' }))) return;
+    ctx.open = 'profissional';
+    await ctx.del(cr.dataset.careerDel);
     return ctx.rerender();
   }
   const b = ctx && e.target.closest?.('[data-grow-del]');
