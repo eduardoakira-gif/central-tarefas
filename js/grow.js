@@ -109,6 +109,24 @@ function byType(accs, last) {
     ${goods.map((a) => `<label class="lf-goal"><span>${esc(a.name)}</span><select class="input" data-acc-type="${esc(a.id)}"><option value="">Sem tipo</option>${ACC_TYPES.map(([k, n]) => `<option value="${k}"${types[a.id] === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}</details>`;
 }
 
+/** Minutos de movimento (do Hoje) por semana, de segunda a domingo, nas últimas 8 semanas. */
+function training() {
+  const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const monday = new Date(`${ctx.today()}T12:00:00`);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const days = ctx.items().filter((x) => x.type === 'day' && x.date && Number(x.exMin) > 0);
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const from = new Date(monday); from.setDate(from.getDate() - i * 7);
+    const to = new Date(from); to.setDate(to.getDate() + 6);
+    const l = days.filter((x) => x.date >= key(from) && x.date <= key(to));
+    weeks.push({ from, n: l.length, min: l.reduce((a, x) => a + Number(x.exMin), 0), now: i === 0 });
+  }
+  if (!weeks.some((w) => w.min)) return '<p class="lf-small grow-train">Anote os minutos de movimento no Hoje para ver o treino semana a semana.</p>';
+  const max = Math.max(...weeks.map((w) => w.min));
+  return `<p class="lf-label grow-train">Treino por semana</p>${weeks.slice(weeks.findIndex((w) => w.min)).map((w) => `<div class="grow-wealth"><small>${String(w.from.getDate()).padStart(2, '0')}/${String(w.from.getMonth() + 1).padStart(2, '0')}</small><span class="grow-bar"><i style="width:${Math.round((w.min / max) * 100)}%"></i></span><small>${w.min} min · ${w.n} ${w.n === 1 ? 'dia' : 'dias'}${w.now ? ' (parcial)' : ''}</small></div>`).join('')}`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -118,7 +136,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'fisico' ? training() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}

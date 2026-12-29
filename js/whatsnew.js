@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["90.0", "Treino por semana", ["O cartão Saúde física mostra os minutos e os dias de movimento das últimas 8 semanas."]],
   ["89.0", "Onde o dinheiro está", ["Dê um tipo a cada conta (reserva, renda fixa, ações, imóvel e outros) e veja a divisão do seu patrimônio."]],
   ["88.0", "Meta de patrimônio com prazo", ["Defina quanto quer ter: o cartão Patrimônio mostra quanto falta e, com 2 meses registrados, quando chega no ritmo atual."]],
   ["87.0", "Quanto da renda você guarda", ["O cartão Patrimônio mostra, mês a mês, a porcentagem da renda que ficou guardada e se bateu a sua meta."]],
