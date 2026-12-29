@@ -216,6 +216,18 @@ function words() {
   return `<p class="lf-label grow-train">Palavras novas</p>${review}<form class="lf-row lf-wrap" data-word-add><input class="input" name="w" placeholder="Palavra" maxlength="40" required autocomplete="off" autocapitalize="none" aria-label="Palavra"><input class="input" name="meaning" placeholder="Significado" maxlength="80" required autocomplete="off" aria-label="Significado"><button class="btn btn-sm">Guardar palavra</button></form>${list}`;
 }
 
+const courseList = () => ctx.items().filter((x) => x.type === 'course').sort((a, b) => (a.done >= a.total) - (b.done >= b.total) || a.name.localeCompare(b.name, 'pt-BR'));
+
+/** Cursos: aulas feitas de cada um, com um toque para somar ou voltar uma. */
+function courses() {
+  const rows = courseList().map((x) => {
+    const pct = Math.round((x.done / x.total) * 100);
+    const end = x.done >= x.total;
+    return `<div class="grow-course"><div class="grow-log"><span>${end ? '🎓' : '📘'} ${esc(x.name)} <small class="muted">${x.done}/${x.total} aulas · ${pct}%</small></span><button type="button" class="icon-btn" data-course-del="${x.id}" aria-label="Remover ${esc(x.name)}">✕</button></div><div class="grow-bar" role="img" aria-label="${pct}% concluído"><i style="width:${pct}%"></i></div><div class="lf-row">${end ? '<span class="lf-small">Concluído ✓</span>' : `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="1">+1 aula</button>`}${x.done ? `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="-1" aria-label="Voltar uma aula de ${esc(x.name)}">−1</button>` : ''}</div></div>`;
+  }).join('');
+  return `${rows}<form class="lf-row lf-wrap" data-course-add><input class="input" name="name" placeholder="Nome do curso" maxlength="60" required autocomplete="off" autocapitalize="sentences" aria-label="Nome do curso"><input class="input lf-in-num" name="total" inputmode="numeric" placeholder="Aulas" required aria-label="Total de aulas"><button class="btn btn-sm">Adicionar curso</button></form><p class="lf-small"><a href="#/estudos">📚 Plano de estudo da área →</a></p>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -225,7 +237,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -270,6 +282,17 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-course-add]')) {
+    e.preventDefault();
+    const name = e.target.elements.name.value.trim().slice(0, 60);
+    const total = parseInt(e.target.elements.total.value, 10);
+    if (!name || !(total > 0 && total <= 999)) return void ctx.toast?.('Informe o nome e o total de aulas (de 1 a 999).');
+    ctx.open = 'cursos';
+    document.activeElement?.blur();
+    await ctx.save({ id: `cs-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'course', date: ctx.today(), name, total, done: 0 });
+    ctx.rerender();
+    return void ctx.toast?.('📘 Curso adicionado');
+  }
   if (ctx && e.target.matches?.('[data-word-add]')) {
     e.preventDefault();
     const w = e.target.elements.w.value.trim().slice(0, 40);
@@ -364,6 +387,26 @@ document.addEventListener('click', async (e) => {
     ctx.open = 'idiomas';
     ctx.wordsOpen = true;
     await ctx.del(wd.dataset.wordDel);
+    return ctx.rerender();
+  }
+  const cs = ctx && e.target.closest?.('[data-course-step]');
+  if (cs) {
+    const x = courseList().find((v) => v.id === cs.dataset.courseStep);
+    if (!x || cs.disabled) return;
+    cs.disabled = true;
+    ctx.open = 'cursos';
+    const done = Math.min(x.total, Math.max(0, x.done + Number(cs.dataset.n)));
+    const end = done >= x.total;
+    await ctx.save({ ...x, done, doneDate: end ? ctx.today() : null });
+    ctx.rerender();
+    if (end) { ctx.celebrate?.(); ctx.toast?.(`🎓 Curso concluído: ${x.name}!`); }
+    return;
+  }
+  const cd = ctx && e.target.closest?.('[data-course-del]');
+  if (cd) {
+    if (!(await ctx.confirm({ title: 'Remover este curso?', message: 'O progresso dele sai do painel.', confirmLabel: 'Remover' }))) return;
+    ctx.open = 'cursos';
+    await ctx.del(cd.dataset.courseDel);
     return ctx.rerender();
   }
   const b = ctx && e.target.closest?.('[data-grow-del]');
