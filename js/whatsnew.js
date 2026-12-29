@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["97.0", "Certificados e horas", ["Em cada curso concluído, anote as horas e o link do certificado. O cartão soma tudo o que você já estudou."]],
   ["96.0", "Cursos com aulas feitas", ["No cartão Cursos, cadastre cada curso, some as aulas feitas e comemore ao concluir. Há também o atalho para o plano de estudo."]],
   ["95.0", "Palavras novas com revisão", ["No cartão Idiomas, guarde palavras e revise uma por vez; o que você lembra volta cada vez mais tarde."]],
   ["94.0", "Sequência e estudo por semana", ["No cartão Idiomas aparecem os dias seguidos de estudo e os minutos de cada semana."]],

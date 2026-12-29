@@ -218,14 +218,23 @@ function words() {
 
 const courseList = () => ctx.items().filter((x) => x.type === 'course').sort((a, b) => (a.done >= a.total) - (b.done >= b.total) || a.name.localeCompare(b.name, 'pt-BR'));
 
+function certificate(x) {
+  const link = /^https:\/\//i.test(x.cert || '') ? `<a href="${esc(x.cert)}" target="_blank" rel="noopener noreferrer">Ver certificado →</a>` : '';
+  return `<details class="grow-cert"><summary class="lf-small">${x.cert || x.hours ? `Certificado${x.hours ? ` · ${String(x.hours).replace('.', ',')} h` : ''}` : 'Anotar horas e certificado'}</summary>${link ? `<p class="lf-small">${link}</p>` : ''}<form class="lf-row lf-wrap" data-course-cert="${x.id}"><input class="input lf-in-num" name="hours" inputmode="decimal" placeholder="Horas" value="${x.hours ? String(x.hours).replace('.', ',') : ''}" aria-label="Horas do curso ${esc(x.name)}"><input class="input" name="cert" type="url" placeholder="Link do certificado (https://)" value="${esc(x.cert || '')}" maxlength="300" autocomplete="off" aria-label="Link do certificado de ${esc(x.name)}"><button class="btn btn-sm">Salvar</button></form></details>`;
+}
+
 /** Cursos: aulas feitas de cada um, com um toque para somar ou voltar uma. */
 function courses() {
   const rows = courseList().map((x) => {
     const pct = Math.round((x.done / x.total) * 100);
     const end = x.done >= x.total;
-    return `<div class="grow-course"><div class="grow-log"><span>${end ? '🎓' : '📘'} ${esc(x.name)} <small class="muted">${x.done}/${x.total} aulas · ${pct}%</small></span><button type="button" class="icon-btn" data-course-del="${x.id}" aria-label="Remover ${esc(x.name)}">✕</button></div><div class="grow-bar" role="img" aria-label="${pct}% concluído"><i style="width:${pct}%"></i></div><div class="lf-row">${end ? '<span class="lf-small">Concluído ✓</span>' : `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="1">+1 aula</button>`}${x.done ? `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="-1" aria-label="Voltar uma aula de ${esc(x.name)}">−1</button>` : ''}</div></div>`;
+    return `<div class="grow-course"><div class="grow-log"><span>${end ? '🎓' : '📘'} ${esc(x.name)} <small class="muted">${x.done}/${x.total} aulas · ${pct}%</small></span><button type="button" class="icon-btn" data-course-del="${x.id}" aria-label="Remover ${esc(x.name)}">✕</button></div><div class="grow-bar" role="img" aria-label="${pct}% concluído"><i style="width:${pct}%"></i></div><div class="lf-row">${end ? '<span class="lf-small">Concluído ✓</span>' : `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="1">+1 aula</button>`}${x.done ? `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="-1" aria-label="Voltar uma aula de ${esc(x.name)}">−1</button>` : ''}</div>${end ? certificate(x) : ''}</div>`;
   }).join('');
-  return `${rows}<form class="lf-row lf-wrap" data-course-add><input class="input" name="name" placeholder="Nome do curso" maxlength="60" required autocomplete="off" autocapitalize="sentences" aria-label="Nome do curso"><input class="input lf-in-num" name="total" inputmode="numeric" placeholder="Aulas" required aria-label="Total de aulas"><button class="btn btn-sm">Adicionar curso</button></form><p class="lf-small"><a href="#/estudos">📚 Plano de estudo da área →</a></p>`;
+  const ended = courseList().filter((x) => x.done >= x.total);
+  const hours = ended.reduce((a, x) => a + (x.hours || 0), 0);
+  const certs = ended.filter((x) => x.cert).length;
+  const sum = ended.length ? `<p class="lf-small grow-certs">🎓 <b>${ended.length}</b> ${ended.length === 1 ? 'concluído' : 'concluídos'}${hours ? ` · <b>${String(hours).replace('.', ',')}</b> h de estudo` : ''} · ${certs} ${certs === 1 ? 'certificado' : 'certificados'}</p>` : '';
+  return `${sum}${rows}<form class="lf-row lf-wrap" data-course-add><input class="input" name="name" placeholder="Nome do curso" maxlength="60" required autocomplete="off" autocapitalize="sentences" aria-label="Nome do curso"><input class="input lf-in-num" name="total" inputmode="numeric" placeholder="Aulas" required aria-label="Total de aulas"><button class="btn btn-sm">Adicionar curso</button></form><p class="lf-small"><a href="#/estudos">📚 Plano de estudo da área →</a></p>`;
 }
 
 function card([key, name, ex], all, ym) {
@@ -282,6 +291,19 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-course-cert]')) {
+    e.preventDefault();
+    const x = courseList().find((v) => v.id === e.target.dataset.courseCert);
+    if (!x) return;
+    const hours = Math.min(2000, Math.max(0, Number(e.target.elements.hours.value.trim().replace(',', '.')) || 0));
+    const cert = e.target.elements.cert.value.trim().slice(0, 300);
+    if (cert && !/^https:\/\//i.test(cert)) return void ctx.toast?.('O link precisa começar com https://');
+    ctx.open = 'cursos';
+    document.activeElement?.blur();
+    await ctx.save({ ...x, hours, cert });
+    ctx.rerender();
+    return void ctx.toast?.('🎓 Salvo');
+  }
   if (ctx && e.target.matches?.('[data-course-add]')) {
     e.preventDefault();
     const name = e.target.elements.name.value.trim().slice(0, 60);

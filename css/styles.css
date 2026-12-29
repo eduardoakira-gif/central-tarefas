@@ -2548,3 +2548,4 @@ body.lr-open { overflow: hidden; }
 .grow-body{margin:4px 0}
 .grow-word{font-size:1.3rem;font-weight:700;margin:4px 0}
 .grow-course{margin-bottom:10px}
+.grow-cert summary{min-height:32px;display:flex;align-items:center}
