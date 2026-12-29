@@ -409,6 +409,20 @@ function levelLine(key, mine) {
   return `<p class="lf-small grow-level">⭐ <b>Nível ${lv}</b> · ${pts} ${pts === 1 ? 'ponto' : 'pontos'}${next ? ` · faltam ${next - pts} para o ${lv + 1}` : ' · nível máximo'}</p><div class="grow-bar" role="img" aria-label="${pct}% do caminho para o próximo nível"><i style="width:${pct}%"></i></div><p class="lf-small muted">Vale 1 ponto cada registro${LEVEL_HINT[key] ? `${LEVEL_HINT[key].startsWith(',') ? '' : ' '}${LEVEL_HINT[key]}` : ''}.</p>`;
 }
 
+/** Todas as áreas lado a lado: a barra são os pontos; ao lado, o nível e os registros do mês. */
+function compare(all, ym) {
+  const rows = GROW_AREAS.map(([key, name]) => {
+    const mine = all.filter((x) => x.area === key);
+    return { key, name, ...areaLevel(key, mine), month: mine.filter((x) => x.date.startsWith(ym)).length };
+  }).sort((a, b) => b.pts - a.pts);
+  const max = rows[0].pts;
+  if (!max) return '';
+  const low = rows[rows.length - 1];
+  const lows = rows.filter((r) => r.pts === low.pts);
+  const lowText = lows.length > 2 ? `<b>${lows.length} áreas</b> empatadas com ${low.pts} ${low.pts === 1 ? 'ponto' : 'pontos'}` : `<b>${lows.map((r) => r.name).join(' e ')}</b>`;
+  return `<details class="card lf-card grow-compare" data-gcompare${ctx.cmpOpen ? ' open' : ''}><summary><b>📊 Comparar as áreas</b></summary>${rows.map((r) => `<div class="grow-cmp"><span>${r.name}</span><span class="grow-bar"><i style="width:${Math.round((r.pts / max) * 100)}%"></i></span><small>Nv ${r.lv} · ${r.month} no mês</small></div>`).join('')}${low.pts < max ? `<p class="lf-small">🌱 Com menos pontos agora: ${lowText}.</p>` : ''}<p class="lf-small muted">A barra mostra os pontos acumulados de cada área.</p></details>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -430,11 +444,11 @@ function card([key, name, ex], all, ym) {
 const goalsOf = () => ctx.settings().growGoals || {};
 
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
+  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, cmpOpen: ctx?.cmpOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
-  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
+  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${compare(all, ym)}${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
 }
 
 document.addEventListener('change', async (e) => {
@@ -807,6 +821,7 @@ document.addEventListener('click', async (e) => {
 
 // lembra o cartão aberto, para uma atualização da tela não fechá-lo
 document.addEventListener('toggle', (e) => {
+  if (ctx && e.target.matches?.('[data-gcompare]')) ctx.cmpOpen = e.target.open;
   const qp = ctx && e.target.dataset?.qplan;
   if (qp) ctx.qpOpen = e.target.open ? qp : null;
   const marks = ctx && e.target.dataset?.marks;
