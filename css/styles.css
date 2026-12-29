@@ -2562,3 +2562,4 @@ body.lr-open { overflow: hidden; }
 .grow-week ul{margin:4px 0 8px;padding-left:18px}.grow-week li{margin:2px 0}
 .grow-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.grow-chip{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--border,#8886);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .year-card .debt-item>select.year-area{width:100%;margin-top:6px}
+.grow-card form.lf-row.lf-wrap>input.input:not(.lf-in-num),.grow-quarter form.lf-row.lf-wrap>input.input{flex:1 1 100%;width:100%}.grow-card form[data-pr-add]>input.lf-in-num{flex:1 1 90px;width:auto;min-width:90px}.grow-card a[href="#/estudos"]{display:inline-flex;align-items:center;min-height:36px}
