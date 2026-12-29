@@ -161,6 +161,20 @@ function body() {
   return `${rows || '<p class="lf-small grow-body">Anote o seu peso para acompanhar aqui.</p>'}<button type="button" class="btn btn-sm" data-lf="tab" data-v="metasp" data-meta-go="corpo">Peso e medidas →</button>`;
 }
 
+const LEVELS = [['A1', 'iniciante'], ['A2', 'básico'], ['B1', 'intermediário'], ['B2', 'independente'], ['C1', 'avançado'], ['C2', 'domínio']];
+const langs = () => ctx.items().filter((x) => x.type === 'lang').sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+/** Nível de cada idioma (A1 a C2), com o que veio antes. */
+function languages() {
+  const rows = langs().map((l) => {
+    const i = Math.max(0, LEVELS.findIndex((x) => x[0] === l.level));
+    const hist = l.history || [];
+    const prev = hist.length > 1 ? hist[hist.length - 2] : null;
+    return `<div class="grow-lang"><div class="grow-log"><span>🗣️ ${esc(l.name)}: <b>${LEVELS[i][0]}</b> <small class="muted">${LEVELS[i][1]}${prev ? ` · antes ${prev.level}` : ''}${LEVELS[i + 1] ? ` · próximo ${LEVELS[i + 1][0]}` : ''}</small></span><button type="button" class="icon-btn" data-lang-del="${l.id}" aria-label="Remover ${esc(l.name)}">✕</button></div><div class="grow-bar" role="img" aria-label="nível ${i + 1} de 6"><i style="width:${Math.round(((i + 1) / 6) * 100)}%"></i></div></div>`;
+  }).join('');
+  return `${rows}<form class="lf-row lf-wrap" data-lang-add><input class="input" name="name" placeholder="Idioma (ex.: Inglês)" maxlength="30" required autocomplete="off" autocapitalize="words" aria-label="Idioma"><select class="input lf-in-num" name="level" aria-label="Nível atual">${LEVELS.map(([v, n]) => `<option value="${v}">${v} · ${n}</option>`).join('')}</select><button class="btn btn-sm">Salvar nível</button></form>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -170,7 +184,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -215,6 +229,21 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-lang-add]')) {
+    e.preventDefault();
+    const name = e.target.elements.name.value.trim().slice(0, 30);
+    const level = e.target.elements.level.value;
+    if (!name) return;
+    const old = langs().find((l) => l.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
+    ctx.open = 'idiomas';
+    document.activeElement?.blur();
+    if (old?.level === level) return void ctx.toast?.(`${old.name} já está em ${level}`);
+    const up = old && level > old.level;
+    await ctx.save({ id: old?.id || `lg-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'lang', date: ctx.today(), name: old?.name || name, level, history: [...(old?.history || []), { date: ctx.today(), level }] });
+    ctx.rerender();
+    if (up) ctx.celebrate?.();
+    return void ctx.toast?.(up ? `🎉 ${old.name} subiu para ${level}!` : '🗣️ Nível salvo');
+  }
   if (ctx && e.target.matches?.('[data-pr-add]')) {
     e.preventDefault();
     const f = e.target.elements;
@@ -256,6 +285,13 @@ document.addEventListener('click', async (e) => {
     await ctx.del(p.dataset.prDel);
     return ctx.rerender();
   }
+  const l = ctx && e.target.closest?.('[data-lang-del]');
+  if (l) {
+    if (!(await ctx.confirm({ title: 'Remover este idioma?', message: 'O nível e o histórico dele saem do painel.', confirmLabel: 'Remover' }))) return;
+    ctx.open = 'idiomas';
+    await ctx.del(l.dataset.langDel);
+    return ctx.rerender();
+  }
   const b = ctx && e.target.closest?.('[data-grow-del]');
   if (!b) return;
   if (!(await ctx.confirm({ title: 'Apagar este registro?', message: 'Ele sai do painel Crescimento.', confirmLabel: 'Apagar' }))) return;
@@ -263,3 +299,11 @@ document.addEventListener('click', async (e) => {
   await ctx.del(b.dataset.growDel);
   ctx.rerender();
 });
+
+// lembra o cartão aberto, para uma atualização da tela não fechá-lo
+document.addEventListener('toggle', (e) => {
+  const key = ctx && e.target.dataset?.grow;
+  if (!key) return;
+  if (e.target.open) ctx.open = key;
+  else if (ctx.open === key) ctx.open = null;
+}, true);
