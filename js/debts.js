@@ -279,5 +279,5 @@ document.addEventListener('click', async (e) => {
   if (!x) return;
   const [k, id] = x.dataset.debtDel.split(':');
   const it = list(k).find((i) => i.id === id);
-  if (it && (await ctx.confirm(`Remover ${it.name}?`))) await save({ [k]: list(k).filter((i) => i.id !== id) });
+  if (it && (await ctx.confirm({ title: `Remover ${it.name}?`, message: 'Sai da lista junto com o que foi registrado nele.', confirmLabel: 'Remover' }))) await save({ [k]: list(k).filter((i) => i.id !== id) });
 });

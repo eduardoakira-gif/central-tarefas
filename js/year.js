@@ -167,5 +167,5 @@ document.addEventListener('click', async (e) => {
     if (g && g.pct < 100 && g.pct + 10 >= 100) { ctx.toast?.(`🎉 Meta de ${YEAR} concluída: ${g.text}`); ctx.celebrate?.(); }
   }
   if (a === 'up') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, pct: g.pct >= 100 ? 0 : g.pct + 10 } : g)) });
-  if (await ctx.confirm('Remover esta meta?')) await save({ goals2027: mine().filter((g) => g.key !== k) });
+  if (await ctx.confirm({ title: 'Remover esta meta?', message: 'O progresso dela sai da lista.', confirmLabel: 'Remover' })) await save({ goals2027: mine().filter((g) => g.key !== k) });
 });

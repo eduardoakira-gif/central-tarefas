@@ -71,7 +71,7 @@ document.addEventListener('submit', async (e) => {
 document.addEventListener('click', async (e) => {
   const b = ctx && e.target.closest?.('[data-grow-del]');
   if (!b) return;
-  if (!(await ctx.confirm('Apagar este registro?'))) return;
+  if (!(await ctx.confirm({ title: 'Apagar este registro?', message: 'Ele sai do painel Crescimento.', confirmLabel: 'Apagar' }))) return;
   ctx.open = b.closest('[data-grow]')?.dataset.grow;
   await ctx.del(b.dataset.growDel);
   ctx.rerender();
