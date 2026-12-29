@@ -10,7 +10,7 @@
  */
 import { photoCard, photoDue } from './photos.js';
 import { runToday, runPlan, runTotals } from './run.js';
-import { growSection, growWeek, growReport, focusToday } from './grow.js';
+import { growSection, growWeek, growReport, openArea, focusToday } from './grow.js';
 import { debtsSection, debtsSummary, debtToday, debtsForMonth, reserveCard } from './debts.js';
 import { yearCard, reviewDue } from './year.js';
 import { Sync } from './sync.js';
@@ -3481,6 +3481,12 @@ export function lifeStrip() {
 }
 
 export function initLife(helpers) {
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest?.('[data-grow-shortcut]');
+    if (!g) return;
+    V.tab = 'crescer';
+    openArea(g.dataset.growShortcut);
+  }, true);
   H = helpers;
   Sync.onChange(dirty);
   setInterval(() => { try { if (V.el && !V.el.closest('[hidden]') && V.tab === 'hoje' && !locked() && settings().fast) rerender(); } catch {} }, 60000);

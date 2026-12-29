@@ -555,8 +555,13 @@ export function growReport({ items }, from, to, byMonth) {
   return rows || done ? `<h2>Crescimento</h2><ul>${rows}${done}</ul>${months}` : '';
 }
 
+let pending = null;
+/** Pede para um cartão abrir na próxima vez que o Crescer for desenhado (atalhos de fora da Vida). */
+export function openArea(key) { pending = key; }
+
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, focusOpen: ctx?.focusOpen, cmpOpen: ctx?.cmpOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
+  ctx = { ...c, open: pending || ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, focusOpen: ctx?.focusOpen, cmpOpen: ctx?.cmpOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
+  if (pending) { const k = pending; pending = null; setTimeout(() => document.querySelector(`[data-grow="${k}"]`)?.scrollIntoView({ block: 'start' }), 150); }
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
