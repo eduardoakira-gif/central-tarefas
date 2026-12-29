@@ -423,6 +423,28 @@ function compare(all, ym) {
   return `<details class="card lf-card grow-compare" data-gcompare${ctx.cmpOpen ? ' open' : ''}><summary><b>📊 Comparar as áreas</b></summary>${rows.map((r) => `<div class="grow-cmp"><span>${r.name}</span><span class="grow-bar"><i style="width:${Math.round((r.pts / max) * 100)}%"></i></span><small>Nv ${r.lv} · ${r.month} no mês</small></div>`).join('')}${low.pts < max ? `<p class="lf-small">🌱 Com menos pontos agora: ${lowText}.</p>` : ''}<p class="lf-small muted">A barra mostra os pontos acumulados de cada área.</p></details>`;
 }
 
+// meses com foco: o atual e, na última semana dele, também o próximo
+function focusMonths() {
+  const d = new Date(`${ctx.today()}T12:00:00`);
+  const of = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+  const soon = new Date(d);
+  soon.setDate(soon.getDate() + 7);
+  return of(soon) === of(d) ? [of(d)] : [of(d), of(soon)];
+}
+const monthName = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' });
+
+/** Foco do mês: uma área que vem primeiro, com o passo mínimo combinado. */
+function focusCard(all) {
+  const saved = ctx.settings().growFocus || {};
+  return focusMonths().map((ym) => {
+    const f = saved[ym];
+    const area = GROW_AREAS.find((a) => a[0] === f?.area);
+    const n = area ? all.filter((x) => x.area === f.area && x.date.startsWith(ym)).length : 0;
+    const status = area ? `<p class="grow-focus-now">🎯 Foco de ${monthName(ym)}: <b>${area[1]}</b></p>${f.step ? `<p class="lf-small">Passo mínimo: ${esc(f.step)}</p>` : ''}<p class="lf-small muted">${n} ${n === 1 ? 'registro' : 'registros'} no mês nesta área.</p>` : `<p class="lf-small">Qual área vem primeiro em ${monthName(ym)}?</p>`;
+    return `<div class="card lf-card grow-focus" data-focus="${ym}">${status}<form class="lf-row lf-wrap" data-focus-set="${ym}"><select class="input" name="area" aria-label="Área em foco em ${monthName(ym)}"><option value="">Sem foco</option>${GROW_AREAS.map(([k, t]) => `<option value="${k}"${f?.area === k ? ' selected' : ''}>${t}</option>`).join('')}</select><input class="input" name="step" placeholder="Passo mínimo (ex.: 10 min por dia)" maxlength="80" value="${esc(f?.step || '')}" autocomplete="off" aria-label="Passo mínimo do foco"><button class="btn btn-sm">Salvar foco</button></form></div>`;
+  }).join('');
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -448,7 +470,7 @@ export function growSection(c) {
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
-  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${compare(all, ym)}${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
+  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${focusCard(all)}${compare(all, ym)}${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
 }
 
 document.addEventListener('change', async (e) => {
@@ -485,6 +507,19 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-focus-set]')) {
+    e.preventDefault();
+    const ym = e.target.dataset.focusSet;
+    const area = e.target.elements.area.value;
+    const step = e.target.elements.step.value.trim().slice(0, 80);
+    const next = { ...(ctx.settings().growFocus || {}) };
+    if (area) next[ym] = { area, step };
+    else delete next[ym];
+    document.activeElement?.blur();
+    await ctx.saveSettings({ growFocus: next });
+    ctx.rerender();
+    return void ctx.toast?.(area ? '🎯 Foco definido' : 'Foco removido');
+  }
   if (ctx && e.target.matches?.('[data-exp-new]')) {
     e.preventDefault();
     const t = e.target.elements.t.value.trim().slice(0, 80);

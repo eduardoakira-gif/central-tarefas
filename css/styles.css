@@ -2557,3 +2557,4 @@ body.lr-open { overflow: hidden; }
 .grow-quarter .grow-mark{width:auto;flex:1}
 .grow-exp .grow-mark{width:auto;flex:1}
 .grow-compare summary{min-height:32px;display:flex;align-items:center}.grow-cmp{display:grid;grid-template-columns:8.5em 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:.85rem}.grow-cmp .grow-bar{margin:0;display:block}
+.grow-focus-now{margin:0 0 4px}.grow-focus form{margin-top:6px}.grow-focus input[name=step]{flex:1 1 100%}
