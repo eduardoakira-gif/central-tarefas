@@ -2538,3 +2538,4 @@ body.lr-open { overflow: hidden; }
 .year-group{margin:14px 0 2px} .year-area{width:auto;max-width:11em;flex:0 1 auto}
 .year-review{margin:12px 0} .year-review summary{cursor:pointer;font-weight:600} .year-rev-row{display:flex;justify-content:space-between;gap:8px;margin:6px 0}
 .lf-check-sm{width:36px;height:36px} [data-view="life"] summary{min-height:32px;align-content:center}
+.grow-card summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px} .grow-card{margin:8px 0} .grow-card form{margin:8px 0} .grow-log{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px} .grow-log span{min-width:0;overflow-wrap:anywhere}

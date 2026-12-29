@@ -10,6 +10,7 @@
  */
 import { photoCard, photoDue } from './photos.js';
 import { runToday, runPlan, runTotals } from './run.js';
+import { growSection } from './grow.js';
 import { debtsSection, debtsSummary, debtToday, debtsForMonth, reserveCard } from './debts.js';
 import { yearCard, reviewDue } from './year.js';
 import { Sync } from './sync.js';
@@ -487,6 +488,7 @@ const CARDS = [['dica', '💡 Dica do dia'], ['calma', '🫁 1 minuto para respi
 const MOODS = ['😣', '🙁', '😐', '🙂', '😄'];
 /** Uma frase por aba, para saber o que fazer ali. O Hoje não precisa. */
 const TAB_HINTS = {
+  crescer: 'Registre um passo em qualquer área e compare mês a mês.',
   jornada: 'Melhorar 1% por dia: escolha uma ação pequena e marque quando fizer.',
   destravar: 'Para quando estiver adiando: escreva a tarefa e comece pelo menor passo.',
   diario: 'Escreva ou fale sobre o seu dia e releia quando quiser.',
@@ -1126,10 +1128,10 @@ export function renderLife() {
   const m = meta();
   if (!m) return setupScreen();
   const simple = settings().simple !== false;
-  const tabList = simple ? [['hoje', '☀️ Hoje'], ['jornada', '🌱 Jornada 1%'], ['destravar', '🚀 Destravar'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas'], ['semana', '🗓️ Semana']] : [['jornada', '🌱 1%'], ['destravar', '🚀 Destravar']].concat(TABS);
+  const tabList = simple ? [['hoje', '☀️ Hoje'], ['crescer', '🌳 Crescer'], ['jornada', '🌱 Jornada 1%'], ['destravar', '🚀 Destravar'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas'], ['semana', '🗓️ Semana']] : [['crescer', '🌳 Crescer'], ['jornada', '🌱 1%'], ['destravar', '🚀 Destravar']].concat(TABS);
   if (simple && V.tab !== 'progresso' && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
   const tabs = `<div class="lf-tabs" role="tablist">${tabList.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}<button type="button" class="lf-tab lf-tab-mode" data-lf="simple">${simple ? '☰ Ver tudo' : '✨ Modo simples'}</button></div>`;
-  const body = V.tab === 'destravar' ? renderProc() : V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
+  const body = V.tab === 'crescer' ? growSection(growCtx()) : V.tab === 'destravar' ? renderProc() : V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + (TAB_HINTS[V.tab] ? `<p class="muted lf-small tab-hint">${TAB_HINTS[V.tab]}</p>` : '') + body;
 }
 
@@ -2968,6 +2970,7 @@ function nextStep(s) {
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 const runCtx = () => ({ today: todayKey, rerender, day, patchDay, settings, saveSettings, toast: H.toast });
 const debtCtx = () => ({ addTx: save, delTx: removeItem, today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog, celebrate });
+const growCtx = () => ({ items, save, del: removeItem, today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, brl });
 const photoCtx = () => ({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
 function bodyPhotos() {
   return photoCard(photoCtx());

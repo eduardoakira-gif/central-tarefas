@@ -1,0 +1,78 @@
+/*
+ * grow.js
+ * Painel Crescimento: cada área da vida num cartão, com o que foi registrado
+ * no mês, a comparação com o mês anterior e os números que a Central já tem.
+ */
+export const GROW_AREAS = [
+  ['patrimonio', '💰 Patrimônio', 'Ex.: investi R$ 100, vendi algo parado'],
+  ['pessoal', '🌱 Vida pessoal', 'Ex.: conversa importante, lugar novo'],
+  ['fisico', '💪 Saúde física', 'Ex.: corri 3 km, subi a carga'],
+  ['hobbies', '🎨 Hobbies', 'Ex.: toquei 20 min, partida de xadrez'],
+  ['profissional', '🚀 Profissional', 'Ex.: entrega concluída, reunião que rendeu'],
+  ['idiomas', '🗣️ Idiomas', 'Ex.: 15 min de conversação em inglês'],
+  ['cursos', '🎓 Cursos', 'Ex.: aula 3 concluída'],
+  ['livros', '📚 Livros', 'Ex.: terminei o capítulo 4'],
+];
+
+let ctx = null;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
+const logs = () => ctx.items().filter((x) => x.type === 'grow' && x.date).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+const prevMonth = (ym) => { const d = new Date(`${ym}-15T12:00:00`); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const sumDays = (k, ym) => ctx.items().filter((x) => x.type === 'day' && String(x.date || '').startsWith(ym)).reduce((a, x) => a + (Number(x[k]) || 0), 0);
+
+/** O que outras partes da Central já registraram no mês. */
+function auto(area, ym) {
+  if (area === 'fisico') { const n = sumDays('exMin', ym); return n ? `${n} min de movimento no Hoje` : ''; }
+  if (area === 'cursos') { const n = sumDays('studyMin', ym); return n ? `${n} min de estudo no Hoje` : ''; }
+  if (area === 'livros') { const n = sumDays('readPages', ym); return n ? `${n} páginas no Hoje` : ''; }
+  if (area === 'patrimonio') {
+    const t = ctx.items().filter((x) => x.type === 'tx' && String(x.date || '').startsWith(ym));
+    if (!t.length) return '';
+    return `saldo do mês nas Finanças: ${ctx.brl(t.reduce((a, x) => a + (x.kind === 'in' ? x.amount : -x.amount), 0))}`;
+  }
+  return '';
+}
+
+function card([key, name, ex], all, ym) {
+  const mine = all.filter((x) => x.area === key);
+  const now = mine.filter((x) => x.date.startsWith(ym));
+  const before = mine.filter((x) => x.date.startsWith(prevMonth(ym))).length;
+  const min = now.reduce((a, x) => a + (x.min || 0), 0);
+  const extra = auto(key, ym);
+  return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
+    ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
+    <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
+    ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
+  </details>`;
+}
+
+export function growSection(c) {
+  ctx = { ...c, open: ctx?.open };
+  const ym = c.today().slice(0, 7);
+  const all = logs();
+  const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
+  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
+}
+
+document.addEventListener('submit', async (e) => {
+  const area = ctx && e.target.dataset?.growAdd;
+  if (!area) return;
+  e.preventDefault();
+  const what = e.target.elements.what.value.trim().slice(0, 90);
+  if (!what) return;
+  const min = Math.min(1440, Math.max(0, parseInt(e.target.elements.min.value, 10) || 0));
+  ctx.open = area;
+  document.activeElement?.blur();
+  await ctx.save({ id: `gw-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'grow', date: ctx.today(), area, what, min });
+  ctx.rerender();
+  ctx.toast?.('🌱 Registrado');
+});
+
+document.addEventListener('click', async (e) => {
+  const b = ctx && e.target.closest?.('[data-grow-del]');
+  if (!b) return;
+  if (!(await ctx.confirm('Apagar este registro?'))) return;
+  ctx.open = b.closest('[data-grow]')?.dataset.grow;
+  await ctx.del(b.dataset.growDel);
+  ctx.rerender();
+});
