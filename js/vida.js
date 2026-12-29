@@ -2970,7 +2970,7 @@ function nextStep(s) {
 /** Meta x atual: peso (com avanço desde o primeiro registro) e sono médio. */
 const runCtx = () => ({ today: todayKey, rerender, day, patchDay, settings, saveSettings, toast: H.toast });
 const debtCtx = () => ({ addTx: save, delTx: removeItem, today: todayKey, rerender, settings, saveSettings, brl, toast: H.toast, confirm: H.confirmDialog, celebrate });
-const growCtx = () => ({ items, save, del: removeItem, today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, brl });
+const growCtx = () => ({ settings, saveSettings, celebrate, items, save, del: removeItem, today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, brl });
 const photoCtx = () => ({ today: todayKey, rerender, toast: H.toast, confirm: H.confirmDialog, weightOf: (m) => { const l = days().filter((x) => x.weight && x.date.startsWith(m)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? l[l.length - 1].weight : null; } });
 function bodyPhotos() {
   return photoCard(photoCtx());

@@ -39,12 +39,17 @@ function card([key, name, ex], all, ym) {
   const before = mine.filter((x) => x.date.startsWith(prevMonth(ym))).length;
   const min = now.reduce((a, x) => a + (x.min || 0), 0);
   const extra = auto(key, ym);
-  return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
+  const goal = goalsOf()[key] || 0;
+  return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
+    ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
+    <label class="lf-goal"><span>Meta de registros por mês</span><input class="input lf-in-num" inputmode="numeric" data-grow-goal="${key}" value="${goal || ''}" placeholder="0"></label>
   </details>`;
 }
+
+const goalsOf = () => ctx.settings().growGoals || {};
 
 export function growSection(c) {
   ctx = { ...c, open: ctx?.open };
@@ -53,6 +58,16 @@ export function growSection(c) {
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
   return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
 }
+
+document.addEventListener('change', async (e) => {
+  const area = ctx && e.target.dataset?.growGoal;
+  if (!area) return;
+  const n = Math.min(999, Math.max(0, parseInt(e.target.value, 10) || 0));
+  ctx.open = area;
+  e.target.blur();
+  await ctx.saveSettings({ growGoals: { ...goalsOf(), [area]: n } });
+  ctx.rerender();
+});
 
 document.addEventListener('submit', async (e) => {
   const area = ctx && e.target.dataset?.growAdd;
@@ -65,7 +80,9 @@ document.addEventListener('submit', async (e) => {
   document.activeElement?.blur();
   await ctx.save({ id: `gw-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'grow', date: ctx.today(), area, what, min });
   ctx.rerender();
-  ctx.toast?.('🌱 Registrado');
+  const done = goalsOf()[area] && logs().filter((x) => x.area === area && x.date.startsWith(ctx.today().slice(0, 7))).length === goalsOf()[area];
+  if (done) ctx.celebrate?.();
+  ctx.toast?.(done ? '🎉 Meta do mês batida!' : '🌱 Registrado');
 });
 
 document.addEventListener('click', async (e) => {

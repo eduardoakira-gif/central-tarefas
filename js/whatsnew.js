@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["85.0", "Meta mensal por área", ["Cada área do painel Crescer pode ter uma meta de registros no mês, com barra e comemoração."]],
   ["84.0", "Painel Crescimento", ["Nova aba Crescer: patrimônio, vida pessoal, saúde física, hobbies, profissional, idiomas, cursos e livros, com registro rápido e comparação com o mês anterior."]],
   ["83.0", "Toque e leitura", ["Botões só com emoji e campos sem rótulo agora têm nome para o leitor de tela; alvos de toque pequenos ficaram maiores."]],
   ["82.0", "Progresso vazio com um passo", ["Sem registros, a aba Progresso diz o que fazer primeiro e leva direto ao Hoje."]],
