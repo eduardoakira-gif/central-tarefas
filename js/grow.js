@@ -306,6 +306,17 @@ function career() {
   return `<p class="lf-label grow-train">Conquistas${n ? ` · ${n} em ${year}` : ''}</p>${rows || '<p class="lf-small muted">Anote o que você entregou: vale na hora de pedir aumento, atualizar o currículo ou postar no LinkedIn.</p>'}<form class="lf-row lf-wrap" data-career-add><input class="input" name="t" placeholder="Ex.: lancei o novo plano de sócios" maxlength="120" required autocomplete="off" autocapitalize="sentences" aria-label="Conquista profissional"><input class="input" name="impact" placeholder="Resultado em número (opcional)" maxlength="80" autocomplete="off" aria-label="Resultado da conquista"><button class="btn btn-sm">Guardar conquista</button></form>${all.length ? '<button type="button" class="btn btn-sm" data-career-copy>📋 Copiar todas</button>' : ''}`;
 }
 
+const skillList = () => ctx.items().filter((x) => x.type === 'skill').sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+/** Habilidades: a nota de 1 a 5 que a pessoa se dá, com o ponto de partida. */
+function skills() {
+  const rows = skillList().map((s) => {
+    const first = s.history?.[0]?.lv ?? s.lv;
+    return `<div class="grow-skill"><div class="grow-log"><span>${esc(s.name)} <small class="muted">${s.lv}/5${first !== s.lv ? ` · começou em ${first}` : ''}</small></span><button type="button" class="icon-btn" data-skill-del="${s.id}" aria-label="Remover habilidade ${esc(s.name)}">✕</button></div><div class="grow-dots" role="group" aria-label="Nota de ${esc(s.name)}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="grow-dot${n <= s.lv ? ' is-on' : ''}" data-skill="${s.id}" data-lv="${n}" aria-label="Nota ${n} de 5" aria-pressed="${n === s.lv}">${n}</button>`).join('')}</div></div>`;
+  }).join('');
+  return `<p class="lf-label grow-train">Habilidades (1 a 5)</p>${rows}<form class="lf-row lf-wrap" data-skill-new><input class="input" name="name" placeholder="Ex.: negociação" maxlength="40" required autocomplete="off" autocapitalize="sentences" aria-label="Nova habilidade"><button class="btn btn-sm">Adicionar habilidade</button></form>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -315,7 +326,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'profissional' ? career() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'profissional' ? career() + skills() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -360,6 +371,17 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-skill-new]')) {
+    e.preventDefault();
+    const name = e.target.elements.name.value.trim().slice(0, 40);
+    if (!name) return;
+    if (skillList().some((s) => s.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) return void ctx.toast?.('Essa habilidade já está na lista.');
+    ctx.open = 'profissional';
+    document.activeElement?.blur();
+    await ctx.save({ id: `sk-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'skill', date: ctx.today(), name, lv: 1, history: [{ date: ctx.today(), lv: 1 }] });
+    ctx.rerender();
+    return void ctx.toast?.('Começa em 1: toque na sua nota de hoje.');
+  }
   if (ctx && e.target.matches?.('[data-career-add]')) {
     e.preventDefault();
     const t = e.target.elements.t.value.trim().slice(0, 120);
@@ -585,6 +607,28 @@ document.addEventListener('click', async (e) => {
     if (!(await ctx.confirm({ title: 'Apagar esta conquista?', message: 'Não dá para desfazer.', confirmLabel: 'Apagar' }))) return;
     ctx.open = 'profissional';
     await ctx.del(cr.dataset.careerDel);
+    return ctx.rerender();
+  }
+  const sk = ctx && e.target.closest?.('[data-skill]');
+  if (sk) {
+    const s = skillList().find((v) => v.id === sk.dataset.skill);
+    const lv = Number(sk.dataset.lv);
+    if (!s || s.lv === lv || sk.disabled) return;
+    sk.disabled = true;
+    ctx.open = 'profissional';
+    // no dia em que foi criada, a primeira nota escolhida é o ponto de partida
+    const fresh = s.date === ctx.today() && (s.history || []).length === 1 && s.history[0].lv === 1;
+    const history = [...(s.history || []).filter((h) => h.date !== ctx.today()), { date: ctx.today(), lv }];
+    await ctx.save({ ...s, lv, history: history.slice(-60) });
+    ctx.rerender();
+    if (lv > s.lv && !fresh) ctx.toast?.(`📈 ${s.name}: ${lv}/5`);
+    return;
+  }
+  const sd = ctx && e.target.closest?.('[data-skill-del]');
+  if (sd) {
+    if (!(await ctx.confirm({ title: 'Remover esta habilidade?', message: 'A nota e o histórico dela saem do painel.', confirmLabel: 'Remover' }))) return;
+    ctx.open = 'profissional';
+    await ctx.del(sd.dataset.skillDel);
     return ctx.rerender();
   }
   const b = ctx && e.target.closest?.('[data-grow-del]');

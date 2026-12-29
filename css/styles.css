@@ -2553,3 +2553,4 @@ body.lr-open { overflow: hidden; }
 .lf-learn{flex-basis:100%;width:100%}.lf-learn summary{min-height:32px;display:flex;align-items:center}.lf-learn textarea{width:100%;margin:4px 0}.lf-book{flex-wrap:wrap}
 .grow-hobby{margin-bottom:10px}
 .grow-marks summary,.grow-mark{min-height:32px;display:flex;align-items:center;gap:6px}.grow-mark{width:100%;background:none;border:0;padding:4px 0;text-align:left;font:inherit;color:inherit;cursor:pointer}.grow-mark.is-done{opacity:.75}
+.grow-skill{margin-bottom:8px}.grow-dots{display:flex;gap:6px}.grow-dot{width:40px;height:36px;border-radius:8px;border:1px solid var(--border,#ccc);background:none;color:inherit;font:inherit;cursor:pointer}.grow-dot.is-on{background:#2f9e6e;border-color:#2f9e6e;color:#fff}
