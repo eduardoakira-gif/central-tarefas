@@ -1129,7 +1129,7 @@ export function renderLife() {
   if (!m) return setupScreen();
   const simple = settings().simple !== false;
   const tabList = simple ? [['hoje', '☀️ Hoje'], ['crescer', '🌳 Crescer'], ['jornada', '🌱 Jornada 1%'], ['destravar', '🚀 Destravar'], ['diario', '✍️ Diário'], ['financas', '💰 Finanças'], ['metasp', '🎯 Metas'], ['semana', '🗓️ Semana']] : [['crescer', '🌳 Crescer'], ['jornada', '🌱 1%'], ['destravar', '🚀 Destravar']].concat(TABS);
-  if (simple && V.tab !== 'progresso' && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
+  if (simple && V.tab !== 'progresso' && V.tab !== 'livros' && !tabList.some(([id]) => id === V.tab)) V.tab = 'hoje';
   const tabs = `<div class="lf-tabs" role="tablist">${tabList.map(([id, n]) => `<button type="button" role="tab" class="lf-tab" data-lf="tab" data-v="${id}" aria-selected="${V.tab === id}">${n}</button>`).join('')}<button type="button" class="lf-tab lf-tab-mode" data-lf="simple">${simple ? '☰ Ver tudo' : '✨ Modo simples'}</button></div>`;
   const body = V.tab === 'crescer' ? growSection(growCtx()) : V.tab === 'destravar' ? renderProc() : V.tab === 'jornada' ? renderJourney() : V.tab === 'diario' ? renderDiary() : V.tab === 'habitos' ? renderHabits() : V.tab === 'livros' ? renderBooks() : V.tab === 'semana' ? renderWeek() : V.tab === 'objetivos' ? renderGoalsLong() : V.tab === 'metasp' ? renderPeriodGoals() : V.tab === 'proposito' ? renderPurpose() : V.tab === 'pessoas' ? renderPeople() : V.tab === 'financas' ? renderFin() : V.tab === 'progresso' ? renderProgress() : V.tab === 'metas' ? renderGoals() : renderToday();
   return tabs + (TAB_HINTS[V.tab] ? `<p class="muted lf-small tab-hint">${TAB_HINTS[V.tab]}</p>` : '') + body;

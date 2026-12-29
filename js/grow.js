@@ -252,6 +252,23 @@ function courses() {
   return `${sum}${rows}<form class="lf-row lf-wrap" data-course-add><input class="input" name="name" placeholder="Nome do curso" maxlength="60" required autocomplete="off" autocapitalize="sentences" aria-label="Nome do curso"><input class="input lf-in-num" name="total" inputmode="numeric" placeholder="Aulas" required aria-label="Total de aulas"><button class="btn btn-sm">Adicionar curso</button></form><p class="lf-small"><a href="#/estudos">📚 Plano de estudo da área →</a></p>`;
 }
 
+/** Livros: páginas lidas em cada um dos últimos 6 meses (o que foi marcado no Hoje). */
+function reading() {
+  const [y, m] = ctx.today().slice(0, 7).split('-').map(Number);
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(y, m - 1 - i, 1);
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    months.push({ label: `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, n: sumDays('readPages', ym), now: i === 0 });
+  }
+  const done = ctx.items().filter((x) => x.type === 'book' && x.status === 'lido').length;
+  const link = `<button type="button" class="btn btn-sm" data-lf="tab" data-v="livros">Meus livros${done ? ` · ${done} ${done === 1 ? 'lido' : 'lidos'}` : ''} →</button>`;
+  const first = months.findIndex((x) => x.n);
+  if (first < 0) return `<p class="lf-small grow-train">Marque as páginas lidas no Hoje para ver o ritmo mês a mês.</p>${link}`;
+  const max = Math.max(...months.map((x) => x.n));
+  return `<p class="lf-label grow-train">Páginas por mês</p>${months.slice(first).map((x) => `<div class="grow-wealth grow-pages"><small>${x.label}</small><span class="grow-bar"><i style="width:${Math.round((x.n / max) * 100)}%"></i></span><small>${x.n} págs${x.now ? ' (parcial)' : ''}</small></div>`).join('')}${link}`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -261,7 +278,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
