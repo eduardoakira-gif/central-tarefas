@@ -445,6 +445,20 @@ function focusCard(all) {
   }).join('');
 }
 
+/** Semanas seguidas (segunda a domingo) com pelo menos um registro na área. */
+function weekStreak(mine) {
+  const monday = (d) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const id = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const weeks = new Set(mine.map((x) => id(monday(x.date))));
+  const w = monday(ctx.today());
+  const thisWeek = weeks.has(id(w));
+  if (!thisWeek) w.setDate(w.getDate() - 7);
+  let n = 0;
+  while (weeks.has(id(w))) { n += 1; w.setDate(w.getDate() - 7); }
+  if (n < 2) return '';
+  return `<p class="lf-small grow-weeks">🔗 <b>${n} semanas seguidas</b> com registro${thisWeek ? '' : ' · registre esta semana para não quebrar'}</p>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -456,6 +470,7 @@ function card([key, name, ex], all, ym) {
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
     ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'pessoal' ? relations() + experiences() : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
+    ${weekStreak(mine)}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
     <label class="lf-goal"><span>Meta de registros por mês</span><input class="input lf-in-num" inputmode="numeric" data-grow-goal="${key}" value="${goal || ''}" placeholder="0"></label>
