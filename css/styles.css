@@ -2546,3 +2546,4 @@ body.lr-open { overflow: hidden; }
 .grow-types{margin:8px 0} .grow-types summary{cursor:pointer;font-weight:600} .grow-type{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;font-size:13px}
 .grow-train{margin-top:8px}
 .grow-body{margin:4px 0}
+.grow-word{font-size:1.3rem;font-weight:700;margin:4px 0}

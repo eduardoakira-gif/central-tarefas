@@ -199,6 +199,23 @@ function study(mine) {
   return `<p class="lf-small grow-train grow-streak">${head}</p>${max ? `<p class="lf-label">Estudo por semana</p>${weeks.slice(weeks.findIndex((w) => w.min)).map((w) => `<div class="grow-wealth grow-study"><small>${String(w.from.getDate()).padStart(2, '0')}/${String(w.from.getMonth() + 1).padStart(2, '0')}</small><span class="grow-bar"><i style="width:${Math.round((w.min / max) * 100)}%"></i></span><small>${w.min} min${w.now ? ' (parcial)' : ''}</small></div>`).join('')}` : ''}`;
 }
 
+// revisão espaçada: dias até a próxima, conforme os acertos seguidos
+const GAPS = [1, 3, 7, 14, 30];
+const vocab = () => ctx.items().filter((x) => x.type === 'word');
+const inDays = (n) => { const d = new Date(`${ctx.today()}T12:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/** Palavras novas: uma por vez para revisar, e a lista das últimas. */
+function words() {
+  const all = vocab();
+  const due = all.filter((x) => x.due <= ctx.today()).sort((a, b) => a.due.localeCompare(b.due) || a.id.localeCompare(b.id));
+  const next = due[0];
+  const review = next
+    ? `<div class="grow-review"><p class="lf-small"><b>${due.length}</b> ${due.length === 1 ? 'palavra' : 'palavras'} para revisar</p><p class="grow-word">${esc(next.w)}</p><details data-word-peek><summary class="lf-small">Ver significado</summary><p><b>${esc(next.meaning)}</b></p><div class="lf-row"><button type="button" class="btn btn-sm" data-word-ok="${next.id}">Lembrei</button><button type="button" class="btn btn-sm" data-word-no="${next.id}">Não lembrei</button></div></details></div>`
+    : all.length ? '<p class="lf-small grow-review">✅ Nada para revisar hoje.</p>' : '';
+  const list = all.length ? `<details data-word-list${ctx.wordsOpen ? ' open' : ''}><summary class="lf-small">Minhas palavras (${all.length})</summary>${all.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 30).map((x) => `<div class="grow-log"><span>${esc(x.w)} <small class="muted">${esc(x.meaning)}</small></span><button type="button" class="icon-btn" data-word-del="${x.id}" aria-label="Apagar ${esc(x.w)}">✕</button></div>`).join('')}</details>` : '';
+  return `<p class="lf-label grow-train">Palavras novas</p>${review}<form class="lf-row lf-wrap" data-word-add><input class="input" name="w" placeholder="Palavra" maxlength="40" required autocomplete="off" autocapitalize="none" aria-label="Palavra"><input class="input" name="meaning" placeholder="Significado" maxlength="80" required autocomplete="off" aria-label="Significado"><button class="btn btn-sm">Guardar palavra</button></form>${list}`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -208,7 +225,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -219,7 +236,7 @@ function card([key, name, ex], all, ym) {
 const goalsOf = () => ctx.settings().growGoals || {};
 
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen };
+  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen };
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
@@ -253,6 +270,18 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-word-add]')) {
+    e.preventDefault();
+    const w = e.target.elements.w.value.trim().slice(0, 40);
+    const meaning = e.target.elements.meaning.value.trim().slice(0, 80);
+    if (!w || !meaning) return;
+    if (vocab().some((x) => x.w.toLocaleLowerCase('pt-BR') === w.toLocaleLowerCase('pt-BR'))) return void ctx.toast?.('Essa palavra já está na sua lista.');
+    ctx.open = 'idiomas';
+    document.activeElement?.blur();
+    await ctx.save({ id: `wd-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'word', date: ctx.today(), w, meaning, box: 0, due: ctx.today() });
+    ctx.rerender();
+    return void ctx.toast?.('📝 Palavra guardada');
+  }
   if (ctx && e.target.matches?.('[data-lang-add]')) {
     e.preventDefault();
     const name = e.target.elements.name.value.trim().slice(0, 30);
@@ -314,6 +343,27 @@ document.addEventListener('click', async (e) => {
     if (!(await ctx.confirm({ title: 'Remover este idioma?', message: 'O nível e o histórico dele saem do painel.', confirmLabel: 'Remover' }))) return;
     ctx.open = 'idiomas';
     await ctx.del(l.dataset.langDel);
+    return ctx.rerender();
+  }
+  const r = ctx && e.target.closest?.('[data-word-ok], [data-word-no]');
+  if (r) {
+    const ok = r.hasAttribute('data-word-ok');
+    const x = vocab().find((v) => v.id === (r.dataset.wordOk || r.dataset.wordNo));
+    if (!x || r.disabled) return;
+    r.disabled = true;
+    ctx.open = 'idiomas';
+    const box = ok ? Math.min(GAPS.length, (x.box || 0) + 1) : 0;
+    const gap = ok ? GAPS[box - 1] : 1;
+    await ctx.save({ ...x, box, due: inDays(gap) });
+    ctx.rerender();
+    return void ctx.toast?.(gap === 1 ? 'Volta amanhã' : `Volta em ${gap} dias`);
+  }
+  const wd = ctx && e.target.closest?.('[data-word-del]');
+  if (wd) {
+    if (!(await ctx.confirm({ title: 'Apagar esta palavra?', message: 'Ela sai da sua lista de revisão.', confirmLabel: 'Apagar' }))) return;
+    ctx.open = 'idiomas';
+    ctx.wordsOpen = true;
+    await ctx.del(wd.dataset.wordDel);
     return ctx.rerender();
   }
   const b = ctx && e.target.closest?.('[data-grow-del]');
