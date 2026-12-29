@@ -317,6 +317,33 @@ function skills() {
   return `<p class="lf-label grow-train">Habilidades (1 a 5)</p>${rows}<form class="lf-row lf-wrap" data-skill-new><input class="input" name="name" placeholder="Ex.: negociação" maxlength="40" required autocomplete="off" autocapitalize="sentences" aria-label="Nova habilidade"><button class="btn btn-sm">Adicionar habilidade</button></form>`;
 }
 
+// trimestres: o atual e, nas duas últimas semanas dele, também o próximo
+function quarters() {
+  const d = new Date(`${ctx.today()}T12:00:00`);
+  const of = (x) => [x.getFullYear(), Math.floor(x.getMonth() / 3) + 1];
+  const soon = new Date(d);
+  soon.setDate(soon.getDate() + 14);
+  const list = [of(d)];
+  if (String(of(soon)) !== String(of(d))) list.push(of(soon));
+  return list;
+}
+const planOf = (id) => ctx.items().find((x) => x.id === id && x.type === 'qplan');
+
+/** Plano do trimestre: até 3 resultados, cada um ligado a uma área. */
+function quarterCard() {
+  return quarters().map(([y, q]) => {
+    const id = `qp-${y}-${q}`;
+    const goals = planOf(id)?.goals || [];
+    const done = goals.filter((g) => g.done).length;
+    const names = ['jan a mar', 'abr a jun', 'jul a set', 'out a dez'];
+    const rows = goals.map((g, i) => `<div class="grow-log"><button type="button" class="grow-mark${g.done ? ' is-done' : ''}" data-qp="${id}" data-i="${i}" aria-pressed="${!!g.done}">${g.done ? '✅' : '⬜'} ${esc(g.t)} <small class="muted">${esc(GROW_AREAS.find((a) => a[0] === g.area)?.[1] || '')}</small></button><button type="button" class="icon-btn" data-qp-del="${id}" data-i="${i}" aria-label="Apagar resultado ${esc(g.t)}">✕</button></div>`).join('');
+    const form = goals.length < 3
+      ? `<form class="lf-row lf-wrap" data-qp-add="${id}"><input class="input" name="t" placeholder="Ex.: concluir o curso de gestão" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="Resultado do trimestre"><select class="input" name="area" aria-label="Área">${GROW_AREAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><button class="btn btn-sm">Colocar no plano</button></form>`
+      : '<p class="lf-small muted">Três é o limite: foco vale mais que lista grande.</p>';
+    return `<details class="card lf-card grow-quarter" data-qplan="${id}"${ctx.qpOpen === id ? ' open' : ''}><summary><b>🗓️ Plano do ${q}º tri de ${y}</b> <span class="muted lf-small">${goals.length ? `${done}/${goals.length}` : names[q - 1]}</span></summary>${goals.length ? '' : '<p class="lf-small muted">Escolha até 3 resultados que fariam o trimestre valer.</p>'}${rows}${form}</details>`;
+  }).join('');
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -337,11 +364,11 @@ function card([key, name, ex], all, ym) {
 const goalsOf = () => ctx.settings().growGoals || {};
 
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, marksOpen: ctx?.marksOpen };
+  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen, wordsOpen: ctx?.wordsOpen, qpOpen: ctx?.qpOpen, marksOpen: ctx?.marksOpen };
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
-  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
+  return `<p class="lf-small grow-sum"><b>${active}</b> de ${GROW_AREAS.length} áreas com registro neste mês. Toque numa área para registrar.</p>${quarterCard()}${GROW_AREAS.map((a) => card(a, all, ym)).join('')}`;
 }
 
 document.addEventListener('change', async (e) => {
@@ -371,6 +398,18 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-qp-add]')) {
+    e.preventDefault();
+    const id = e.target.dataset.qpAdd;
+    const t = e.target.elements.t.value.trim().slice(0, 90);
+    const goals = planOf(id)?.goals || [];
+    if (!t || goals.length >= 3) return;
+    ctx.qpOpen = id;
+    document.activeElement?.blur();
+    await ctx.save({ id, type: 'qplan', date: ctx.today(), goals: [...goals, { t, area: e.target.elements.area.value, done: null }] });
+    ctx.rerender();
+    return void ctx.toast?.('🗓️ No plano');
+  }
   if (ctx && e.target.matches?.('[data-skill-new]')) {
     e.preventDefault();
     const name = e.target.elements.name.value.trim().slice(0, 40);
@@ -631,6 +670,22 @@ document.addEventListener('click', async (e) => {
     await ctx.del(sd.dataset.skillDel);
     return ctx.rerender();
   }
+  const qb = ctx && e.target.closest?.('[data-qp], [data-qp-del]');
+  if (qb) {
+    const del = qb.hasAttribute('data-qp-del');
+    const id = del ? qb.dataset.qpDel : qb.dataset.qp;
+    const i = Number(qb.dataset.i);
+    const plan = planOf(id);
+    if (!plan?.goals?.[i] || qb.disabled) return;
+    if (del && !(await ctx.confirm({ title: 'Apagar este resultado?', message: 'Ele sai do plano do trimestre.', confirmLabel: 'Apagar' }))) return;
+    qb.disabled = true;
+    ctx.qpOpen = id;
+    const done = !del && !plan.goals[i].done ? ctx.today() : null;
+    await ctx.save({ ...plan, goals: del ? plan.goals.filter((_, n) => n !== i) : plan.goals.map((g, n) => (n === i ? { ...g, done } : g)) });
+    ctx.rerender();
+    if (done) { ctx.celebrate?.(); ctx.toast?.('🏁 Resultado alcançado!'); }
+    return;
+  }
   const b = ctx && e.target.closest?.('[data-grow-del]');
   if (!b) return;
   if (!(await ctx.confirm({ title: 'Apagar este registro?', message: 'Ele sai do painel Crescimento.', confirmLabel: 'Apagar' }))) return;
@@ -641,6 +696,8 @@ document.addEventListener('click', async (e) => {
 
 // lembra o cartão aberto, para uma atualização da tela não fechá-lo
 document.addEventListener('toggle', (e) => {
+  const qp = ctx && e.target.dataset?.qplan;
+  if (qp) ctx.qpOpen = e.target.open ? qp : null;
   const marks = ctx && e.target.dataset?.marks;
   if (marks) ctx.marksOpen = e.target.open ? marks : null;
   const key = ctx && e.target.dataset?.grow;

@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["105.0", "Plano do trimestre", ["No topo do Crescer, escolha até 3 resultados do trimestre, ligue cada um a uma área e marque o que alcançar."]],
   ["104.0", "Habilidades de 1 a 5", ["No cartão Vida profissional, dê nota às habilidades que quer desenvolver e acompanhe de onde você saiu."]],
   ["103.0", "Conquistas profissionais", ["No cartão Vida profissional, guarde o que você entregou e o resultado, e copie a lista para avaliação, currículo ou LinkedIn."]],
   ["102.0", "Marcos de cada hobby", ["Crie marcos em cada hobby, toque para marcar o que alcançou e veja quanto falta para a próxima faixa de horas."]],
