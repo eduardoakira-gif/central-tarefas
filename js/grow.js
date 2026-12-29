@@ -143,6 +143,24 @@ function records() {
     <form class="lf-row lf-wrap" data-pr-add><input class="input" name="name" placeholder="Ex.: Supino, 5 km" maxlength="40" required autocomplete="off" autocapitalize="sentences" aria-label="Exercício ou prova"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="marca" required autocomplete="off" aria-label="Marca"><select class="input" name="unit" aria-label="Unidade"><option>kg</option><option>reps</option><option>km</option><option>min</option><option>s</option></select><label class="lf-check"><input type="checkbox" name="lower"> menor é melhor</label><button class="btn btn-sm" type="submit">Anotar</button></form></details>`;
 }
 
+/** Peso e medidas: último valor e quanto mudou desde o primeiro registro dos últimos 90 dias. */
+function body() {
+  const d = new Date(`${ctx.today()}T12:00:00`);
+  d.setDate(d.getDate() - 90);
+  const from = d.toISOString().slice(0, 10);
+  const days = ctx.items().filter((x) => x.type === 'day' && x.date >= from).sort((a, b) => a.date.localeCompare(b.date));
+  const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const rows = [['weight', '⚖️ Peso', 'kg'], ['waist', '📏 Cintura', 'cm'], ['hip', 'Quadril', 'cm'], ['arm', 'Braço', 'cm'], ['fat', 'Gordura', '%']].map(([k, n, u]) => {
+    const l = days.filter((x) => Number(x[k]) > 0);
+    if (!l.length) return '';
+    const now = Number(l[l.length - 1][k]);
+    const diff = Math.round((now - Number(l[0][k])) * 10) / 10;
+    const goal = k === 'weight' ? Number(ctx.settings().weightGoal) || 0 : 0;
+    return `<p class="lf-small grow-body">${n}: <b>${num(now)} ${u}</b>${l.length > 1 && diff ? ` <span class="muted">${diff > 0 ? '+' : '−'}${num(Math.abs(diff))} em 90 dias</span>` : ''}${goal ? ` · meta ${num(goal)}` : ''}</p>`;
+  }).join('');
+  return `${rows || '<p class="lf-small grow-body">Anote o seu peso para acompanhar aqui.</p>'}<button type="button" class="btn btn-sm" data-lf="tab" data-v="metasp" data-meta-go="corpo">Peso e medidas →</button>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -152,7 +170,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'fisico' ? training() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
