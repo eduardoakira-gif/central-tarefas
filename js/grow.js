@@ -344,6 +344,15 @@ function quarterCard() {
   }).join('');
 }
 
+/** Networking: contatos de trabalho e mentores com quem houve conversa (ou que entraram) no mês. */
+function network() {
+  const ym = ctx.today().slice(0, 7);
+  const pro = ctx.items().filter((x) => x.type === 'person' && (x.rel === 'Trabalho' || x.rel === 'Mentor'));
+  const n = pro.filter((p) => (p.log || []).some((l) => l.date.startsWith(ym)) || String(p.createdAt || '').startsWith(ym)).length;
+  const goal = Number(ctx.settings().netGoal) || 0;
+  return `<p class="lf-label grow-train">Networking</p><p class="lf-small grow-net"><b>${n}</b>${goal ? ` de ${goal}` : ''} ${(goal || n) === 1 ? 'contato profissional' : 'contatos profissionais'} neste mês${goal && n >= goal ? ' ✓' : ''}</p>${goal ? `<div class="grow-bar" role="img" aria-label="${n} de ${goal} contatos"><i style="width:${Math.min(100, Math.round((n / goal) * 100))}%"></i></div>` : ''}<label class="lf-goal"><span>Meta de contatos por mês</span><input class="input lf-in-num" inputmode="numeric" data-net-goal value="${goal || ''}" placeholder="0"></label><p class="lf-small muted">Contam as pessoas marcadas como Trabalho ou Mentor.</p><button type="button" class="btn btn-sm" data-lf="tab" data-v="pessoas">Abrir Pessoas →</button>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -353,7 +362,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'profissional' ? career() + skills() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -386,6 +395,13 @@ document.addEventListener('change', async (e) => {
     ctx.open = 'patrimonio';
     e.target.blur();
     await ctx.saveSettings({ wealthGoal: n > 0 ? n : null });
+    return ctx.rerender();
+  }
+  if (ctx && e.target.matches?.('[data-net-goal]')) {
+    const n = Math.min(99, Math.max(0, parseInt(e.target.value, 10) || 0));
+    ctx.open = 'profissional';
+    e.target.blur();
+    await ctx.saveSettings({ netGoal: n || null });
     return ctx.rerender();
   }
   const area = ctx && e.target.dataset?.growGoal;
