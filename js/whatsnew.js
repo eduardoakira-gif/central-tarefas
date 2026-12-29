@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["100.0", "O que aprendi com cada livro", ["Em cada livro lido ou em leitura, anote a ideia que vai levar. As três últimas aparecem no cartão Livros do Crescer."]],
   ["99.0", "Páginas lidas por mês", ["No cartão Livros aparecem as páginas de cada mês e um atalho para os seus livros."]],
   ["98.0", "Previsão de término dos cursos", ["Cada curso em andamento mostra quando deve acabar no seu ritmo das últimas 4 semanas."]],
   ["97.0", "Certificados e horas", ["Em cada curso concluído, anote as horas e o link do certificado. O cartão soma tudo o que você já estudou."]],

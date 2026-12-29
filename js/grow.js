@@ -263,10 +263,12 @@ function reading() {
   }
   const done = ctx.items().filter((x) => x.type === 'book' && x.status === 'lido').length;
   const link = `<button type="button" class="btn btn-sm" data-lf="tab" data-v="livros">Meus livros${done ? ` · ${done} ${done === 1 ? 'lido' : 'lidos'}` : ''} →</button>`;
+  const learned = ctx.items().filter((x) => x.type === 'book' && x.learn).sort((a, b) => String(b.finishedAt || b.updatedAt || '').localeCompare(String(a.finishedAt || a.updatedAt || ''))).slice(0, 3)
+    .map((x) => `<p class="lf-small grow-learn">💡 <b>${esc(x.title)}</b>: ${esc(x.learn.length > 140 ? `${x.learn.slice(0, 140)}…` : x.learn)}</p>`).join('');
   const first = months.findIndex((x) => x.n);
-  if (first < 0) return `<p class="lf-small grow-train">Marque as páginas lidas no Hoje para ver o ritmo mês a mês.</p>${link}`;
+  if (first < 0) return `<p class="lf-small grow-train">Marque as páginas lidas no Hoje para ver o ritmo mês a mês.</p>${learned}${link}`;
   const max = Math.max(...months.map((x) => x.n));
-  return `<p class="lf-label grow-train">Páginas por mês</p>${months.slice(first).map((x) => `<div class="grow-wealth grow-pages"><small>${x.label}</small><span class="grow-bar"><i style="width:${Math.round((x.n / max) * 100)}%"></i></span><small>${x.n} págs${x.now ? ' (parcial)' : ''}</small></div>`).join('')}${link}`;
+  return `<p class="lf-label grow-train">Páginas por mês</p>${months.slice(first).map((x) => `<div class="grow-wealth grow-pages"><small>${x.label}</small><span class="grow-bar"><i style="width:${Math.round((x.n / max) * 100)}%"></i></span><small>${x.n} págs${x.now ? ' (parcial)' : ''}</small></div>`).join('')}${learned}${link}`;
 }
 
 function card([key, name, ex], all, ym) {

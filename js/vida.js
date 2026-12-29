@@ -2415,6 +2415,7 @@ function renderBooks() {
         ${b.status === 'lido' ? [1, 2, 3, 4, 5].map((n) => `<button type="button" class="lf-star" data-lf="bookrate" data-v="${esc(b.id)}" data-n="${n}" aria-label="${n} estrelas">${n <= (b.rating || 0) ? '★' : '☆'}</button>`).join('') : ''}
         <button type="button" class="icon-btn" data-lf="delbook" data-v="${esc(b.id)}" aria-label="Apagar livro">×</button>
       </div>
+      ${b.status === 'quero' ? '' : `<details class="lf-learn"><summary class="lf-small">💡 ${b.learn ? 'O que aprendi' : 'Anotar o que aprendi'}</summary><form data-lf-form="booklearn" data-v="${esc(b.id)}"><textarea class="input" name="learn" rows="3" maxlength="600" placeholder="A ideia que vou levar comigo" aria-label="O que aprendi com ${esc(b.title)}">${esc(b.learn || '')}</textarea><button type="submit" class="btn btn-sm">Salvar</button></form></details>`}
     </div>`;
   };
   return `<div class="lf-score card">
@@ -4168,6 +4169,14 @@ export function initLife(helpers) {
       V.hEdit = null;
       f.reset();
       if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      return rerender();
+    }
+    if (kind === 'booklearn') {
+      const bk = books().find((x) => x.id === f.dataset.v);
+      if (!bk) return;
+      if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
+      await save({ ...bk, learn: f.learn.value.trim().slice(0, 600) });
+      H.toast('💡 Anotado');
       return rerender();
     }
     if (kind === 'book') {
