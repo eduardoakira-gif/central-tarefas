@@ -127,6 +127,22 @@ function training() {
   return `<p class="lf-label grow-train">Treino por semana</p>${weeks.slice(weeks.findIndex((w) => w.min)).map((w) => `<div class="grow-wealth"><small>${String(w.from.getDate()).padStart(2, '0')}/${String(w.from.getMonth() + 1).padStart(2, '0')}</small><span class="grow-bar"><i style="width:${Math.round((w.min / max) * 100)}%"></i></span><small>${w.min} min · ${w.n} ${w.n === 1 ? 'dia' : 'dias'}${w.now ? ' (parcial)' : ''}</small></div>`).join('')}`;
 }
 
+/** Recordes: cada exercício guarda as marcas; o recorde é a maior (ou a menor, para tempo). */
+function records() {
+  const all = ctx.items().filter((x) => x.type === 'pr' && x.date).sort((a, b) => (a.date + a.createdAt).localeCompare(b.date + b.createdAt));
+  const by = new Map();
+  all.forEach((x) => { const k = `${x.name.toLocaleLowerCase('pt-BR')}|${x.unit}`; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+  const fmt = (x) => `${String(x.v).replace('.', ',')} ${x.unit}`;
+  const rows = [...by.values()].map((l) => {
+    const low = !!l[0].lower;
+    const best = l.reduce((b, x) => ((low ? x.v < b.v : x.v > b.v) ? x : b));
+    const last = l[l.length - 1];
+    return `<div class="grow-log"><span>🏅 ${esc(l[0].name)}: <b>${fmt(best)}</b> <small class="muted">${best.date.slice(8)}/${best.date.slice(5, 7)}${last !== best ? ` · última ${fmt(last)}` : ''}</small></span><button type="button" class="icon-btn" data-pr-del="${esc(last.id)}" aria-label="Apagar a última marca de ${esc(l[0].name)}">✕</button></div>`;
+  }).join('');
+  return `<details class="grow-types grow-prs"${ctx.prOpen ? ' open' : ''}><summary>Recordes pessoais${by.size ? ` (${by.size})` : ''}</summary>${rows}
+    <form class="lf-row lf-wrap" data-pr-add><input class="input" name="name" placeholder="Ex.: Supino, 5 km" maxlength="40" required autocomplete="off" autocapitalize="sentences" aria-label="Exercício ou prova"><input class="input lf-in-num" name="v" inputmode="decimal" placeholder="marca" required autocomplete="off" aria-label="Marca"><select class="input" name="unit" aria-label="Unidade"><option>kg</option><option>reps</option><option>km</option><option>min</option><option>s</option></select><label class="lf-check"><input type="checkbox" name="lower"> menor é melhor</label><button class="btn btn-sm" type="submit">Anotar</button></form></details>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -136,7 +152,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'fisico' ? training() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'fisico' ? training() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -147,7 +163,7 @@ function card([key, name, ex], all, ym) {
 const goalsOf = () => ctx.settings().growGoals || {};
 
 export function growSection(c) {
-  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen };
+  ctx = { ...c, open: ctx?.open, typesOpen: ctx?.typesOpen, prOpen: ctx?.prOpen };
   const ym = c.today().slice(0, 7);
   const all = logs();
   const active = new Set(all.filter((x) => x.date.startsWith(ym)).map((x) => x.area)).size;
@@ -181,6 +197,23 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-pr-add]')) {
+    e.preventDefault();
+    const f = e.target.elements;
+    const name = f.name.value.trim().slice(0, 40);
+    const v = Number(f.v.value.trim().replace(',', '.'));
+    if (!name || !(v > 0)) return void ctx.toast?.('Informe o nome e uma marca maior que zero.');
+    const same = ctx.items().filter((x) => x.type === 'pr' && x.unit === f.unit.value && x.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
+    const lower = same.length ? !!same[0].lower : f.lower.checked;
+    const record = same.length && (lower ? v < Math.min(...same.map((x) => x.v)) : v > Math.max(...same.map((x) => x.v)));
+    ctx.open = 'fisico';
+    ctx.prOpen = true;
+    document.activeElement?.blur();
+    await ctx.save({ id: `pr-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'pr', date: ctx.today(), name, v, unit: f.unit.value, lower });
+    ctx.rerender();
+    if (record) ctx.celebrate?.();
+    return void ctx.toast?.(record ? `🎉 Novo recorde em ${name}!` : '🏅 Marca anotada');
+  }
   const area = ctx && e.target.dataset?.growAdd;
   if (!area) return;
   e.preventDefault();
@@ -197,6 +230,14 @@ document.addEventListener('submit', async (e) => {
 });
 
 document.addEventListener('click', async (e) => {
+  const p = ctx && e.target.closest?.('[data-pr-del]');
+  if (p) {
+    if (!(await ctx.confirm({ title: 'Apagar a última marca?', message: 'As marcas anteriores continuam.', confirmLabel: 'Apagar' }))) return;
+    ctx.open = 'fisico';
+    ctx.prOpen = true;
+    await ctx.del(p.dataset.prDel);
+    return ctx.rerender();
+  }
   const b = ctx && e.target.closest?.('[data-grow-del]');
   if (!b) return;
   if (!(await ctx.confirm({ title: 'Apagar este registro?', message: 'Ele sai do painel Crescimento.', confirmLabel: 'Apagar' }))) return;
