@@ -218,6 +218,21 @@ function words() {
 
 const courseList = () => ctx.items().filter((x) => x.type === 'course').sort((a, b) => (a.done >= a.total) - (b.done >= b.total) || a.name.localeCompare(b.name, 'pt-BR'));
 
+/** Previsão de término pelo ritmo das últimas 4 semanas (precisa de 2 dias com aula). */
+function forecast(x) {
+  const day = (s) => new Date(`${s}T12:00:00`);
+  const today = day(ctx.today());
+  const recent = (x.hist || []).filter((h) => (today - day(h.date)) / 864e5 < 28);
+  if (!x.done) return '';
+  if (recent.length < 2) return '<p class="lf-small muted grow-eta">A previsão aparece depois de 2 dias com aula.</p>';
+  const span = Math.max(7, Math.round((today - day(recent[0].date)) / 864e5) + 1);
+  const rate = recent.reduce((a, h) => a + h.n, 0) / span;
+  const end = new Date(today);
+  end.setDate(end.getDate() + Math.ceil((x.total - x.done) / rate));
+  const perWeek = String(Math.round(rate * 70) / 10).replace('.', ',');
+  return `<p class="lf-small grow-eta">📅 No ritmo de ${perWeek} ${perWeek === '1' ? 'aula' : 'aulas'} por semana, você termina por volta de <b>${end.toLocaleDateString('pt-BR')}</b>.</p>`;
+}
+
 function certificate(x) {
   const link = /^https:\/\//i.test(x.cert || '') ? `<a href="${esc(x.cert)}" target="_blank" rel="noopener noreferrer">Ver certificado →</a>` : '';
   return `<details class="grow-cert"><summary class="lf-small">${x.cert || x.hours ? `Certificado${x.hours ? ` · ${String(x.hours).replace('.', ',')} h` : ''}` : 'Anotar horas e certificado'}</summary>${link ? `<p class="lf-small">${link}</p>` : ''}<form class="lf-row lf-wrap" data-course-cert="${x.id}"><input class="input lf-in-num" name="hours" inputmode="decimal" placeholder="Horas" value="${x.hours ? String(x.hours).replace('.', ',') : ''}" aria-label="Horas do curso ${esc(x.name)}"><input class="input" name="cert" type="url" placeholder="Link do certificado (https://)" value="${esc(x.cert || '')}" maxlength="300" autocomplete="off" aria-label="Link do certificado de ${esc(x.name)}"><button class="btn btn-sm">Salvar</button></form></details>`;
@@ -228,7 +243,7 @@ function courses() {
   const rows = courseList().map((x) => {
     const pct = Math.round((x.done / x.total) * 100);
     const end = x.done >= x.total;
-    return `<div class="grow-course"><div class="grow-log"><span>${end ? '🎓' : '📘'} ${esc(x.name)} <small class="muted">${x.done}/${x.total} aulas · ${pct}%</small></span><button type="button" class="icon-btn" data-course-del="${x.id}" aria-label="Remover ${esc(x.name)}">✕</button></div><div class="grow-bar" role="img" aria-label="${pct}% concluído"><i style="width:${pct}%"></i></div><div class="lf-row">${end ? '<span class="lf-small">Concluído ✓</span>' : `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="1">+1 aula</button>`}${x.done ? `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="-1" aria-label="Voltar uma aula de ${esc(x.name)}">−1</button>` : ''}</div>${end ? certificate(x) : ''}</div>`;
+    return `<div class="grow-course"><div class="grow-log"><span>${end ? '🎓' : '📘'} ${esc(x.name)} <small class="muted">${x.done}/${x.total} aulas · ${pct}%</small></span><button type="button" class="icon-btn" data-course-del="${x.id}" aria-label="Remover ${esc(x.name)}">✕</button></div><div class="grow-bar" role="img" aria-label="${pct}% concluído"><i style="width:${pct}%"></i></div><div class="lf-row">${end ? '<span class="lf-small">Concluído ✓</span>' : `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="1">+1 aula</button>`}${x.done ? `<button type="button" class="btn btn-sm" data-course-step="${x.id}" data-n="-1" aria-label="Voltar uma aula de ${esc(x.name)}">−1</button>` : ''}</div>${end ? certificate(x) : forecast(x)}</div>`;
   }).join('');
   const ended = courseList().filter((x) => x.done >= x.total);
   const hours = ended.reduce((a, x) => a + (x.hours || 0), 0);
@@ -419,7 +434,12 @@ document.addEventListener('click', async (e) => {
     ctx.open = 'cursos';
     const done = Math.min(x.total, Math.max(0, x.done + Number(cs.dataset.n)));
     const end = done >= x.total;
-    await ctx.save({ ...x, done, doneDate: end ? ctx.today() : null });
+    // aulas feitas por dia, para a previsão de término
+    const hist = [...(x.hist || [])];
+    const at = hist.findIndex((h) => h.date === ctx.today());
+    if (at >= 0) hist[at] = { date: ctx.today(), n: hist[at].n + done - x.done };
+    else hist.push({ date: ctx.today(), n: done - x.done });
+    await ctx.save({ ...x, done, doneDate: end ? ctx.today() : null, hist: hist.filter((h) => h.n > 0).slice(-60) });
     ctx.rerender();
     if (end) { ctx.celebrate?.(); ctx.toast?.(`🎓 Curso concluído: ${x.name}!`); }
     return;
