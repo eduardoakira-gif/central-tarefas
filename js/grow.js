@@ -271,6 +271,21 @@ function reading() {
   return `<p class="lf-label grow-train">Páginas por mês</p>${months.slice(first).map((x) => `<div class="grow-wealth grow-pages"><small>${x.label}</small><span class="grow-bar"><i style="width:${Math.round((x.n / max) * 100)}%"></i></span><small>${x.n} págs${x.now ? ' (parcial)' : ''}</small></div>`).join('')}${learned}${link}`;
 }
 
+const hobbyList = () => ctx.items().filter((x) => x.type === 'hobby').sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`);
+
+/** Hobbies: tempo de cada um no mês e no total, com um toque para somar 30 min. */
+function hobbies(mine) {
+  const ym = ctx.today().slice(0, 7);
+  const rows = hobbyList().map((h) => {
+    const l = mine.filter((x) => x.hobby === h.id);
+    const month = l.filter((x) => x.date.startsWith(ym)).reduce((a, x) => a + (x.min || 0), 0);
+    const total = l.reduce((a, x) => a + (x.min || 0), 0);
+    return `<div class="grow-hobby"><div class="grow-log"><span>🎨 ${esc(h.name)} <small class="muted">${total ? `${hm(month)} no mês · ${hm(total)} no total` : 'sem tempo ainda'}</small></span><button type="button" class="icon-btn" data-hobby-del="${h.id}" aria-label="Remover ${esc(h.name)}">✕</button></div><div class="lf-row"><button type="button" class="btn btn-sm" data-hobby-add="${h.id}" data-min="30" aria-label="Somar 30 minutos em ${esc(h.name)}">+30 min</button><button type="button" class="btn btn-sm" data-hobby-add="${h.id}" data-min="60" aria-label="Somar 1 hora em ${esc(h.name)}">+1 h</button></div></div>`;
+  }).join('');
+  return `${rows}<form class="lf-row lf-wrap" data-hobby-new><input class="input" name="name" placeholder="Novo hobby (ex.: Violão)" maxlength="40" required autocomplete="off" autocapitalize="sentences" aria-label="Nome do hobby"><button class="btn btn-sm">Criar hobby</button></form>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -280,7 +295,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -325,6 +340,17 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-hobby-new]')) {
+    e.preventDefault();
+    const name = e.target.elements.name.value.trim().slice(0, 40);
+    if (!name) return;
+    if (hobbyList().some((h) => h.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) return void ctx.toast?.('Esse hobby já está na lista.');
+    ctx.open = 'hobbies';
+    document.activeElement?.blur();
+    await ctx.save({ id: `hb-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'hobby', date: ctx.today(), name });
+    ctx.rerender();
+    return void ctx.toast?.('🎨 Hobby criado');
+  }
   if (ctx && e.target.matches?.('[data-course-cert]')) {
     e.preventDefault();
     const x = courseList().find((v) => v.id === e.target.dataset.courseCert);
@@ -468,6 +494,24 @@ document.addEventListener('click', async (e) => {
     if (!(await ctx.confirm({ title: 'Remover este curso?', message: 'O progresso dele sai do painel.', confirmLabel: 'Remover' }))) return;
     ctx.open = 'cursos';
     await ctx.del(cd.dataset.courseDel);
+    return ctx.rerender();
+  }
+  const ha = ctx && e.target.closest?.('[data-hobby-add]');
+  if (ha) {
+    const h = hobbyList().find((v) => v.id === ha.dataset.hobbyAdd);
+    if (!h || ha.disabled) return;
+    ha.disabled = true;
+    const min = Number(ha.dataset.min);
+    ctx.open = 'hobbies';
+    await ctx.save({ id: `gw-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'grow', date: ctx.today(), area: 'hobbies', what: h.name, hobby: h.id, min });
+    ctx.rerender();
+    return void ctx.toast?.(`🎨 +${hm(min)} em ${h.name}`);
+  }
+  const hd = ctx && e.target.closest?.('[data-hobby-del]');
+  if (hd) {
+    if (!(await ctx.confirm({ title: 'Remover este hobby?', message: 'Os registros de tempo continuam no histórico.', confirmLabel: 'Remover' }))) return;
+    ctx.open = 'hobbies';
+    await ctx.del(hd.dataset.hobbyDel);
     return ctx.rerender();
   }
   const b = ctx && e.target.closest?.('[data-grow-del]');
