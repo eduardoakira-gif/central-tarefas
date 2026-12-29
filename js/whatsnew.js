@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["107.0", "Experiências novas", ["No cartão Vida pessoal, anote o que você quer viver e marque quando viver."]],
   ["106.0", "Meta de networking", ["No cartão Profissional, defina quantos contatos de trabalho quer manter por mês e abra Pessoas para registrar."]],
   ["105.0", "Plano do trimestre", ["No topo do Crescer, escolha até 3 resultados do trimestre, ligue cada um a uma área e marque o que alcançar."]],
   ["104.0", "Habilidades de 1 a 5", ["No cartão Vida profissional, dê nota às habilidades que quer desenvolver e acompanhe de onde você saiu."]],

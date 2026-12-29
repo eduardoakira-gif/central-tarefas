@@ -353,6 +353,19 @@ function network() {
   return `<p class="lf-label grow-train">Networking</p><p class="lf-small grow-net"><b>${n}</b>${goal ? ` de ${goal}` : ''} ${(goal || n) === 1 ? 'contato profissional' : 'contatos profissionais'} neste mês${goal && n >= goal ? ' ✓' : ''}</p>${goal ? `<div class="grow-bar" role="img" aria-label="${n} de ${goal} contatos"><i style="width:${Math.min(100, Math.round((n / goal) * 100))}%"></i></div>` : ''}<label class="lf-goal"><span>Meta de contatos por mês</span><input class="input lf-in-num" inputmode="numeric" data-net-goal value="${goal || ''}" placeholder="0"></label><p class="lf-small muted">Contam as pessoas marcadas como Trabalho ou Mentor.</p><button type="button" class="btn btn-sm" data-lf="tab" data-v="pessoas">Abrir Pessoas →</button>`;
 }
 
+const expList = () => ctx.items().filter((x) => x.type === 'wish').sort((a, b) => !!a.done - !!b.done || String(b.done || b.id).localeCompare(String(a.done || a.id)));
+
+/** Experiências novas: a lista do que se quer viver e o que já foi vivido. */
+function experiences() {
+  const all = expList();
+  const year = ctx.today().slice(0, 4);
+  const lived = all.filter((x) => x.done?.startsWith(year)).length;
+  const todo = all.filter((x) => !x.done);
+  const done = all.filter((x) => x.done);
+  const row = (x) => `<div class="grow-log grow-exp"><button type="button" class="grow-mark${x.done ? ' is-done' : ''}" data-exp="${x.id}" aria-pressed="${!!x.done}">${x.done ? '✅' : '⬜'} ${esc(x.t)}${x.done ? ` <small class="muted">${x.done.slice(8)}/${x.done.slice(5, 7)}</small>` : ''}</button><button type="button" class="icon-btn" data-exp-del="${x.id}" aria-label="Apagar experiência ${esc(x.t)}">✕</button></div>`;
+  return `<p class="lf-label grow-train">Experiências novas${lived ? ` · ${lived} em ${year}` : ''}</p>${all.length ? '' : '<p class="lf-small muted">Um lugar, um prato, um esporte, uma primeira vez: anote o que quer viver.</p>'}${[...todo, ...done.slice(0, 5)].map(row).join('')}<form class="lf-row lf-wrap" data-exp-new><input class="input" name="t" placeholder="Ex.: fazer uma trilha" maxlength="80" required autocomplete="off" autocapitalize="sentences" aria-label="Experiência que quero viver"><button class="btn btn-sm">Quero viver</button></form>`;
+}
+
 function card([key, name, ex], all, ym) {
   const mine = all.filter((x) => x.area === key);
   const now = mine.filter((x) => x.date.startsWith(ym));
@@ -362,7 +375,7 @@ function card([key, name, ex], all, ym) {
   const goal = goalsOf()[key] || 0;
   return `<details class="card lf-card grow-card" data-grow="${key}"${ctx.open === key ? ' open' : ''}><summary><b>${name}</b> <span class="muted lf-small">${goal ? `${now.length}/${goal}${now.length >= goal ? ' ✓' : ''}` : now.length} no mês${min ? ` · ${min} min` : ''}${before ? ` · mês passado: ${before}` : ''}</span></summary>
     ${goal ? `<div class="grow-bar" role="img" aria-label="${now.length} de ${goal} no mês"><i style="width:${Math.min(100, Math.round((now.length / goal) * 100))}%"></i></div>` : ''}
-    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
+    ${key === 'patrimonio' ? wealth() + saving() : ''}${key === 'idiomas' ? languages() + study(mine) + words() : ''}${key === 'cursos' ? courses() : ''}${key === 'livros' ? reading() : ''}${key === 'hobbies' ? hobbies(mine) : ''}${key === 'pessoal' ? experiences() : ''}${key === 'profissional' ? career() + skills() + network() : ''}${key === 'fisico' ? training() + body() + records() : ''}
     ${extra ? `<p class="lf-small">🔗 ${extra}</p>` : ''}
     <form class="lf-row lf-wrap" data-grow-add="${key}"><input class="input" name="what" placeholder="${ex}" maxlength="90" required autocomplete="off" autocapitalize="sentences" aria-label="O que você fez"><input class="input lf-in-num" name="min" inputmode="numeric" placeholder="min" autocomplete="off" aria-label="Minutos (opcional)"><button class="btn btn-sm btn-primary" type="submit">Registrar</button></form>
     ${mine.slice(0, 5).map((x) => `<div class="grow-log"><span><small class="muted">${x.date.slice(8)}/${x.date.slice(5, 7)}</small> ${esc(x.what)}${x.min ? ` <small class="muted">${x.min} min</small>` : ''}</span><button type="button" class="icon-btn" data-grow-del="${esc(x.id)}" aria-label="Apagar registro">✕</button></div>`).join('')}
@@ -414,6 +427,16 @@ document.addEventListener('change', async (e) => {
 });
 
 document.addEventListener('submit', async (e) => {
+  if (ctx && e.target.matches?.('[data-exp-new]')) {
+    e.preventDefault();
+    const t = e.target.elements.t.value.trim().slice(0, 80);
+    if (!t) return;
+    ctx.open = 'pessoal';
+    document.activeElement?.blur();
+    await ctx.save({ id: `ws-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'wish', date: ctx.today(), t, done: null });
+    ctx.rerender();
+    return void ctx.toast?.('🌱 Na lista');
+  }
   if (ctx && e.target.matches?.('[data-qp-add]')) {
     e.preventDefault();
     const id = e.target.dataset.qpAdd;
@@ -700,6 +723,24 @@ document.addEventListener('click', async (e) => {
     await ctx.save({ ...plan, goals: del ? plan.goals.filter((_, n) => n !== i) : plan.goals.map((g, n) => (n === i ? { ...g, done } : g)) });
     ctx.rerender();
     if (done) { ctx.celebrate?.(); ctx.toast?.('🏁 Resultado alcançado!'); }
+    return;
+  }
+  const ex = ctx && e.target.closest?.('[data-exp], [data-exp-del]');
+  if (ex) {
+    const del = ex.hasAttribute('data-exp-del');
+    const x = expList().find((v) => v.id === (del ? ex.dataset.expDel : ex.dataset.exp));
+    if (!x || ex.disabled) return;
+    ctx.open = 'pessoal';
+    if (del) {
+      if (!(await ctx.confirm({ title: 'Apagar esta experiência?', message: 'Ela sai da sua lista.', confirmLabel: 'Apagar' }))) return;
+      await ctx.del(x.id);
+      return ctx.rerender();
+    }
+    ex.disabled = true;
+    const done = x.done ? null : ctx.today();
+    await ctx.save({ ...x, done });
+    ctx.rerender();
+    if (done) { ctx.celebrate?.(); ctx.toast?.('🎉 Vivido!'); }
     return;
   }
   const b = ctx && e.target.closest?.('[data-grow-del]');
