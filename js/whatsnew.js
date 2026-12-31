@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["123.0", "Novo plano de corrida", ["O desafio de janeiro agora segue o plano com dias de descanso: 17 corridas, 75 km."]],
   ["122.0", "Campos do Crescer mais largos", ["Os campos de texto do Crescer agora ocupam a linha inteira no celular, sem textos cortados nos exemplos."]],
   ["121.0", "Exportar crescimento", ["No fim da aba Crescer há um botão para baixar os registros em CSV."]],
   ["120.0", "Atalho profissional", ["A tela Plano de estudo tem um atalho que abre o cartão Profissional do Crescer, respeitando a senha da Vida."]],

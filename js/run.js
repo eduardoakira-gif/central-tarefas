@@ -1,13 +1,14 @@
 // Desafio de corrida de janeiro/2027: um valor por dia, marcado no registro do próprio dia.
-const PLAN = [3, 5, 2, 6, 1, 4, 7, 2, 8, 3, 5, 1, 6, 4, 3, 9, 2, 7, 1, 5, 4, 3, 10, 2, 6, 1, 8, 4, 3, 12, 1];
+// 0 é descanso.
+const PLAN = [3, 0, 3, 0, 4, 0, 5, 3, 0, 4, 0, 4, 0, 6, 4, 0, 4, 0, 5, 0, 6, 4, 0, 5, 0, 5, 0, 7, 0, 3, 0];
 const MONTH = '2027-01';
 let ctx = null;
 
 const key = (i) => `${MONTH}-${String(i + 1).padStart(2, '0')}`;
 const km = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')} km`;
 const mode = () => ctx.settings().runMode || (ctx.settings().runHalf ? 'leve' : 'cheio');
-// "descanso": os dias de 1 ou 2 km viram folga. "leve": metade de tudo.
-const target = (i) => (mode() === 'leve' ? PLAN[i] / 2 : mode() === 'folga' && PLAN[i] <= 2 ? 0 : PLAN[i]);
+// "leve": metade de tudo.
+const target = (i) => (mode() === 'leve' ? PLAN[i] / 2 : PLAN[i]);
 const ran = (i) => ctx.day(key(i)).run || 0;
 
 function totals() {
@@ -52,16 +53,16 @@ export function runPlan(c) {
   const t = ctx.today();
   if (t > '2027-02-28') return '';
   const x = totals();
-  const m = mode();
+  const m = mode() === 'leve' ? 'leve' : 'cheio';
   return `<section class="card lf-card run-card">
     <h3>🏃 Desafio de corrida: janeiro 2027</h3>
     <p class="lf-small"><b>${x.done} de ${x.days}</b> dias de corrida · <b>${km(x.sum)}</b> de ${km(x.goal)}</p>
     <div class="lf-bar is-green"><i style="width:${Math.min(100, Math.round((x.sum / x.goal) * 100))}%"></i></div>
-    <div class="lf-row lf-wrap">${[['cheio', 'Completo'], ['folga', 'Com descanso'], ['leve', 'Metade']].map(([v, n]) => `<button type="button" class="btn btn-sm ${m === v ? '' : 'btn-ghost'}" data-run-mode="${v}" aria-pressed="${m === v}">${n}</button>`).join('')}</div>
+    <div class="lf-row lf-wrap">${[['cheio', 'Completo'], ['leve', 'Metade']].map(([v, n]) => `<button type="button" class="btn btn-sm ${m === v ? '' : 'btn-ghost'}" data-run-mode="${v}" aria-pressed="${m === v}">${n}</button>`).join('')}</div>
     <div class="run-grid">${PLAN.map((_, i) => `<button type="button" class="run-day${ran(i) ? ' is-done' : ''}${key(i) === t ? ' is-today' : ''}" data-run="${i}"${key(i) > t || (!target(i) && !ran(i)) ? ' disabled' : ''} aria-label="${i + 1} de janeiro, ${km(target(i))}${ran(i) ? ', feito' : ''}"><small>${i + 1}</small><b>${target(i) || !ran(i) ? (target(i) ? String(target(i)).replace('.', ',') : '😌') : String(ran(i)).replace('.', ',')}</b></button>`).join('')}</div>
     <details class="run-weeks"${t >= key(0) ? ' open' : ''}><summary>Resumo por semana</summary>${weeks(t)}</details>
     <p class="muted lf-small">Valores em km. Toque no dia para marcar. Caminhar um trecho conta.</p>
-    <p class="muted lf-small">⚠️ O plano original não tem folga. Se você não corre com frequência, use Com descanso ou Metade, e pare se sentir dor.</p>
+    <p class="muted lf-small">⚠️ Se você não corre com frequência, pode usar Metade. Pare se sentir dor.</p>
   </section>`;
 }
 
