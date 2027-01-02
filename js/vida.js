@@ -2250,7 +2250,7 @@ function scoreBoard() {
     total ? row('💸 Dívidas quitadas', `${Math.round((paid / total) * 100)}%`, (paid / total) * 100, 'data-lf="tab" data-v="financas" data-fin-go="dividas"') : '',
     s.limitGoal ? row('💳 Meta de limite', `${brl(limit)} de ${brl(s.limitGoal)}`, (limit / s.limitGoal) * 100, 'data-lf="tab" data-v="financas" data-fin-go="dividas"') : '',
     goals.length ? row('🌟 Passos nas metas 2027', `${goals.reduce((a, g) => a + (g.steps || 0), 0)} em ${goals.length} meta${goals.length > 1 ? 's' : ''}`, null, 'data-lf="tab" data-v="metasp" data-meta-go="ano"') : '',
-    run.sum ? row('🏃 Corrida de janeiro', `${num(run.sum)} de ${num(run.goal)} km`, (run.sum / run.goal) * 100, 'data-lf="tab" data-v="metasp" data-meta-go="corrida"') : '',
+    run.sum ? row('🏃 Desafio de corrida', `${num(run.sum)} de ${num(run.goal)} km`, (run.sum / run.goal) * 100, 'data-lf="tab" data-v="metasp" data-meta-go="corrida"') : '',
   ].join('');
   return rows ? `<section class="card lf-card score-board"><h3>📊 Meu placar</h3>${rows}</section>` : '';
 }
@@ -3068,7 +3068,7 @@ function renderPeriodGoals() {
   const sec = metaSec();
   const nav = `<div class="lf-tabs lf-subtabs meta-nav" role="tablist">${META_SECS.map(([k, n]) => `<button type="button" class="lf-tab" data-meta-sec="${k}" aria-selected="${sec === k}">${n}</button>`).join('')}</div>`;
   if (sec === 'ano') return `${nav}<button type="button" class="card lf-cta progress-cta" data-lf="tab" data-v="progresso">📊 Ver meu progresso em uma tela →</button>${yearCard(debtCtx())}${debtsSummary(debtCtx())}`;
-  if (sec === 'corrida') return `${nav}${runPlan(runCtx()) || '<p class="muted">O desafio de janeiro já terminou.</p>'}`;
+  if (sec === 'corrida') return `${nav}${runPlan(runCtx()) || '<p class="muted">O desafio de corrida já terminou.</p>'}`;
   if (sec === 'corpo') return `${nav}<div class="lf-row lf-wrap"><button type="button" class="btn btn-sm btn-ghost" data-jump="photos">📸 Ir para as fotos</button></div>${nowVsGoal()}<div id="lfPhotosTop"></div>${bodyPhotos()}`;
   return `${nav}<div class="lf-tabs lf-subtabs">${PERIODS.map(([k, n]) => { const c = pgoals(s).filter((g) => g.period === k).length; return `<button type="button" class="lf-tab" data-lf="gp" data-v="${k}" aria-selected="${p === k}">${n}${c ? ` <small>${c}</small>` : ''}</button>`; }).join('')}</div>
   <div class="lf-hrow lf-pghead"><strong>${esc(r.label)}</strong>${list.length ? `<span class="muted lf-small">${okN} de ${list.filter((g) => METRICS[g.metric].cmp === 'min').length} batidas${p !== 'd' ? ` · ${r.left} dia${r.left === 1 ? '' : 's'} restante${r.left === 1 ? '' : 's'}` : ''}</span>` : ''}</div>

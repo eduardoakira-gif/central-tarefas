@@ -15,7 +15,7 @@ function suggestions() {
     ['limit', '💳', s.limitGoal ? `Chegar a ${ctx.brl(s.limitGoal)} de limite` : 'Aumentar o limite do cartão'],
     ['reserve', '🏦', 'Começar uma reserva de emergência (1 mês de gastos), depois das dívidas caras'],
     ['budget', '🧾', 'Anotar os gastos e revisar o mês todo dia 1'],
-    ['run', '🏃', 'Completar o desafio de corrida de janeiro'],
+    ['run', '🏃', 'Completar o desafio de corrida'],
     ['train', '💪', 'Treinar 3 vezes por semana'],
     ['sleep', '😴', 'Dormir 7 horas ou mais na maioria das noites'],
     ['books', '📚', 'Ler 12 livros (1 por mês)'],
