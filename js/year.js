@@ -47,10 +47,13 @@ const GROW_OPTS = [['patrimonio', '💰 Patrimônio'], ['pessoal', '🌱 Vida pe
 const growOf = (g) => (g.grow === undefined ? GROW_OF[g.key] || '' : g.grow);
 const growSelect = (g) => `<select class="input year-area" data-y-grow="${g.key}" aria-label="Área do Crescer desta meta"><option value="">Fora do Crescer</option>${GROW_OPTS.map(([k, n]) => `<option value="${k}"${growOf(g) === k ? ' selected' : ''}>No Crescer: ${n}</option>`).join('')}</select>`;
 
+/** A meta de limite acompanha o valor atual definido em Finanças, mesmo depois de aceita. */
+const textOf = (g, s = ctx.settings()) => (g.key === 'limit' && s.limitGoal ? `Chegar a ${Number(s.limitGoal).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} de limite` : g.text);
+
 /** Metas de 2027 ligadas a uma área do Crescer, com o percentual atual. */
 export function linkedGoals(s, area) {
   return (Array.isArray(s.goals2027) ? s.goals2027 : []).filter((g) => growOf(g) === area)
-    .map((g) => ({ icon: g.icon, text: g.text, pct: Math.min(100, Math.round(progress(g, s) ?? g.pct)) }));
+    .map((g) => ({ icon: g.icon, text: textOf(g, s), pct: Math.min(100, Math.round(progress(g, s) ?? g.pct)) }));
 }
 
 /** Metas separadas por área, com quantas já foram concluídas em cada uma. */
@@ -98,7 +101,7 @@ function reviewBlock(goals) {
   const due = reviewDue(ctx);
   const notes = ctx.settings().goalsNotes || {};
   const past = Object.keys(notes).sort().reverse().slice(0, 6);
-  const rows = goals.map((g) => `<p class="lf-small year-rev-row"><span>${g.icon} ${esc(g.text)}</span><b>${Math.min(100, Math.round(progress(g) ?? g.pct))}%</b></p>`).join('');
+  const rows = goals.map((g) => `<p class="lf-small year-rev-row"><span>${g.icon} ${esc(textOf(g))}</span><b>${Math.min(100, Math.round(progress(g) ?? g.pct))}%</b></p>`).join('');
   return `<details class="year-review"${due ? ' open' : ''}><summary>🔍 ${due ? `Hora da revisão de ${monthName(thisMonth())}` : 'Revisão do mês'}</summary>${rows}
     <form class="year-if-form" data-y-review><textarea class="input" name="n" rows="3" maxlength="300" placeholder="O que funcionou? O que você vai mudar?" required>${esc(notes[thisMonth()] || '')}</textarea><button class="btn btn-sm btn-primary" type="submit">Salvar revisão</button></form>
     ${past.map((m) => `<p class="lf-small muted"><b>${monthName(m)} de ${m.slice(0, 4)}:</b> ${esc(notes[m])}</p>`).join('')}</details>`;
@@ -112,7 +115,7 @@ export function yearCard(c) {
   return `<section class="card lf-card year-card">
     <h3>🌟 Minhas metas de ${YEAR}</h3>
     ${goals.length ? `<p class="lf-small"><b>${done} de ${goals.length}</b> concluídas</p>` : ''}
-    ${byArea(goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)), (g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(g.text)}</b><span>${p}%</span></div>${bar(p)}
+    ${byArea(goals.slice().sort((a, b) => Number((progress(a) ?? a.pct) >= 100) - Number((progress(b) ?? b.pct) >= 100)), (g) => { const auto = progress(g); const p = Math.min(100, Math.round(auto ?? g.pct)); return `<div class="debt-item"><div class="debt-head"><b>${g.icon} ${esc(textOf(g))}</b><span>${p}%</span></div>${bar(p)}
       ${p < 100 ? stepBlock(g) + ifBlock(g) : ''}
       <div class="debt-links">${auto == null ? `<button type="button" data-y="up:${g.key}">${p >= 100 ? 'Zerar' : '+10%'}</button>` : '<span class="muted lf-small">atualiza sozinha</span>'}${areaOf(g) ? '' : `<select class="input year-area" data-y-area="${g.key}" aria-label="Área desta meta"><option value="">Escolher área</option>${areaOpts()}</select>`}<button type="button" data-y="del:${g.key}">Remover</button></div>${growSelect(g)}</div>`; })}
     ${reviewBlock(goals)}
@@ -177,7 +180,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'noif') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, if: '', then: '' } : g)) });
   if (a === 'up') {
     const g = mine().find((x) => x.key === k);
-    if (g && g.pct < 100 && g.pct + 10 >= 100) { ctx.toast?.(`🎉 Meta de ${YEAR} concluída: ${g.text}`); ctx.celebrate?.(); }
+    if (g && g.pct < 100 && g.pct + 10 >= 100) { ctx.toast?.(`🎉 Meta de ${YEAR} concluída: ${textOf(g)}`); ctx.celebrate?.(); }
   }
   if (a === 'up') return save({ goals2027: mine().map((g) => (g.key === k ? { ...g, pct: g.pct >= 100 ? 0 : g.pct + 10 } : g)) });
   if (await ctx.confirm({ title: 'Remover esta meta?', message: 'O progresso dela sai da lista.', confirmLabel: 'Remover' })) await save({ goals2027: mine().filter((g) => g.key !== k) });

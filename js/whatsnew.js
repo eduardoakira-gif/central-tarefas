@@ -9,6 +9,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const KEY = 'ct-seen-version';
 
 export const CHANGELOG = [
+  ["125.0", "Meta de limite atualizada", ["Se você mudar a meta de limite em Finanças, a meta de 2027 mostra o novo valor."]],
   ["124.0", "Corrida começa em 04/01", ["O desafio de corrida agora vai de 04/01 a 02/02, com as mesmas 17 corridas e 75 km."]],
   ["123.0", "Novo plano de corrida", ["O desafio de janeiro agora segue o plano com dias de descanso: 17 corridas, 75 km."]],
   ["122.0", "Campos do Crescer mais largos", ["Os campos de texto do Crescer agora ocupam a linha inteira no celular, sem textos cortados nos exemplos."]],
